@@ -336,6 +336,7 @@ function emptyHome() {
   <button data-act="settings"><b>Перенести из Claude</b><span class="mut">Колоды, которые Claude составил по фото, копируются кнопкой «В приложение» и вставляются сюда.</span></button>
   <button data-act="newDeck"><b>Создать колоду</b><span class="mut">Слово, перевод, картинка, пример. Удобнее всего в редакторе списком.</span></button>
   <button data-act="import"><b>Загрузить CSV</b><span class="mut">Таблица из Excel, Numbers, Google Таблиц или экспорт Quizlet: слово, перевод, пример, заметка.</span></button>
+  <button data-act="loadTR"><b>Türkçe A1 из Brainscape</b><span class="mut">Ваш класс: 21 колода, 967 карточек. Нужен интернет один раз.</span></button>
   <button data-act="preset"><b>Турецкий для переговоров</b><span class="mut">Готовый класс: знакомство, отели, цены, трансфер, договор и оплата, переписка.</span></button>
   <button data-act="demo"><b>Посмотреть на примере</b><span class="mut">12 английских слов о путешествиях, часть уже «выучена», чтобы было видно, как работает повторение.</span></button></div>`;
 }
@@ -1043,6 +1044,7 @@ const A = {
   today: () => startStudy({ t: 'today' }),
   learnNew: () => { const P = todayPlan(); if (!P.fresh.length) { toast('Новых слов на сегодня нет'); return; } startLearn({ t: 'ids', ids: P.fresh }); },
   leech: () => go('leech'),
+  loadTR: async b => { b.disabled = true; try { const r = await fetch('data/turkce-a1.json', { cache: 'no-store' }); if (!r.ok) throw new Error(); const [, nc] = importData(await r.text()); modal(''); toast('Добавлен класс Türkçe A1: ' + cards(nc)); go('folder', { f: 'Türkçe A1' }); } catch (e) { b.disabled = false; toast(navigator.onLine ? 'Не получилось загрузить, попробуйте ещё раз' : 'Нужен интернет, чтобы загрузить класс'); } },
   openF: b => { modal(''); go('folder', { f: b.dataset.f || '' }); },
   newDeckIn: b => { A.newDeck(); const f = $('#nd-folder'); if (f) f.value = b.dataset.f || ''; },
   newCardM: () => { edit = newCard(view.id); modal(editHTML(edit, true)); },
@@ -1061,6 +1063,7 @@ const A = {
     <button data-act="newDeck"><b>Новая колода</b><span class="sm mut">пустой, слова вписываете сами</span></button>
     <button data-act="import"><b>Импорт CSV или списка</b><span class="sm mut">из Excel, Numbers, Google Таблиц, Quizlet</span></button>
     <button data-act="settings"><b>Колода из Claude или резервная копия</b><span class="sm mut">в Настройках, раздел «Данные»</span></button>
+    ${S.deck.bs19336738 ? '' : `<button data-act="loadTR"><b>Türkçe A1 из вашего Brainscape</b><span class="sm mut">21 колода, 967 карточек: Hitit, İstanbul, Лингуст, Duolingo, «Еда»</span></button>`}
     ${decks().some(d => d.folder === TR_FOLDER) ? '' : `<button data-act="preset"><b>Турецкий для переговоров</b><span class="sm mut">готовый класс: отели, трансфер, цены, договор, переписка</span></button>`}
     <button data-act="multi"><b>Учить несколько колод сразу</b><span class="sm mut">отметить нужные и учить вместе</span></button></div>
     <div class="row" style="justify-content:flex-end"><button class="btn" data-act="close">Закрыть</button></div>`),
