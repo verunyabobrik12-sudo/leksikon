@@ -306,7 +306,33 @@ let toastT = null, undoFn = null, view = { name: 'home' }, post = null, timer = 
 const app = $('#app');
 function toast(msg, undo) { undoFn = undo || null; $('#toast').innerHTML = `<div class="toast" role="status"><span>${esc(msg)}</span>${undo ? '<button data-act="undo">Вернуть</button>' : ''}</div>`; clearTimeout(toastT); toastT = setTimeout(() => { $('#toast').innerHTML = ''; undoFn = null; }, 5000); }
 function modal(html) { $('#modal').innerHTML = html ? `<div class="ov" data-act="ovClose"><div class="dlg" role="dialog" aria-modal="true">${html}</div></div>` : ''; const f = $('#modal [autofocus]'); if (f) f.focus(); }
-function go(name, p) { if (timer) { clearInterval(timer); timer = null; } view = { name, ...(p || {}) }; render(); window.scrollTo(0, 0); }
+function go(name, p) { if (timer) { clearInterval(timer); timer = null; } view = { name, ...(p || {}) }; render(); window.scrollTo(0, 0); navSync(); }
+/* навигация: свой стек страниц + история браузера */
+const FOCUSV = ['study', 'learn', 'test', 'match', 'flip'];
+let NS = [], NI = -1, skipPop = 0;
+const srcDesc = s => !s ? { name: 'home' } : s.t === 'deck' ? { name: 'deck', id: s.id } : s.t === 'folder' ? { name: 'folder', f: s.f } : s.t === 'loose' ? { name: 'folder', f: '' } : s.t === 'leech' ? { name: 'leech' } : { name: 'home' };
+function descOf(v) { if (FOCUSV.includes(v.name)) return { ...srcDesc(v.src), fx: 1 }; return v.name === 'deck' || v.name === 'bulk' ? { name: v.name, id: v.id } : v.name === 'folder' ? { name: 'folder', f: v.f || '' } : { name: v.name }; }
+const sameD = (a, b) => !!a && !!b && a.name === b.name && (a.id || '') === (b.id || '') && (a.f || '') === (b.f || '');
+const hashOf = d => '#/' + (d.name === 'home' ? '' : d.name + (d.id ? '/' + encodeURIComponent(d.id) : d.name === 'folder' ? '/' + encodeURIComponent(d.f || '') : ''));
+function hashDesc() { const p = location.hash.replace(/^#\/?/, '').split('/'), n = p[0] || 'home', x = p[1] != null ? decodeURIComponent(p[1]) : ''; if (n === 'deck' && S.deck[x]) return { name: 'deck', id: x }; if (n === 'bulk' && S.deck[x]) return { name: 'bulk', id: x }; if (n === 'folder' && decks().some(d => (d.folder || '') === x)) return { name: 'folder', f: x }; if (['stats', 'settings', 'leech'].includes(n)) return { name: n }; return { name: 'home' }; }
+function navSync() {
+  const d = descOf(view);
+  if (NI < 0) { NS = [d]; NI = 0; history.replaceState({ i: 0 }, '', hashOf(d)); return; }
+  const cur = NS[NI];
+  if (d.fx && cur.fx) { NS[NI] = d; history.replaceState({ i: NI }, '', hashOf(d)); return; }          // новый раунд того же занятия
+  if (!d.fx && NI > 0 && sameD(NS[NI - 1], d)) { NI--; skipPop++; history.back(); return; }          // туда, откуда пришли = шаг назад
+  if (!d.fx && !cur.fx && sameD(cur, d)) return;                                                       // та же страница
+  if (!d.fx && cur.fx && sameD(cur, d)) { NS[NI] = d; history.replaceState({ i: NI }, '', hashOf(d)); return; }
+  NS = NS.slice(0, NI + 1); NS.push(d); NI++; history.pushState({ i: NI }, '', hashOf(d));
+}
+function openDesc(d) { if (timer) { clearInterval(timer); timer = null; } view = { name: d.name, id: d.id, f: d.f, ...(d.name === 'bulk' ? { blank: 5 } : {}) }; render(); window.scrollTo(0, 0); }
+window.addEventListener('popstate', e => {
+  if (skipPop) { skipPop--; return; }
+  if ($('#modal').innerHTML) { modal(''); NS = NS.slice(0, NI + 1); history.pushState({ i: NI }, '', hashOf(NS[NI])); return; }   // «назад» сначала закрывает окно
+  const i = e.state && e.state.i;
+  if (i == null || !NS[i]) { NS = [{ name: 'home' }]; NI = 0; history.replaceState({ i: 0 }, '', '#/'); openDesc(NS[0]); return; }
+  NI = i; const d = NS[i]; openDesc(d.fx ? { name: d.name, id: d.id, f: d.f } : d);
+});
 function render() {
   post = null;
   const f = { home: vHome, deck: vDeck, study: vStudy, learn: vLearn, test: vTest, match: vMatch, flip: vFlip, bulk: vBulk, stats: vStats, settings: vSettings, leech: vLeech, folder: vFolder }[view.name] || vHome;
@@ -326,7 +352,9 @@ function vHome() {
   if (!ds.length) return `<section class="band"><div class="wrap">${emptyHome()}</div></section>`;
   const fl = folders(), loose = ds.filter(d => !d.folder);
   const tiles = [...fl.map((f, i) => classTile(f, ds.filter(d => d.folder === f), i)), loose.length ? classTile('', loose, fl.length) : ''].join('');
-  return `<section class="band hband"><div class="wrap home">${planBar()}${pathCard()}
+  const rec = ds.filter(d => d.used && d.used > (d.created || 0) + 1000).sort((a, b) => b.used - a.used).slice(0, 3);
+  return `<section class="band hband"><div class="wrap home">${planBar()}
+  ${rec.length ? `<div class="lib-h"><h2>Недавние колоды</h2></div><div class="dlist">${rec.map(drow).join('')}</div>` : ''}${pathCard()}
   <div class="lib-h"><h2>Мои классы</h2><button class="btn" data-act="addMenu">+ Добавить</button></div>
   <div class="ctiles">${tiles}</div></div></section>`;
 }
@@ -524,7 +552,7 @@ function startLearn(src) {
   const st = {}; order.forEach(c => st[c.id] = { s: 0, miss: 0 });
   if (src.t === 'deck') touch(src.id);
   const L = { src, ids: order.map(c => c.id), st, round: [], ri: 0, rn: 0, ans: null, q: null, stage: 'run' };
-  view = { name: 'learn', k0: known(cs), ...L }; learnRound(); window.scrollTo(0, 0);
+  view = { name: 'learn', k0: known(cs), ...L }; learnRound(); window.scrollTo(0, 0); navSync();
 }
 function learnRound() {
   const L = view, left = L.ids.filter(id => L.st[id].s < 2 && S.card[id]);
@@ -1288,6 +1316,9 @@ setInterval(() => { if (document.visibilityState === 'visible' && sess) sync(); 
     if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
   } catch (e) { console.warn(e); toast('Память устройства недоступна: изменения не сохранятся'); }
   setSync(sess ? 'busy' : 'local');
+  const hd = hashDesc();
+  NS = [{ name: 'home' }]; NI = 0; history.replaceState({ i: 0 }, '', '#/');
+  if (hd.name !== 'home') { NS.push(hd); NI = 1; history.pushState({ i: 1 }, '', hashOf(hd)); view = { name: hd.name, id: hd.id, f: hd.f, ...(hd.name === 'bulk' ? { blank: 5 } : {}) }; }
   render();
   if (sess) sync();
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
