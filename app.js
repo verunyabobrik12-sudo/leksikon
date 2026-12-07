@@ -62,12 +62,13 @@ const setts = () => ({ goal: 20, auto: false, rate: 0.9, ret: 0.9, newPerDay: 25
 const saveSet = o => put('set', { ...setts(), ...o, id: 'main' });
 
 /* ---------- cloud sync (Supabase REST) ---------- */
-let sess = null, syncing = false, again = false, syncT = null, syncState = 'local', syncMsg = '';
+let lastEmail = '', syncStart = 0, sess = null, syncing = false, again = false, syncT = null, syncState = 'local', syncMsg = '';
 function scheduleSync(ms) { if (!sess) return; clearTimeout(syncT); syncT = setTimeout(sync, ms ?? 1500); }
 async function call(path, opt = {}, auth = true) {
   const h = { apikey: CFG.key, 'Content-Type': 'application/json', ...(opt.headers || {}) };
   if (auth && sess) h.Authorization = 'Bearer ' + sess.access_token;
-  const r = await fetch(CFG.url.replace(/\/$/, '') + path, { ...opt, headers: h });
+  const ac = new AbortController(), to = setTimeout(() => ac.abort(), 25e3);
+  let r; try { r = await fetch(CFG.url.replace(/\/$/, '') + path, { ...opt, headers: h, signal: ac.signal }); } catch (e) { throw new TypeError('network'); } finally { clearTimeout(to); }
   const t = await r.text(); let j = null; try { j = t ? JSON.parse(t) : null; } catch (e) {}
   if (!r.ok) { const e = new Error((j && (j.msg || j.message || j.error_description || j.error)) || ('HTTP ' + r.status)); e.status = r.status; e.code = j && (j.error_code || j.code); throw e; }
   return j;
@@ -76,10 +77,21 @@ function setSess(j) {
   sess = { access_token: j.access_token, refresh_token: j.refresh_token, expires_at: j.expires_at || Math.floor(now() / 1000) + (j.expires_in || 3600), user: { id: j.user.id, email: j.user.email } };
   return kvSet('sess', sess);
 }
-async function ensureToken() {
-  if (sess.expires_at * 1000 - now() > 90e3) return;
-  try { await setSess(await call('/auth/v1/token?grant_type=refresh_token', { method: 'POST', body: JSON.stringify({ refresh_token: sess.refresh_token }) }, false)); }
-  catch (e) { if (e.status === 400 || e.status === 401 || e.status === 403) { sess = null; await kvSet('sess', null); setSync('err', 'Вход истёк, войдите снова'); } throw e; }
+let refreshing = null;
+function ensureToken() {
+  if (sess.expires_at * 1000 - now() > 15 * 60e3) return Promise.resolve();   // обновляем за 15 минут до конца, а не в последний момент
+  return refreshing || (refreshing = doRefresh().finally(() => { refreshing = null; }));
+}
+async function doRefresh(retry) {
+  const used = sess.refresh_token;
+  try { await setSess(await call('/auth/v1/token?grant_type=refresh_token', { method: 'POST', body: JSON.stringify({ refresh_token: used }) }, false)); }
+  catch (e) {
+    if (!(e.status === 400 || e.status === 401 || e.status === 403)) throw e;          // сеть, сервер — не повод выходить
+    const st = await kvGet('sess');                                                     // ключ мог уже обновиться и сохраниться
+    if (st && st.refresh_token && st.refresh_token !== used) { sess = st; if (st.expires_at * 1000 > now() + 60e3) return; if (!retry) return doRefresh(true); }
+    if (sess.expires_at * 1000 > now() + 30e3) return;                                 // текущий ключ ещё действует — работаем на нём
+    lastEmail = sess.user.email; await kvSet('lastEmail', lastEmail); sess = null; await kvSet('sess', null); setSync('err', 'Вход истёк, войдите снова'); render(); throw e;
+  }
 }
 function setSync(st, msg) {
   syncState = st; syncMsg = msg || '';
@@ -92,7 +104,7 @@ async function sync() {
   if (!sess || !SYNC_ON) { setSync('local'); return; }
   if (syncing) { again = true; return; }
   if (!navigator.onLine) { setSync('off'); return; }
-  syncing = true; setSync('busy');
+  syncing = true; syncStart = Date.now(); setSync('busy');
   let changed = false;
   try {
     await ensureToken();
@@ -325,6 +337,7 @@ const hashOf = d => '#/' + (d.name === 'home' ? '' : d.name + (d.id ? '/' + enco
 function hashDesc() { const p = location.hash.replace(/^#\/?/, '').split('/'), n = p[0] || 'home', x = p[1] != null ? decodeURIComponent(p[1]) : ''; if (n === 'deck' && S.deck[x]) return { name: 'deck', id: x }; if (n === 'bulk' && S.deck[x]) return { name: 'bulk', id: x }; if (n === 'folder' && decks().some(d => (d.folder || '') === x)) return { name: 'folder', f: x }; if (['stats', 'settings', 'leech'].includes(n)) return { name: n }; return { name: 'home' }; }
 function navSync() {
   const d = descOf(view);
+  saveLast(d);
   if (NI < 0) { NS = [d]; NI = 0; history.replaceState({ i: 0 }, '', hashOf(d)); return; }
   const cur = NS[NI];
   if (d.fx && cur.fx) { NS[NI] = d; history.replaceState({ i: NI }, '', hashOf(d)); return; }          // новый раунд того же занятия
@@ -333,7 +346,8 @@ function navSync() {
   if (!d.fx && cur.fx && sameD(cur, d)) { NS[NI] = d; history.replaceState({ i: NI }, '', hashOf(d)); return; }
   NS = NS.slice(0, NI + 1); NS.push(d); NI++; history.pushState({ i: NI }, '', hashOf(d));
 }
-function openDesc(d) { if (timer) { clearInterval(timer); timer = null; } view = { name: d.name, id: d.id, f: d.f, ...(d.name === 'bulk' ? { blank: 5 } : {}) }; render(); window.scrollTo(0, 0); }
+function saveLast(d) { try { localStorage.setItem('lastPage', JSON.stringify({ h: hashOf(d), t: Date.now() })); } catch (e) {} }
+function openDesc(d) { saveLast(d); if (timer) { clearInterval(timer); timer = null; } view = { name: d.name, id: d.id, f: d.f, ...(d.name === 'bulk' ? { blank: 5 } : {}) }; render(); window.scrollTo(0, 0); }
 window.addEventListener('popstate', e => {
   if (skipPop) { skipPop--; return; }
   if ($('#modal').innerHTML) { modal(''); NS = NS.slice(0, NI + 1); history.pushState({ i: NI }, '', hashOf(NS[NI])); return; }   // «назад» сначала закрывает окно
@@ -934,7 +948,7 @@ function vSettings() {
   const acc = !SYNC_ON ? `<p class="mut">Синхронизация ещё не настроена: данные хранятся только на этом устройстве.</p>`
     : sess ? `<p>Вы вошли как <b>${esc(sess.user.email)}</b>. Карточки синхронизируются между устройствами, где вы вошли.</p><div class="row"><button class="btn" data-act="syncNow">Синхронизировать сейчас</button><button class="btn" data-act="signOut">Выйти</button></div>`
     : `<p class="mut">Войдите на iPad и на телефоне под одной почтой, и карточки будут одинаковыми. Без сети всё работает, изменения отправятся, когда сеть появится.</p>
-      <form id="authf" class="panel" style="background:var(--card);border:1.5px solid var(--line)"><label class="f">Почта<input type="email" id="au-email" autocomplete="username" required></label><label class="f">Пароль, не короче 6 символов<input type="password" id="au-pass" autocomplete="current-password" minlength="6" required></label><div class="row"><button class="btn pri">Войти</button><button type="button" class="btn" data-act="signUp">Создать аккаунт</button></div><p class="sm" id="au-msg"></p></form>`;
+      <form id="authf" class="panel" style="background:var(--card);border:1.5px solid var(--line)"><label class="f">Почта<input type="email" id="au-email" autocomplete="username" required value="${esc(lastEmail)}"></label><label class="f">Пароль, не короче 6 символов<input type="password" id="au-pass" autocomplete="current-password" minlength="6" required></label><div class="row"><button class="btn pri">Войти</button><button type="button" class="btn" data-act="signUp">Создать аккаунт</button></div><p class="sm" id="au-msg"></p></form>`;
   const nm = s.name.trim();
   return `<section class="band"><div class="wrap" style="display:grid;gap:24px;max-width:1000px">
   <div class="profile"><div class="ava">${nm ? esc(nm[0].toUpperCase()) : ME}</div><div class="pf">
@@ -1310,7 +1324,7 @@ document.addEventListener('paste', async e => {
 });
 window.addEventListener('online', () => sync());
 window.addEventListener('offline', () => { if (sess) setSync('off'); });
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') sync(); });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { if (syncing && Date.now() - syncStart > 30e3) syncing = false; sync(); } });
 setInterval(() => { if (document.visibilityState === 'visible' && sess) sync(); }, 60e3);
 
 /* ---------- boot ---------- */
@@ -1322,10 +1336,11 @@ setInterval(() => { if (document.visibilityState === 'visible' && sess) sync(); 
       if (v.dirty) dirty.add(key);
       if (v.del) tombs[key] = v; else S[v.k][v.id] = v;
     }
-    sess = await kvGet('sess');
+    sess = await kvGet('sess'); lastEmail = (await kvGet('lastEmail')) || '';
     if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
   } catch (e) { console.warn(e); toast('Память устройства недоступна: изменения не сохранятся'); }
   setSync(sess ? 'busy' : 'local');
+  if (!location.hash || location.hash === '#/') { try { const lp = JSON.parse(localStorage.getItem('lastPage') || 'null'); if (lp && Date.now() - lp.t < 3600e3) history.replaceState(null, '', lp.h); } catch (e) {} }
   const hd = hashDesc();
   NS = [{ name: 'home' }]; NI = 0; history.replaceState({ i: 0 }, '', '#/');
   if (hd.name !== 'home') { NS.push(hd); NI = 1; history.pushState({ i: 1 }, '', hashOf(hd)); view = { name: hd.name, id: hd.id, f: hd.f, ...(hd.name === 'bulk' ? { blank: 5 } : {}) }; }
