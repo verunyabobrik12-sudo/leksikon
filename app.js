@@ -58,7 +58,7 @@ function del(k, id) {
   delete S[k][id]; tombs[key] = t; dirty.add(key);
   itemPut(key, { ...t, dirty: 1 }); scheduleSync();
 }
-const setts = () => ({ goal: 20, auto: false, rate: 0.9, ret: 0.9, newPerDay: 15, newFrom: null, type: 'p', ...(S.set.main || {}) });
+const setts = () => ({ goal: 20, auto: false, rate: 0.9, ret: 0.9, newPerDay: 25, newFrom: null, type: 'p', ...(S.set.main || {}) });
 const saveSet = o => put('set', { ...setts(), ...o, id: 'main' });
 
 /* ---------- cloud sync (Supabase REST) ---------- */
