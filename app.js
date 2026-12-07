@@ -228,7 +228,7 @@ function todayPlan() {
   return { rev: [...q.due, ...q.side.slice(0, sLeft)], due: q.due.length, side: Math.min(q.side.length, sLeft), fresh: pool.slice(0, nLeft).map(c => c.id), pool: pool.length, nLeft, leech, leechNo: leech.filter(c => !c.mn).length };
 }
 function newCard(deck, o) { return { id: uid(), deck, term: '', tr: '', ex: '', note: '', mn: '', img: '', star: false, conf: 0, due: 0, reps: 0, streak: 0, created: now() + Math.random(), ...o }; }
-function newDeck(name, lang, folder) { return put('deck', { id: uid(), name: name || 'Новый набор', lang: lang || 'en', dir: 'fwd', folder: folder || '', created: now(), used: now(), best: 0 }); }
+function newDeck(name, lang, folder) { return put('deck', { id: uid(), name: name || 'Новая колода', lang: lang || 'en', dir: 'fwd', folder: folder || '', created: now(), used: now(), best: 0 }); }
 function touch(id) { const d = S.deck[id]; if (d) put('deck', { ...d, used: now() }); }
 function logDay(ok) { const d = today(); const o = S.day[d] || { id: d, n: 0, ok: 0 }; put('day', { ...o, n: (o.n || 0) + 1, ok: (o.ok || 0) + (ok ? 1 : 0) }); }
 function streakDays() { const d = new Date(); let s = 0; if (!(S.day[ymd(d)] && S.day[ymd(d)].n)) d.setDate(d.getDate() - 1); while (S.day[ymd(d)] && S.day[ymd(d)].n) { s++; d.setDate(d.getDate() - 1); } return s; }
@@ -241,13 +241,14 @@ function srcCards(src) {
   else if (src.t === 'due') { const t = now(); cs = live.filter(c => isDue(c, t)); }
   else if (src.t === 'ids') cs = src.ids.map(i => S.card[i]).filter(c => c && S.deck[c.deck]);
   else if (src.t === 'leech') cs = live.filter(isLeech);
+  else if (src.t === 'loose') cs = live.filter(c => !(S.deck[c.deck].folder));
   else if (src.t === 'decks') { const ids = new Set(src.ids); cs = live.filter(c => ids.has(c.deck)); }
   else cs = live;
   if (src.star) cs = cs.filter(c => c.star);
   return cs.sort((a, b) => a.created - b.created);
 }
-function srcName(src) { if (src.t === 'all' && src.star) return 'Избранное'; if (src.t === 'today') return 'Сегодня'; if (src.t === 'leech') return 'Трудные слова'; return src.t === 'deck' ? (S.deck[src.id] || {}).name || 'Набор' : src.t === 'folder' ? 'Папка «' + src.f + '»' : src.t === 'due' ? 'Все срочные' : src.t === 'ids' ? 'Ошибки' : src.t === 'decks' ? 'Выбранные наборы' : 'Все наборы'; }
-const backAct = src => src.t === 'deck' ? `data-act="open" data-id="${esc(src.id)}"` : 'data-act="home"';
+function srcName(src) { if (src.t === 'all' && src.star) return 'Избранное'; if (src.t === 'today') return 'Сегодня'; if (src.t === 'leech') return 'Трудные слова'; return src.t === 'deck' ? (S.deck[src.id] || {}).name || 'Колода' : src.t === 'folder' ? src.f : src.t === 'loose' ? 'Без класса' : src.t === 'due' ? 'Все срочные' : src.t === 'ids' ? 'Ошибки' : src.t === 'decks' ? 'Выбранные колоды' : 'Все колоды'; }
+const backAct = src => src.t === 'deck' ? `data-act="open" data-id="${esc(src.id)}"` : src.t === 'folder' ? `data-act="openF" data-f="${esc(src.f)}"` : src.t === 'loose' ? 'data-act="openF" data-f=""' : 'data-act="home"';
 const dirOf = c => (S.deck[c.deck] || {}).dir || 'fwd';
 const langOf = c => (S.deck[c.deck] || {}).lang;
 const ACC = { es: 'á é í ó ú ñ ü ¿ ¡', fr: 'é è ê à â ç ô û ù ë ï œ', de: 'ä ö ü ß', it: 'à è é ì ò ù', pt: 'ã õ á é í ó ú â ê ô ç', pl: 'ą ć ę ł ń ó ś ź ż', lt: 'ą č ę ė į š ų ū ž', tr: 'ç ğ ı İ ö ş ü â' };
@@ -275,9 +276,9 @@ function modal(html) { $('#modal').innerHTML = html ? `<div class="ov" data-act=
 function go(name, p) { if (timer) { clearInterval(timer); timer = null; } view = { name, ...(p || {}) }; render(); window.scrollTo(0, 0); }
 function render() {
   post = null;
-  const f = { home: vHome, deck: vDeck, study: vStudy, learn: vLearn, test: vTest, match: vMatch, flip: vFlip, bulk: vBulk, stats: vStats, settings: vSettings, leech: vLeech }[view.name] || vHome;
+  const f = { home: vHome, deck: vDeck, study: vStudy, learn: vLearn, test: vTest, match: vMatch, flip: vFlip, bulk: vBulk, stats: vStats, settings: vSettings, leech: vLeech, folder: vFolder }[view.name] || vHome;
   app.innerHTML = f();
-  $$('.nav button').forEach(b => b.classList.toggle('on', b.dataset.act === view.name || (b.dataset.act === 'home' && ['deck', 'bulk', 'leech'].includes(view.name))));
+  $$('.nav button').forEach(b => b.classList.toggle('on', b.dataset.act === view.name || (b.dataset.act === 'home' && ['deck', 'bulk', 'leech', 'folder'].includes(view.name))));
   document.body.classList.toggle('focus', ['study', 'learn', 'test', 'match', 'flip'].includes(view.name));
   if (post) post();
 }
@@ -288,58 +289,77 @@ const toDataURL = async f => (await readImg(f, 560)).toDataURL('image/jpeg', .74
 function vHome() {
   const ds = decks();
   if (!ds.length) return `<section class="band"><div class="wrap">${emptyHome()}</div></section>`;
-  const groups = [...folders().map(f => [f, ds.filter(d => d.folder === f)]), ['', ds.filter(d => !d.folder)]].filter(g => g[1].length);
+  const fl = folders(), loose = ds.filter(d => !d.folder);
+  const tiles = [...fl.map((f, i) => classTile(f, ds.filter(d => d.folder === f), i)), loose.length ? classTile('', loose, fl.length) : ''].join('');
   return `<section class="band"><div class="wrap home">${planBar()}
-  <div class="lib-h"><h2>Наборы</h2><button class="btn" data-act="addMenu">+ Добавить</button></div>
-  ${groups.map(([f, list]) => {
-    const fs = stats(srcCards({ t: 'folder', f })), closed = f && isClosed(f);
-    const items = list.slice().sort((a, b) => (a.created || 0) - (b.created || 0));
-    return `<div class="fold"><div class="fr">${f ? `<button class="fold-t" data-act="fold" data-f="${esc(f)}" aria-expanded="${!closed}"><span class="chev">${closed ? '▸' : '▾'}</span><span class="dn"><b>${esc(f)}</b><span class="sm mut">${list.length} ${pl(list.length, 'набор', 'набора', 'наборов')} · ${cards(fs.n)}${fs.due ? ` · <span class="due">${fs.due} к повторению</span>` : ''}</span></span></button>${barHTML(fs)}<span class="dp">${fs.m}%</span><button class="btn sm" data-act="study" data-src="folder" data-f="${esc(f)}" ${fs.n ? '' : 'disabled'}>Учить</button>` : `<span class="dn"><b>Без папки</b></span>`}</div>
-      ${closed ? '' : `<div class="dlist">${items.map(drow).join('')}</div>`}</div>`;
-  }).join('')}</div></section>`;
+  <div class="lib-h"><h2>Мои классы</h2><button class="btn" data-act="addMenu">+ Добавить</button></div>
+  <div class="ctiles">${tiles}</div></div></section>`;
+}
+const TINT = [['#FFE9D6', '#C2560F'], ['#DDF2E6', '#1F7A45'], ['#E3E8FF', '#2A44C9'], ['#FCEFC7', '#8A6400'], ['#F3E1F5', '#8A3C93'], ['#DCEFF5', '#1E6F86']];
+function classTile(f, list, i) {
+  const st = stats(srcCards(f ? { t: 'folder', f } : { t: 'loose' })), [bg, fg] = TINT[i % TINT.length];
+  return `<button class="ctile" style="--tb:${bg};--fg:${fg}" data-act="openF" data-f="${esc(f)}"><span class="cn">${esc(f || 'Без класса')}</span>
+    <span class="cm">${list.length} ${pl(list.length, 'колода', 'колоды', 'колод')} · ${cards(st.n)}</span>
+    <span class="cb"><span style="width:${st.m}%"></span></span>
+    <span class="cs">${st.m}%${st.due ? ` · <b>${st.due} повторить</b>` : st.fresh === st.n ? ' · ещё не начат' : ''}</span></button>`;
 }
 function planBar() {
-  const P = todayPlan(), mins = Math.max(1, Math.round((P.rev.length * 10 + P.fresh.length * 45) / 60)), sk = streakDays(), done = (S.day[today()] || {}).n || 0;
-  const next = P.rev.length ? ['today', 'Начать'] : P.fresh.length ? ['learnNew', 'Новые слова'] : P.leechNo ? ['leech', 'Трудные слова'] : null;
-  const parts = [P.rev.length ? `повторить <b>${P.rev.length}</b>` : '', P.fresh.length ? `новых <b>${P.fresh.length}</b>` : '', P.leech.length ? `<button class="link sm" data-act="leech">трудных ${P.leech.length}</button>` : ''].filter(Boolean);
-  return `<div class="planbar"><div><p class="pt">Сегодня${next ? ` · около ${mins} мин` : ''}</p>
-    <p>${parts.length ? parts.join(' · ') : 'План на сегодня выполнен'}</p>
-    <p class="sm pm">${sk ? `${sk} ${pl(sk, 'день', 'дня', 'дней')} подряд · ` : ''}сделано сегодня: ${done}</p></div>
-    ${next ? `<button class="btn on-co big-go" data-act="${next[0]}">${next[1]} ▶</button>` : '<span class="ok-mark">✓</span>'}</div>`;
+  const P = todayPlan(), mins = Math.max(1, Math.round((P.rev.length * 10 + P.fresh.length * 45) / 60)), sk = streakDays();
+  const next = P.rev.length ? 'today' : P.fresh.length ? 'learnNew' : P.leechNo ? 'leech' : null;
+  const chip = (n, l, act) => `<button class="pchip" data-act="${act}" ${n ? '' : 'disabled'}><b>${n}</b><span>${l}</span></button>`;
+  return `<div class="planbar"><div class="ph1"><h1>Merhaba, Hanna!</h1><span>${next ? `сегодня около ${mins} мин` : 'план на сегодня выполнен'}${sk ? ` · ${sk} ${pl(sk, 'день', 'дня', 'дней')} подряд` : ''}</span></div>
+    <div class="pchips">${chip(P.rev.length, 'повторить', 'today')}${chip(P.fresh.length, 'новые слова', 'learnNew')}${chip(P.leech.length, 'сложные', 'leech')}</div>
+    ${next ? `<button class="btn on-co big-go" data-act="${next}">${next === 'today' ? 'Начать занятие' : next === 'learnNew' ? 'Учить новые слова' : 'Сложные слова'}</button>` : ''}</div>`;
+}
+const isClosed = () => false;
+/* ---------- класс ---------- */
+function vFolder() {
+  const f = view.f, list = decks().filter(d => (d.folder || '') === f).sort((a, b) => (a.created || 0) - (b.created || 0));
+  if (!list.length) { view = { name: 'home' }; return vHome(); }
+  const src = f ? { t: 'folder', f } : { t: 'loose' }, st = stats(srcCards(src));
+  return `<section class="band"><div class="wrap page">
+  <div class="crumbs"><button class="back" data-act="home">‹ Мои классы</button>${f ? `<button class="btn sm" data-act="folderMore">Изменить класс</button>` : ''}</div>
+  <div class="phead"><h2>${esc(f || 'Без класса')}</h2><p class="mut">${list.length} ${pl(list.length, 'колода', 'колоды', 'колод')} · ${cards(st.n)} · освоено ${st.m}%${st.due ? ` · <span class="due">${st.due} повторить</span>` : ''}</p></div>
+  ${st.n > st.fresh ? barHTML(st, true) : ''}
+  <button class="btn pri big-go" data-act="study" data-src="${f ? 'folder' : 'loose'}" data-f="${esc(f)}" ${st.n ? '' : 'disabled'}>Учить весь класс</button>
+  <div class="lib-h"><h3>Колоды</h3><button class="btn sm" data-act="newDeckIn" data-f="${esc(f)}">+ Колода</button></div>
+  <div class="dlist">${list.map(drow).join('')}</div></div></section>`;
 }
 function drow(d) {
   const st = stats(cardsOf(d.id));
-  return `<div class="dl" data-act="open" data-id="${esc(d.id)}" tabindex="0" role="button"><div class="dn"><b>${esc(d.name)}</b><span class="sm mut">${cards(st.n)}${st.due ? ` · <span class="due">${st.due} к повторению</span>` : ''}</span></div>${barHTML(st)}<span class="dp">${st.m}%</span><button class="btn sm" data-act="study" data-src="deck" data-id="${esc(d.id)}" ${st.n ? '' : 'disabled'}>Учить</button></div>`;
+  return `<button class="dl" data-act="open" data-id="${esc(d.id)}"><span class="dn"><b>${esc(d.name)}</b><span class="sm mut">${cards(st.n)}${st.due ? ` · <span class="due">${st.due} повторить</span>` : st.n && st.fresh === st.n ? ' · новая' : ''}</span></span>${barHTML(st)}<span class="dp">${st.m}%</span><span class="chev" aria-hidden="true">›</span></button>`;
 }
-const isClosed = f => { try { return JSON.parse(localStorage.getItem('leksikon.closed') || '[]').includes(f); } catch (e) { return false; } };
 function emptyHome() {
   return `<div class="empty">
-  <button data-act="settings"><b>Перенести из Claude</b><span class="mut">Наборы, которые Claude составил по фото, копируются кнопкой «В приложение» и вставляются сюда.</span></button>
-  <button data-act="newDeck"><b>Создать набор</b><span class="mut">Слово, перевод, картинка, пример. Удобнее всего в редакторе списком.</span></button>
+  <button data-act="settings"><b>Перенести из Claude</b><span class="mut">Колоды, которые Claude составил по фото, копируются кнопкой «В приложение» и вставляются сюда.</span></button>
+  <button data-act="newDeck"><b>Создать колоду</b><span class="mut">Слово, перевод, картинка, пример. Удобнее всего в редакторе списком.</span></button>
   <button data-act="import"><b>Загрузить CSV</b><span class="mut">Таблица из Excel, Numbers, Google Таблиц или экспорт Quizlet: слово, перевод, пример, заметка.</span></button>
-  <button data-act="preset"><b>Турецкий для переговоров</b><span class="mut">Готовая папка: знакомство, отели, цены, трансфер, договор и оплата, переписка.</span></button>
+  <button data-act="preset"><b>Турецкий для переговоров</b><span class="mut">Готовый класс: знакомство, отели, цены, трансфер, договор и оплата, переписка.</span></button>
   <button data-act="demo"><b>Посмотреть на примере</b><span class="mut">12 английских слов о путешествиях, часть уже «выучена», чтобы было видно, как работает повторение.</span></button></div>`;
 }
 
 /* ---------- deck ---------- */
 function vDeck() {
   const d = S.deck[view.id]; if (!d) { view = { name: 'home' }; return vHome(); }
-  const all = cardsOf(d.id), st = stats(all), q = (view.q || '').toLowerCase();
+  const all = cardsOf(d.id), st = stats(all), q = (view.q || '').toLowerCase(), sel = view.sel;
   let cs = all; if (view.k != null) cs = cs.filter(c => (c.conf || 0) === view.k); if (view.starOnly) cs = cs.filter(c => c.star); if (q) cs = cs.filter(c => (c.term + ' ' + c.tr + ' ' + (c.ex || '')).toLowerCase().includes(q));
-  post = () => { if (view.focus) { const e = $('#nt'); if (e) e.focus(); view.focus = false; } };
   const so = view.starOnly ? ' data-star="1"' : '';
-  return `<section class="band"><div class="wrap">
-  <button class="link" data-act="home">← Наборы</button>
-  <div class="dhead"><div><h2>${esc(d.name)}</h2><p class="mut">${d.folder ? esc(d.folder) + ' · ' : ''}${cards(st.n)} · освоено ${st.m}%${st.due ? ` · <span class="due">${st.due} к повторению</span>` : ''}${view.starOnly ? ' · только избранные' : ''}</p></div>
-    <div class="acts"><button class="btn pri" data-act="study" data-src="deck" data-id="${esc(d.id)}"${so} ${st.n ? '' : 'disabled'}>Учить</button><button class="btn" data-act="learn" data-id="${esc(d.id)}"${so} ${st.n > 1 ? '' : 'disabled'}>Заучивание</button><button class="btn" data-act="test" data-id="${esc(d.id)}" ${st.n > 1 ? '' : 'disabled'}>Тест</button><button class="btn" data-act="deckMore">Ещё…</button></div></div>
-  <div style="margin-top:16px">${barHTML(st, true)}</div>
-  ${view.k != null ? `<p class="sm" style="margin-top:8px">Показаны: «${RL[view.k]}» <button class="link sm" data-act="filt" data-k="-1">показать все</button></p>` : st.n > st.fresh ? `<p class="sm mut" style="margin-top:6px">Нажмите на цвет полосы, чтобы показать только эти карточки</p>` : ''}
-  <div class="add"><input type="text" id="nt" placeholder="Слово или фраза" autocomplete="off" autocapitalize="off" aria-label="Слово"><input type="text" id="ntr" placeholder="Перевод" autocomplete="off" aria-label="Перевод">
-    <button class="btn" data-act="pickImg" data-for="new">${pendImg ? `<img class="thumb" style="width:26px;height:26px" src="${pendImg}" alt="">` : ''}Картинка</button><button class="btn pri" data-act="addCard">Добавить</button></div>
-  <div style="margin-top:16px;max-width:420px"><input type="search" id="q" placeholder="Поиск по набору" value="${esc(view.q || '')}" aria-label="Поиск"></div>
-  <div class="list">${cs.length ? cs.map(c => `<div class="it"><span class="cf k${c.conf || 0}" title="${RL[c.conf || 0]}">${c.conf || '·'}</span>${c.img ? `<img class="thumb ph" src="${esc(c.img)}" alt="">` : '<span class="ph"></span>'}<div><div class="t">${esc(c.term)}</div>${c.ex ? `<div class="sm mut">${esc(c.ex)}</div>` : ''}</div><div class="trw"><div class="tr">${esc(c.tr)}</div><div class="d">${fmtDue(c)}</div></div><div class="row ed" style="gap:4px"><button class="star${c.star ? ' on' : ''}" data-act="star" data-id="${esc(c.id)}" aria-label="Избранное">${STAR}</button>${canSpeak ? `<button class="spk" data-act="say" data-id="${esc(c.id)}" aria-label="Произнести">${SPK}</button>` : ''}<button class="btn sm" data-act="edit" data-id="${esc(c.id)}">Изменить</button></div></div>`).join('') : `<p class="mut" style="padding:18px 0">${st.n ? 'Ничего не найдено.' : 'Набор пуст. Добавьте первое слово строкой выше или вставьте список.'}</p>`}</div>
+  const mode = (act, t, sub, ok) => `<button class="mchip" data-act="${act}" data-id="${esc(d.id)}"${so} ${ok ? '' : 'disabled'}><b>${t}</b><span>${sub}</span></button>`;
+  return `<section class="band"><div class="wrap page">
+  <div class="crumbs"><button class="back" data-act="openF" data-f="${esc(d.folder || '')}">‹ ${esc(d.folder || 'Без класса')}</button><button class="btn sm" data-act="deckSet">Изменить колоду</button></div>
+  <div class="phead"><h2>${esc(d.name)}</h2><p class="mut">${cards(st.n)} · освоено ${st.m}%${st.due ? ` · <span class="due">${st.due} повторить</span>` : ''}</p></div>
+  ${st.n > st.fresh ? barHTML(st, true) : ''}
+  ${view.k != null ? `<p class="sm">Показаны: «${RL[view.k]}» <button class="link sm" data-act="filt" data-k="-1">показать все</button></p>` : ''}
+  <button class="btn pri big-go" data-act="study" data-src="deck" data-id="${esc(d.id)}"${so} ${st.n ? '' : 'disabled'}>Учить</button>
+  <div class="mchips">${mode('learn', 'Заучивание', 'выбор, потом письмо', st.n > 1)}${mode('test', 'Тест', 'с оценкой', st.n > 1)}${mode('flipm', 'Листать', 'свайпом', st.n)}${mode('match', 'Подбор пар', 'на время', st.n > 2)}</div>
+  <div class="lib-h"><h3>Карточки${view.starOnly ? ' · избранные' : ''}</h3><div class="row">${sel ? `<button class="btn sm dang" data-act="selDel" ${sel.length ? '' : 'disabled'}>Удалить (${sel.length})</button><button class="btn sm" data-act="selAll">Все</button><button class="btn sm" data-act="selOff">Готово</button>` : `<button class="btn sm" data-act="selOn" ${st.n ? '' : 'disabled'}>Выбрать</button><button class="btn sm" data-act="deckMore">Ещё</button><button class="btn sm pri" data-act="newCardM">+ Карточка</button>`}</div></div>
+  ${st.n > 8 ? `<input type="search" id="q" placeholder="Поиск по колоде" value="${esc(view.q || '')}" aria-label="Поиск">` : ''}
+  <div class="clist">${cs.length ? cs.map(c => `<div class="crow${sel && sel.includes(c.id) ? ' on' : ''}">${sel ? `<input type="checkbox" class="csel" data-sel="${esc(c.id)}" ${sel.includes(c.id) ? 'checked' : ''} aria-label="Выбрать ${esc(c.term)}">` : `<span class="cf k${c.conf || 0}" title="${RL[c.conf || 0]}"></span>`}
+    <button class="cmain" data-act="${sel ? 'selTog' : 'edit'}" data-id="${esc(c.id)}">${c.img ? `<img class="thumb" src="${esc(c.img)}" alt="">` : ''}<span class="ct"><b>${esc(c.term)}</b><span>${esc(c.tr)}</span></span><span class="sm mut cd">${fmtDue(c)}</span></button>
+    ${sel ? '' : `<button class="star${c.star ? ' on' : ''}" data-act="star" data-id="${esc(c.id)}" aria-label="Избранное">${STAR}</button><button class="ico" data-act="edit" data-id="${esc(c.id)}" aria-label="Изменить или удалить">${PEN}</button>`}</div>`).join('') : `<p class="mut" style="padding:18px 0">${st.n ? 'Ничего не найдено.' : 'Колода пуста. Нажмите «+ Карточка» или «Ещё → Импорт».'}</p>`}</div>
   </div></section>`;
 }
+const PEN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>';
 function addCard() { const t = $('#nt').value.trim(), r = $('#ntr').value.trim(); if (!t) { $('#nt').focus(); return; } put('card', newCard(view.id, { term: t, tr: r, img: pendImg })); pendImg = ''; touch(view.id); view.focus = true; render(); }
 function editHTML(c, isNew) {
   return `<h3>${isNew ? 'Новая карточка' : 'Карточка'}</h3>
@@ -349,10 +369,10 @@ function editHTML(c, isNew) {
   <label class="f">Заметка: транскрипция, род, форма<input type="text" id="e-note" value="${esc(c.note)}"></label>
   <label class="f">Ассоциация, чтобы запомнить<input type="text" id="e-mn" value="${esc(c.mn || '')}" placeholder="baş → «башка»"></label>
   <label class="f">Где показывать картинку<select id="e-imgOn"><option value="tr" ${(c.imgOn || 'tr') === 'tr' ? 'selected' : ''}>Вместе с переводом: подсказка к значению</option><option value="term" ${c.imgOn === 'term' ? 'selected' : ''}>Вместе со словом: видна сразу</option></select></label>
-  <label class="f">Набор<select id="e-deck">${decks().map(d => `<option value="${esc(d.id)}" ${d.id === c.deck ? 'selected' : ''}>${esc(d.name)}</option>`).join('')}</select></label>
+  <label class="f">Колода<select id="e-deck">${decks().map(d => `<option value="${esc(d.id)}" ${d.id === c.deck ? 'selected' : ''}>${esc(d.name)}</option>`).join('')}</select></label>
   <label class="chk"><input type="checkbox" id="e-star" ${c.star ? 'checked' : ''}>В избранном</label>
   <div class="row">${c.img ? `<img class="thumb" style="width:72px;height:72px" src="${esc(c.img)}" alt=""><button class="btn sm" data-act="rmImg">Убрать картинку</button>` : ''}<button class="btn sm" data-act="pickImg" data-for="edit">${c.img ? 'Заменить картинку' : 'Добавить картинку'}</button>${!isFresh(c) ? `<button class="btn sm" data-act="resetCard">Сделать новой</button>` : ''}</div>
-  <div class="row sp"><button class="btn dang" data-act="delCard">Удалить</button><div class="row"><button class="btn" data-act="close">Отмена</button><button class="btn pri" data-act="saveCard">Сохранить</button></div></div>`;
+  <div class="row sp">${isNew ? '<span></span>' : '<button class="btn dang" data-act="delCard">Удалить карточку</button>'}<div class="row"><button class="btn" data-act="close">Отмена</button>${isNew ? '<button class="btn" data-act="saveNext">Сохранить и ещё</button>' : ''}<button class="btn pri" data-act="saveCard">Сохранить</button></div></div>`;
 }
 function readEdit() { ['term', 'tr', 'ex', 'note', 'mn', 'deck', 'imgOn'].forEach(f => { const e = $('#e-' + f); if (e) edit[f] = e.value.trim(); }); const s = $('#e-star'); if (s) edit.star = s.checked; }
 
@@ -382,11 +402,11 @@ function startStudy(src, o) {
 function studySheet(src) {
   const o = studyOpts(), s = setts(), n = srcCards(src).length, due = srcCards(src).filter(c => isDue(c)).length;
   const seg = (f, list) => `<div class="seg3" style="grid-template-columns:repeat(${list.length},minmax(0,1fr))">${list.map(([v, l]) => `<button type="button" class="${o[f] === v ? 'on' : ''}" data-act="soSet" data-f="${f}" data-v="${v}">${l}</button>`).join('')}</div>`;
-  const hint = { cont: o.cont ? 'Без пауз между раундами, пока не нажмёте «Стоп»' : 'По 10 карточек, потом итог раунда', side: o.side === 'rev' ? 'Обратная сторона: если обычно вспоминаете слово, теперь — перевод, и наоборот' : o.side === 'both' ? 'Каждое слово с обеих сторон' : 'Как задано в настройках набора', order: o.order === 'seq' ? 'Все карточки по порядку, даже не пришедшие к сроку' : o.order === 'rand' ? 'Все карточки в случайном порядке' : 'Сначала те, что вы вот-вот забудете, потом новые' };
+  const hint = { cont: o.cont ? 'Без пауз между раундами, пока не нажмёте «Стоп»' : 'По 10 карточек, потом итог раунда', side: o.side === 'rev' ? 'Обратная сторона: если обычно вспоминаете слово, теперь — перевод, и наоборот' : o.side === 'both' ? 'Каждое слово с обеих сторон' : 'Как задано в настройках колоды', order: o.order === 'seq' ? 'Все карточки по порядку, даже не пришедшие к сроку' : o.order === 'rand' ? 'Все карточки в случайном порядке' : 'Сначала те, что вы вот-вот забудете, потом новые' };
   view.sheetSrc = src;
   modal(`<h3>Как учить «${esc(srcName(src))}»</h3><p class="sm mut" style="margin-top:-6px">${cards(n)}${due ? ` · ${due} пора повторить` : ''}</p>
   <div class="sog"><span class="sm mut">Сколько</span>${seg('cont', [[false, 'Раунд из 10'], [true, 'Непрерывно']])}<span class="sm mut">${hint.cont}</span></div>
-  <div class="sog"><span class="sm mut">Сторона карточки</span>${seg('side', [['deck', 'Как в наборе'], ['rev', 'Наоборот'], ['both', 'Обе']])}<span class="sm mut">${hint.side}</span></div>
+  <div class="sog"><span class="sm mut">Сторона карточки</span>${seg('side', [['deck', 'Как в колоде'], ['rev', 'Наоборот'], ['both', 'Обе']])}<span class="sm mut">${hint.side}</span></div>
   <div class="sog"><span class="sm mut">Порядок</span>${seg('order', [['smart', 'Умный'], ['seq', 'По порядку'], ['rand', 'Вперемешку']])}<span class="sm mut">${hint.order}</span></div>
   <label class="chk"><input type="checkbox" id="so-type" ${s.type !== 'off' ? 'checked' : ''}>Писать ответ перед оценкой</label>
   ${src.t === 'deck' ? `<label class="chk"><input type="checkbox" id="so-star" ${src.star ? 'checked' : ''}>Только избранные</label>` : ''}
@@ -695,7 +715,7 @@ function vBulk() {
   const cs = cardsOf(d.id); view.pend = (view.pend || []).filter(p => !p.id); while (view.pend.length < (view.blank || 5)) view.pend.push({});
   const inp = (attr, f, v, ph) => `<input type="text" ${attr} data-f="${f}" value="${esc(v || '')}" ${f === 'term' ? 'autocapitalize="off"' : ''} placeholder="${ph}" aria-label="${ph}">`;
   return `<section class="band"><div class="wrap"><div class="row sp"><button class="link" data-act="open" data-id="${esc(d.id)}">← ${esc(d.name)}</button><button class="btn pri" data-act="open" data-id="${esc(d.id)}">Готово</button></div>
-  <h2 style="margin:6px 0 6px">Редактор набора</h2><p class="mut sm">Всё сохраняется сразу. Enter переводит к следующему полю. Картинку можно вставить из буфера обмена, когда курсор стоит в строке.</p>
+  <h2 style="margin:6px 0 6px">Редактор колоды</h2><p class="mut sm">Всё сохраняется сразу. Enter переводит к следующему полю. Картинку можно вставить из буфера обмена, когда курсор стоит в строке.</p>
   <div class="bulk"><div class="bh sm mut"><span></span><span>Слово</span><span>Перевод</span><span>Пример</span><span>Картинка</span></div>
   ${cs.map((c, i) => `<div class="br" data-row="${esc(c.id)}"><span class="n">${i + 1}</span>${inp(`data-bid="${esc(c.id)}"`, 'term', c.term, 'Слово')}${inp(`data-bid="${esc(c.id)}"`, 'tr', c.tr, 'Перевод')}${inp(`data-bid="${esc(c.id)}"`, 'ex', c.ex, 'Пример')}<span class="ba"><button class="bimg" data-act="pickImg" data-for="bulk" data-id="${esc(c.id)}" aria-label="Картинка">${c.img ? `<img src="${esc(c.img)}" alt="">` : IMG}</button><button class="bdel" data-act="bdel" data-id="${esc(c.id)}" aria-label="Удалить">×</button></span></div>`).join('')}
   ${view.pend.map((p, i) => `<div class="br new"><span class="n">${cs.length + i + 1}</span>${inp(`data-bn="${i}"`, 'term', p.term, 'Новое слово')}${inp(`data-bn="${i}"`, 'tr', p.tr, 'Перевод')}${inp(`data-bn="${i}"`, 'ex', p.ex, 'Пример')}<span class="ba"></span></div>`).join('')}
@@ -741,12 +761,12 @@ function parseList(txt) {
 function openImport(deckId) {
   view.impDeck = deckId || null;
   modal(`<h3>Импорт карточек</h3><p class="sm mut">CSV из Excel, Numbers, Google Таблиц или экспорт Quizlet. Столбцы по порядку: слово, перевод, пример, заметка; заголовки распознаются сами. Подойдёт и простой список «слово — перевод» по строке.</p>
-  ${deckId ? `<p class="sm">В набор «${esc(S.deck[deckId].name)}»</p>` : `<label class="f">Название нового набора<input type="text" id="im-name" placeholder="Например, Unit 5"></label><label class="f">Язык слов<select id="im-lang">${LANGS.map(([c, n]) => `<option value="${c}">${n}</option>`).join('')}</select></label><label class="f">Папка (необязательно)<input type="text" id="im-folder" list="fl"></label><datalist id="fl">${folders().map(f => `<option value="${esc(f)}">`).join('')}</datalist>`}
+  ${deckId ? `<p class="sm">В колоду «${esc(S.deck[deckId].name)}»</p>` : `<label class="f">Название новой колоды<input type="text" id="im-name" placeholder="Например, Unit 5"></label><label class="f">Язык слов<select id="im-lang">${LANGS.map(([c, n]) => `<option value="${c}">${n}</option>`).join('')}</select></label><label class="f">Класс (необязательно)<input type="text" id="im-folder" list="fl"></label><datalist id="fl">${folders().map(f => `<option value="${esc(f)}">`).join('')}</datalist>`}
   <div class="row"><button class="btn" data-act="pickCSV">Выбрать файл…</button><span class="sm mut" id="im-file"></span></div>
   <textarea id="im" placeholder="layover;пересадка;We have a layover in Rome.&#10;luggage — багаж"></textarea><p class="sm" id="im-prev"></p>
   <div class="row" style="justify-content:flex-end"><button class="btn" data-act="close">Отмена</button><button class="btn pri" data-act="doImport">Добавить</button></div>`);
 }
-function impPreview() { const el = $('#im-prev'); if (!el) return; const txt = $('#im').value; if (txt.trim().startsWith('{')) { el.textContent = 'Похоже на набор из Claude или резервную копию: добавлю как есть.'; return; } const r = parseList(txt); el.textContent = r.length ? `Найдено: ${cards(r.length)}. Первая: ${r[0].term} — ${r[0].tr || 'без перевода'}` : ''; }
+function impPreview() { const el = $('#im-prev'); if (!el) return; const txt = $('#im').value; if (txt.trim().startsWith('{')) { el.textContent = 'Похоже на колоду из Claude или резервную копию: добавлю как есть.'; return; } const r = parseList(txt); el.textContent = r.length ? `Найдено: ${cards(r.length)}. Первая: ${r[0].term} — ${r[0].tr || 'без перевода'}` : ''; }
 async function readTextFile(file) { const buf = await file.arrayBuffer(); let t = new TextDecoder('utf-8').decode(buf); if ((t.match(/�/g) || []).length > 2) { try { t = new TextDecoder('windows-1251').decode(buf); } catch (e) {} } return t; }
 async function saveFile(blob, name) {
   try { const f = new File([blob], name, { type: blob.type }); if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], title: name }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
@@ -755,11 +775,11 @@ async function saveFile(blob, name) {
 const csvCell = v => /[",\n\r;]/.test(v = String(v ?? '')) ? '"' + v.replace(/"/g, '""') + '"' : v;
 function startTest(src) { const d = S.deck[src.id] || {}; go('test', { src, stage: 'setup', n: 10, dir: d.dir || 'fwd', types: ['mc', 'write', 'tf', 'mq'], down: true }); }
 function nfHTML() {
-  return multiHTML().replace('<h3>Учить несколько наборов</h3>', '<h3>Откуда брать новые слова</h3><p class="sm mut">Отметьте наборы, из которых план дня будет брать новые слова: например, текущий урок учебника и «Турецкий для переговоров». Ничего не отмечено — из всех наборов по порядку.</p>').replace(/<div class="row"><button class="btn pri" data-act="mgo"[\s\S]*$/, '<div class="row"><button class="btn pri" data-act="nfSave">Сохранить</button><button class="btn" data-act="nfAll">Из всех наборов</button></div>');
+  return multiHTML().replace('<h3>Учить несколько колод</h3>', '<h3>Откуда брать новые слова</h3><p class="sm mut">Отметьте колоды, из которых план дня будет брать новые слова: например, текущий урок учебника и «Турецкий для переговоров». Ничего не отмечено — из всех колод по порядку.</p>').replace(/<div class="row"><button class="btn pri" data-act="mgo"[\s\S]*$/, '<div class="row"><button class="btn pri" data-act="nfSave">Сохранить</button><button class="btn" data-act="nfAll">Из всех колод</button></div>');
 }
 function multiHTML() {
   const ds = decks().slice().sort((a, b) => (a.created || 0) - (b.created || 0)), groups = [...folders().map(f => [f, ds.filter(d => d.folder === f)]), ['', ds.filter(d => !d.folder)]].filter(g => g[1].length);
-  return `<h3>Учить несколько наборов</h3><div style="display:grid;gap:2px;max-height:50vh;overflow:auto">${groups.map(([f, list]) => `${groups.length > 1 ? `<p class="sm mut" style="margin-top:8px">${f ? esc(f) : 'Без папки'}</p>` : ''}${list.map(d => `<label class="chk"><input type="checkbox" data-md="${esc(d.id)}">${esc(d.name)}<span class="sm mut">${cards(cardsOf(d.id).length)}</span></label>`).join('')}`).join('')}</div>
+  return `<h3>Учить несколько колод</h3><div style="display:grid;gap:2px;max-height:50vh;overflow:auto">${groups.map(([f, list]) => `${groups.length > 1 ? `<p class="sm mut" style="margin-top:8px">${f ? esc(f) : 'Без класса'}</p>` : ''}${list.map(d => `<label class="chk"><input type="checkbox" data-md="${esc(d.id)}">${esc(d.name)}<span class="sm mut">${cards(cardsOf(d.id).length)}</span></label>`).join('')}`).join('')}</div>
   <button class="link" data-act="mall" style="justify-self:start">Отметить все</button>
   <div class="row"><button class="btn pri" data-act="mgo" data-m="study">Карточки</button><button class="btn" data-act="mgo" data-m="learn">Заучивание</button><button class="btn" data-act="mgo" data-m="test">Тест</button><button class="btn" data-act="mgo" data-m="flip">Листать</button></div>`;
 }
@@ -769,7 +789,7 @@ function startMatch(id) { const cs = shuffle(cardsOf(id).filter(c => c.term && c
 const sec = t => (t / 1000).toFixed(1).replace('.', ',');
 function vMatch() {
   const d = S.deck[view.id]; if (!d) return vHome(); const M = view;
-  if (M.end) { const t = M.end - M.start + M.pen; return `<section class="band"><div class="study"><button class="link" data-act="open" data-id="${esc(d.id)}">← ${esc(d.name)}</button><h2>Все пары собраны</h2><div class="big-res">${sec(t)} с</div><p class="mut">${M.rec ? 'Новый рекорд набора.' : d.best ? `Рекорд набора: ${sec(d.best)} с.` : ''}${M.pen ? ` Штраф за ошибки: ${sec(M.pen)} с.` : ''}</p><div class="row"><button class="btn pri" data-act="match" data-id="${esc(d.id)}">Ещё раз</button><button class="btn" data-act="open" data-id="${esc(d.id)}">К набору</button></div></div></section>`; }
+  if (M.end) { const t = M.end - M.start + M.pen; return `<section class="band"><div class="study"><button class="link" data-act="open" data-id="${esc(d.id)}">← ${esc(d.name)}</button><h2>Все пары собраны</h2><div class="big-res">${sec(t)} с</div><p class="mut">${M.rec ? 'Новый рекорд колоды.' : d.best ? `Рекорд колоды: ${sec(d.best)} с.` : ''}${M.pen ? ` Штраф за ошибки: ${sec(M.pen)} с.` : ''}</p><div class="row"><button class="btn pri" data-act="match" data-id="${esc(d.id)}">Ещё раз</button><button class="btn" data-act="open" data-id="${esc(d.id)}">К колоде</button></div></div></section>`; }
   if (!timer) timer = setInterval(() => { const e = $('#mt'); if (e) e.textContent = sec(now() - M.start + M.pen) + ' с'; }, 100);
   return `<section class="band"><div class="wrap" style="max-width:880px;display:grid;gap:16px"><div class="row sp"><button class="link" data-act="open" data-id="${esc(d.id)}">← ${esc(d.name)}</button><span><b id="mt" style="font-size:22px">0,0 с</b>${d.best ? ` <span class="sm mut">рекорд ${sec(d.best)} с</span>` : ''}</span></div>
   <p class="mut">Соедините слово с переводом. Ошибка добавляет секунду.</p>
@@ -814,7 +834,7 @@ function vStats() {
     <div class="row sp sm mut" style="margin-top:6px"><span>${days[0].d.toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' })}</span><span>сегодня</span></div></div>
   <div><h3>Повторения на 14 дней вперёд</h3>${(() => { const f = forecast(14), mx = Math.max(10, ...f); return `<div class="days fc">${f.map((n, i) => { const d = new Date(); d.setDate(d.getDate() + i); return `<span style="height:${Math.max(2, n / mx * 100)}%" title="${d.toLocaleDateString('ru-RU')}: ${n}"><i>${n || ''}</i></span>`; }).join('')}</div><div class="row sp sm mut" style="margin-top:6px"><span>сегодня, вместе с просроченными</span><span>через 2 недели</span></div>`; })()}</div>
   <div class="kp"><div><b>${st.n}</b>карточек всего</div><div><b>${st.by[4] + st.by[5]}</b>знаете уверенно (4–5)</div><div><b>${st.m}%</b>освоено</div><div><b>${nAll ? Math.round(okAll / nAll * 100) : 0}%</b>верных ответов за всё время</div><div><b>${srcCards({ t: 'leech' }).length}</b>трудных слов</div></div>
-  <div><h3>По наборам</h3><div style="margin-top:10px">${decks().map(d => { const s = stats(cardsOf(d.id)); return `<div class="drow"><button class="link" style="text-align:left;padding:0" data-act="open" data-id="${esc(d.id)}">${esc(d.name)}</button>${barHTML(s)}<span class="n">${s.m}%</span></div>`; }).join('') || '<p class="mut">Наборов пока нет.</p>'}</div></div>
+  <div><h3>По колодам</h3><div style="margin-top:10px">${decks().map(d => { const s = stats(cardsOf(d.id)); return `<div class="drow"><button class="link" style="text-align:left;padding:0" data-act="open" data-id="${esc(d.id)}">${esc(d.name)}</button>${barHTML(s)}<span class="n">${s.m}%</span></div>`; }).join('') || '<p class="mut">Колод пока нет.</p>'}</div></div>
   </div></section>`;
 }
 
@@ -830,15 +850,15 @@ function vSettings() {
     <div class="panel"><h3>Аккаунт и синхронизация</h3>${acc}</div>
     <div class="panel"><h3>Занятия</h3>
       <label class="f">Новых слов в день<input type="number" id="s-new" min="0" max="100" step="5" value="${s.newPerDay}" inputmode="numeric"></label>
-      <div class="row sp"><span class="sm">Новые слова брать: <b>${s.newFrom && s.newFrom.length ? s.newFrom.length === 1 && S.deck[s.newFrom[0]] ? esc(S.deck[s.newFrom[0]].name) : 'из ' + s.newFrom.length + ' ' + pl(s.newFrom.length, 'набора', 'наборов', 'наборов') : 'из всех наборов по порядку'}</b></span><button class="btn sm" data-act="newFromPick">Выбрать</button></div>
+      <div class="row sp"><span class="sm">Новые слова брать: <b>${s.newFrom && s.newFrom.length ? s.newFrom.length === 1 && S.deck[s.newFrom[0]] ? esc(S.deck[s.newFrom[0]].name) : 'из ' + s.newFrom.length + ' ' + pl(s.newFrom.length, 'колоды', 'колод', 'колод') : 'из всех колод по порядку'}</b></span><button class="btn sm" data-act="newFromPick">Выбрать</button></div>
       <label class="f">Писать ответ перед оценкой<select id="s-type"><option value="p" ${s.type === 'p' ? 'selected' : ''}>Когда вспоминаю слово на изучаемом языке</option><option value="all" ${s.type === 'all' ? 'selected' : ''}>Всегда</option><option value="off" ${s.type === 'off' ? 'selected' : ''}>Нет, отвечаю вслух</option></select></label>
       <label class="chk"><input type="checkbox" id="s-auto" ${s.auto ? 'checked' : ''} ${canSpeak ? '' : 'disabled'}>Произносить слово автоматически</label>
       <label class="f">Скорость озвучки<select id="s-rate">${[[0.7, 'медленно'], [0.9, 'спокойно'], [1, 'обычно']].map(([v, l]) => `<option value="${v}" ${s.rate == v ? 'selected' : ''}>${l}</option>`).join('')}</select></label></div>
   </div>
   <div style="display:grid;gap:28px">
-    <h2 class="sh">Данные</h2><div class="panel"><h3>Перенести из Claude</h3><p class="sm mut">В версии приложения в Claude откройте набор и нажмите «В приложение»: набор скопируется. Вставьте его сюда. Подходит и резервная копия из этого приложения.</p>
-      <textarea id="imp" placeholder="Вставьте скопированный набор"></textarea><div class="row"><button class="btn pri" data-act="doImpJSON">Добавить</button><button class="btn" data-act="pickBackup">Из файла…</button></div></div>
-    <div class="panel"><h3>Резервная копия</h3><p class="sm mut">Файл со всеми наборами, карточками и прогрессом. Сохраните его в «Файлы» или iCloud Drive.</p><div class="row"><button class="btn" data-act="backup">Сохранить копию</button></div></div>
+    <h2 class="sh">Данные</h2><div class="panel"><h3>Перенести из Claude</h3><p class="sm mut">В версии приложения в Claude откройте набор и нажмите «В приложение»: он скопируется. Вставьте его сюда. Подходит и резервная копия из этого приложения.</p>
+      <textarea id="imp" placeholder="Вставьте скопированный набор из Claude"></textarea><div class="row"><button class="btn pri" data-act="doImpJSON">Добавить</button><button class="btn" data-act="pickBackup">Из файла…</button></div></div>
+    <div class="panel"><h3>Резервная копия</h3><p class="sm mut">Файл со всеми классами, колодами, карточками и прогрессом. Сохраните его в «Файлы» или iCloud Drive.</p><div class="row"><button class="btn" data-act="backup">Сохранить копию</button></div></div>
     <p class="sm mut">Приложение работает без интернета. На iPad: Safari → «Поделиться» → «На экран „Домой“».</p>
   </div></div></section>`;
 }
@@ -1000,37 +1020,49 @@ function demo() {
 }
 
 /* ---------- actions ---------- */
-const srcFrom = b => { const t = b.dataset.src; return t === 'deck' ? { t, id: b.dataset.id, star: !!b.dataset.star } : t === 'folder' ? { t, f: b.dataset.f } : t === 'star' ? { t: 'all', star: true } : { t: t || 'all' }; };
+const srcFrom = b => { const t = b.dataset.src; return t === 'deck' ? { t, id: b.dataset.id, star: !!b.dataset.star } : t === 'folder' ? { t, f: b.dataset.f } : t === 'loose' ? { t } : t === 'star' ? { t: 'all', star: true } : { t: t || 'all' }; };
 const deckSrc = b => ({ t: 'deck', id: b.dataset.id, star: !!b.dataset.star });
 const A = {
   home: () => { modal(''); go('home'); }, stats: () => go('stats'), settings: () => { modal(''); go('settings'); },
   open: b => go('deck', { id: b.dataset.id }),
-  newDeck: () => modal(`<h3>Новый набор</h3><label class="f">Название<input type="text" id="nd-name" placeholder="Unit 5 · Travel" autofocus></label><label class="f">Язык слов<select id="nd-lang">${LANGS.map(([c, n]) => `<option value="${c}">${n}</option>`).join('')}</select></label><label class="f">Папка (необязательно)<input type="text" id="nd-folder" list="fl" placeholder="Например, Английский B2"></label><datalist id="fl">${folders().map(f => `<option value="${esc(f)}">`).join('')}</datalist><div class="row" style="justify-content:flex-end"><button class="btn" data-act="close">Отмена</button><button class="btn pri" data-act="mkDeck">Создать</button></div><div class="preset"><p class="sm mut">Или готовая папка</p><button class="btn" data-act="preset">Турецкий для переговоров: отели, трансфер, цены, договор, переписка · ${TR_WORK.reduce((n, x) => n + x[1].length, 0)} фраз</button></div>`),
+  newDeck: () => modal(`<h3>Новая колода</h3><label class="f">Название<input type="text" id="nd-name" placeholder="Unit 5 · Travel" autofocus></label><label class="f">Язык слов<select id="nd-lang">${LANGS.map(([c, n]) => `<option value="${c}">${n}</option>`).join('')}</select></label><label class="f">Класс (необязательно)<input type="text" id="nd-folder" list="fl" placeholder="Например, Английский B2"></label><datalist id="fl">${folders().map(f => `<option value="${esc(f)}">`).join('')}</datalist><div class="row" style="justify-content:flex-end"><button class="btn" data-act="close">Отмена</button><button class="btn pri" data-act="mkDeck">Создать</button></div><div class="preset"><p class="sm mut">Или готовый класс</p><button class="btn" data-act="preset">Турецкий для переговоров: отели, трансфер, цены, договор, переписка · ${TR_WORK.reduce((n, x) => n + x[1].length, 0)} фраз</button></div>`),
   mkDeck: () => { const d = newDeck($('#nd-name').value.trim(), $('#nd-lang').value, $('#nd-folder').value.trim()); modal(''); go('deck', { id: d.id, focus: true }); },
   demo, close: () => modal(''), ovClose: (b, e) => { if (e.target === b) modal(''); },
   undo: () => { if (undoFn) undoFn(); $('#toast').innerHTML = ''; },
-  study: b => { const src = srcFrom(b); if (src.t === 'deck' || src.t === 'folder' || src.t === 'decks') studySheet(src); else startStudy(src); },
+  study: b => { const src = srcFrom(b); if (src.t === 'deck' || src.t === 'folder' || src.t === 'loose' || src.t === 'decks') studySheet(src); else startStudy(src); },
   soSet: b => { const f = b.dataset.f, v = f === 'cont' ? b.dataset.v === 'true' : b.dataset.v; const typ = $('#so-type'), st = $('#so-star'); saveSet({ so: { ...studyOpts(), [f]: v } }); const src = { ...view.sheetSrc }; if (st) src.star = st.checked; studySheet(src); const t2 = $('#so-type'); if (t2 && typ) t2.checked = typ.checked; },
   soGo: () => { const src = { ...view.sheetSrc }, st = $('#so-star'), typ = $('#so-type'); if (st) src.star = st.checked; const s = setts(); if (typ && typ.checked && s.type === 'off') saveSet({ type: 'p' }); if (typ && !typ.checked) saveSet({ type: 'off' }); modal(''); startStudy(src, studyOpts()); },
   stopStudy: () => { view.q = []; view.stopped = true; render(); },
   today: () => startStudy({ t: 'today' }),
   learnNew: () => { const P = todayPlan(); if (!P.fresh.length) { toast('Новых слов на сегодня нет'); return; } startLearn({ t: 'ids', ids: P.fresh }); },
   leech: () => go('leech'),
+  openF: b => { modal(''); go('folder', { f: b.dataset.f || '' }); },
+  newDeckIn: b => { A.newDeck(); const f = $('#nd-folder'); if (f) f.value = b.dataset.f || ''; },
+  newCardM: () => { edit = newCard(view.id); modal(editHTML(edit, true)); },
+  saveNext: () => { readEdit(); if (!edit.term) { $('#e-term').focus(); return; } put('card', edit); touch(edit.deck); const deck = edit.deck; edit = newCard(deck); modal(editHTML(edit, true)); toast('Сохранено'); render(); },
+  selOn: () => { view.sel = []; render(); },
+  selOff: () => { view.sel = null; render(); },
+  selAll: () => { view.sel = cardsOf(view.id).map(c => c.id); render(); },
+  selTog: b => { const id = b.dataset.id, a = view.sel; const i = a.indexOf(id); if (i < 0) a.push(id); else a.splice(i, 1); render(); },
+  selDel: b => { const ids = view.sel.slice(); if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = `Точно удалить ${cards(ids.length)}?`; return; } const back = ids.map(i => S.card[i]).filter(Boolean); back.forEach(c => del('card', c.id)); view.sel = null; render(); toast('Удалено: ' + cards(back.length), () => { back.forEach(c => put('card', c)); render(); }); },
+  folderMore: () => { const f = view.f; modal(`<h3>Класс</h3><label class="f">Название<input type="text" id="fo-name" value="${esc(f)}" autofocus></label>
+    <div class="row sp"><button class="btn dang" data-act="delFolder">Удалить класс</button><div class="row"><button class="btn" data-act="close">Отмена</button><button class="btn pri" data-act="saveFolder">Сохранить</button></div></div>
+    <p class="sm mut">При удалении класса удаляются все его колоды и карточки. Сразу после удаления его можно вернуть кнопкой «Вернуть».</p>`); },
+  saveFolder: () => { const f = view.f, n = $('#fo-name').value.trim(); if (!n || n === f) { modal(''); return; } decks().filter(d => d.folder === f).forEach(d => put('deck', { ...d, folder: n })); modal(''); go('folder', { f: n }); },
+  delFolder: b => { const f = view.f, ds = decks().filter(d => d.folder === f), cs = ds.flatMap(d => cardsOf(d.id)); if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = `Удалить ${ds.length} ${pl(ds.length, 'колоду', 'колоды', 'колод')} и ${cards(cs.length)}?`; return; } cs.forEach(c => del('card', c.id)); ds.forEach(d => del('deck', d.id)); modal(''); go('home'); toast('Класс удалён', () => { ds.forEach(d => put('deck', d)); cs.forEach(c => put('card', c)); render(); }); },
   addMenu: () => modal(`<h3>Добавить</h3><div class="menu">
-    <button data-act="newDeck"><b>Новый набор</b><span class="sm mut">пустой, слова вписываете сами</span></button>
+    <button data-act="newDeck"><b>Новая колода</b><span class="sm mut">пустой, слова вписываете сами</span></button>
     <button data-act="import"><b>Импорт CSV или списка</b><span class="sm mut">из Excel, Numbers, Google Таблиц, Quizlet</span></button>
-    <button data-act="settings"><b>Набор из Claude или резервная копия</b><span class="sm mut">в Настройках, раздел «Данные»</span></button>
-    ${decks().some(d => d.folder === TR_FOLDER) ? '' : `<button data-act="preset"><b>Турецкий для переговоров</b><span class="sm mut">готовая папка: отели, трансфер, цены, договор, переписка</span></button>`}
-    <button data-act="multi"><b>Учить несколько наборов сразу</b><span class="sm mut">отметить нужные и учить вместе</span></button></div>
+    <button data-act="settings"><b>Колода из Claude или резервная копия</b><span class="sm mut">в Настройках, раздел «Данные»</span></button>
+    ${decks().some(d => d.folder === TR_FOLDER) ? '' : `<button data-act="preset"><b>Турецкий для переговоров</b><span class="sm mut">готовый класс: отели, трансфер, цены, договор, переписка</span></button>`}
+    <button data-act="multi"><b>Учить несколько колод сразу</b><span class="sm mut">отметить нужные и учить вместе</span></button></div>
     <div class="row" style="justify-content:flex-end"><button class="btn" data-act="close">Закрыть</button></div>`),
   deckMore: () => { const d = S.deck[view.id], st = stats(cardsOf(d.id)), stars = cardsOf(d.id).filter(c => c.star).length; modal(`<h3>${esc(d.name)}</h3><div class="menu">
-    <button data-act="flipm" data-id="${esc(d.id)}" ${st.n ? '' : 'disabled'}><b>Листать</b><span class="sm mut">просмотр свайпом, на расписание не влияет</span></button>
-    <button data-act="match" data-id="${esc(d.id)}" ${st.n > 2 ? '' : 'disabled'}><b>Подбор пар</b><span class="sm mut">игра на время</span></button>
     <button data-act="starTog" ${stars || view.starOnly ? '' : 'disabled'}><b>${view.starOnly ? 'Показывать все карточки' : `Только избранные (${stars})`}</b><span class="sm mut">учить и смотреть только отмеченные звёздочкой</span></button>
     <button data-act="bulk"><b>Редактор списком</b><span class="sm mut">править много карточек сразу</span></button>
     <button data-act="import"><b>Импорт</b><span class="sm mut">добавить слова из CSV или списка</span></button>
     <button data-act="csvOut"><b>Экспорт CSV</b><span class="sm mut">таблица слов</span></button>
-    <button data-act="deckSet"><b>Настройки набора</b><span class="sm mut">название, папка, язык, стороны карточки, удаление</span></button></div>
+    </div>
     <div class="row" style="justify-content:flex-end"><button class="btn" data-act="close">Закрыть</button></div>`); },
   starTog: () => { modal(''); view.starOnly = !view.starOnly; render(); },
   sknow: () => { view.typed = { ok: false, given: '' }; view.flip = true; render(); },
@@ -1039,7 +1071,7 @@ const A = {
   newFromPick: () => { const cur = new Set(setts().newFrom || []); modal(nfHTML()); $$('[data-md]').forEach(x => x.checked = cur.has(x.dataset.md)); },
   nfSave: () => { saveSet({ newFrom: $$('[data-md]:checked').map(x => x.dataset.md) }); modal(''); render(); },
   nfAll: () => { saveSet({ newFrom: null }); modal(''); render(); },
-  preset: () => { const id = presetTR(); modal(''); toast('Добавлено: папка «Türkçe · работа»'); go('deck', { id }); },
+  preset: () => { const id = presetTR(); modal(''); toast('Добавлен класс «Türkçe · работа»'); go('deck', { id }); },
   nextRound: () => startStudy(view.src, view.o),
   learn: b => startLearn(deckSrc(b)),
   learnCont: () => learnRound(),
@@ -1061,9 +1093,9 @@ const A = {
   fold: b => { let a = []; try { a = JSON.parse(localStorage.getItem('leksikon.closed') || '[]'); } catch (e) {} const f = b.dataset.f; a = a.includes(f) ? a.filter(x => x !== f) : [...a, f]; try { localStorage.setItem('leksikon.closed', JSON.stringify(a)); } catch (e) {} render(); },
   acc: b => { const i = $('#ans'); if (!i) return; const st = i.selectionStart ?? i.value.length, en = i.selectionEnd ?? st; i.value = i.value.slice(0, st) + b.dataset.ch + i.value.slice(en); i.focus(); i.setSelectionRange(st + 1, st + 1); },
   mall: () => $$('[data-md]').forEach(x => x.checked = true),
-  mgo: b => { const ids = $$('[data-md]:checked').map(x => x.dataset.md); if (!ids.length) { toast('Отметьте хотя бы один набор'); return; } modal(''); const src = { t: 'decks', ids }; if (b.dataset.m === 'study') { studySheet(src); return; } ({ learn: startLearn, test: startTest, flip: startFlip })[b.dataset.m](src); },
+  mgo: b => { const ids = $$('[data-md]:checked').map(x => x.dataset.md); if (!ids.length) { toast('Отметьте хотя бы одну колоду'); return; } modal(''); const src = { t: 'decks', ids }; if (b.dataset.m === 'study') { studySheet(src); return; } ({ learn: startLearn, test: startTest, flip: startFlip })[b.dataset.m](src); },
   pickCSV: () => { const f = $('#fileCSV'); f.value = ''; f.click(); },
-  csvOut: () => { modal(''); const d = S.deck[view.id]; const rows = [['Слово', 'Перевод', 'Пример', 'Заметка'], ...cardsOf(d.id).map(c => [c.term, c.tr, c.ex, c.note])]; saveFile(new Blob(['\uFEFF' + rows.map(r => r.map(csvCell).join(',')).join('\r\n')], { type: 'text/csv' }), (d.name.replace(/[\\/:*?"<>|]/g, ' ').trim() || 'набор') + '.csv'); },
+  csvOut: () => { modal(''); const d = S.deck[view.id]; const rows = [['Слово', 'Перевод', 'Пример', 'Заметка'], ...cardsOf(d.id).map(c => [c.term, c.tr, c.ex, c.note])]; saveFile(new Blob(['\uFEFF' + rows.map(r => r.map(csvCell).join(',')).join('\r\n')], { type: 'text/csv' }), (d.name.replace(/[\\/:*?"<>|]/g, ' ').trim() || 'колода') + '.csv'); },
   testAgain: () => { const T = view; go('test', { src: T.src, stage: 'setup', n: T.n, dir: T.dir, types: T.types, down: T.down }); },
   tset: b => { view[b.dataset.f] = b.dataset.f === 'n' ? +b.dataset.v : b.dataset.v; render(); },
   tgo: () => { const t = $$('[data-tt]:checked').map(x => x.dataset.tt); view.types = t.length ? t : ['mc']; view.down = $('#tdown').checked; view.n = Math.min(view.n, srcCards(view.src).length); buildTest(); },
@@ -1085,11 +1117,11 @@ const A = {
   edit: b => { edit = { ...S.card[b.dataset.id] }; modal(editHTML(edit, false)); },
   saveCard: () => { readEdit(); if (!edit.term) { $('#e-term').focus(); return; } put('card', edit); modal(''); render(); },
   delCard: () => { const c = S.card[edit.id]; modal(''); if (!c) return; del('card', c.id); render(); toast('Карточка удалена', () => { put('card', c); render(); }); },
-  deckSet: () => { const d = S.deck[view.id]; modal(`<h3>Настройки набора</h3><label class="f">Название<input type="text" id="ds-name" value="${esc(d.name)}"></label><label class="f">Папка<input type="text" id="ds-folder" list="fl" value="${esc(d.folder || '')}" placeholder="Без папки"></label><datalist id="fl">${folders().map(f => `<option value="${esc(f)}">`).join('')}</datalist><label class="f">Язык слов, для озвучки<select id="ds-lang">${LANGS.map(([c, n]) => `<option value="${c}" ${d.lang === c ? 'selected' : ''}>${n}</option>`).join('')}</select></label><label class="f">Лицевая сторона карточки<select id="ds-dir"><option value="fwd" ${d.dir === 'fwd' ? 'selected' : ''}>Слово, вспоминать перевод</option><option value="rev" ${d.dir === 'rev' ? 'selected' : ''}>Перевод, вспоминать слово</option><option value="mix" ${d.dir === 'mix' ? 'selected' : ''}>Обе стороны сразу</option></select></label><label class="f">Вторая сторона<select id="ds-both"><option value="auto" ${(d.both || 'auto') === 'auto' ? 'selected' : ''}>Добавлять, когда слово закрепится (интервал от 4 дней)</option><option value="on" ${d.both === 'on' ? 'selected' : ''}>Спрашивать сразу</option><option value="off" ${d.both === 'off' ? 'selected' : ''}>Не спрашивать</option></select></label>
-    <div class="row sp"><button class="btn dang" data-act="delDeck">Удалить набор</button><div class="row"><button class="btn" data-act="close">Отмена</button><button class="btn pri" data-act="saveDeck">Сохранить</button></div></div><button class="link" data-act="resetDeck" style="justify-self:start">Сбросить прогресс набора</button>`); },
+  deckSet: () => { const d = S.deck[view.id]; modal(`<h3>Колода</h3><label class="f">Название<input type="text" id="ds-name" value="${esc(d.name)}"></label><label class="f">Класс<input type="text" id="ds-folder" list="fl" value="${esc(d.folder || '')}" placeholder="Без класса"></label><datalist id="fl">${folders().map(f => `<option value="${esc(f)}">`).join('')}</datalist><label class="f">Язык слов, для озвучки<select id="ds-lang">${LANGS.map(([c, n]) => `<option value="${c}" ${d.lang === c ? 'selected' : ''}>${n}</option>`).join('')}</select></label><label class="f">Лицевая сторона карточки<select id="ds-dir"><option value="fwd" ${d.dir === 'fwd' ? 'selected' : ''}>Слово, вспоминать перевод</option><option value="rev" ${d.dir === 'rev' ? 'selected' : ''}>Перевод, вспоминать слово</option><option value="mix" ${d.dir === 'mix' ? 'selected' : ''}>Обе стороны сразу</option></select></label><label class="f">Вторая сторона<select id="ds-both"><option value="auto" ${(d.both || 'auto') === 'auto' ? 'selected' : ''}>Добавлять, когда слово закрепится (интервал от 4 дней)</option><option value="on" ${d.both === 'on' ? 'selected' : ''}>Спрашивать сразу</option><option value="off" ${d.both === 'off' ? 'selected' : ''}>Не спрашивать</option></select></label>
+    <div class="row sp"><button class="btn dang" data-act="delDeck">Удалить колоду</button><div class="row"><button class="btn" data-act="close">Отмена</button><button class="btn pri" data-act="saveDeck">Сохранить</button></div></div><button class="link" data-act="resetDeck" style="justify-self:start">Сбросить прогресс колоды</button>`); },
   saveDeck: () => { const d = S.deck[view.id]; put('deck', { ...d, name: $('#ds-name').value.trim() || d.name, folder: $('#ds-folder').value.trim(), lang: $('#ds-lang').value, dir: $('#ds-dir').value, both: $('#ds-both').value }); modal(''); render(); },
   delDeck: b => { const n = cardsOf(view.id).length; if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = `Точно удалить вместе с ${n} ${pl(n, 'карточкой', 'карточками', 'карточками')}?`; return; }
-    const d = S.deck[view.id], cs = cardsOf(view.id); cs.forEach(c => del('card', c.id)); del('deck', d.id); modal(''); go('home'); toast('Набор удалён', () => { put('deck', d); cs.forEach(c => put('card', c)); render(); }); },
+    const d = S.deck[view.id], cs = cardsOf(view.id); cs.forEach(c => del('card', c.id)); del('deck', d.id); modal(''); if (decks().some(x => (x.folder || '') === (d.folder || ''))) go('folder', { f: d.folder || '' }); else go('home'); toast('Колода удалена', () => { put('deck', d); cs.forEach(c => put('card', c)); render(); }); },
   resetDeck: b => { if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'Нажмите ещё раз: все карточки станут новыми'; return; } cardsOf(view.id).forEach(c => put('card', { ...c, conf: 0, due: 0, reps: 0, streak: 0, p: null, r: null })); modal(''); render(); },
   import: () => openImport(view.name === 'deck' || view.name === 'bulk' ? view.id : null),
   doImport: () => {
@@ -1101,7 +1133,7 @@ const A = {
     modal(''); toast('Добавлено: ' + cards(rows.length)); if (view.name === 'bulk' && view.id === id) render(); else go('deck', { id });
   },
   copyDeck: async () => { const txt = cardsOf(view.id).map(c => c.term + '\t' + c.tr).join('\n'); try { await navigator.clipboard.writeText(txt); toast('Скопировано: слово и перевод через табуляцию'); } catch (e) { modal(`<h3>Скопируйте вручную</h3><textarea readonly>${esc(txt)}</textarea><div class="row" style="justify-content:flex-end"><button class="btn" data-act="close">Готово</button></div>`); } },
-  doImpJSON: () => { try { const [nd, nc] = importData($('#imp').value); $('#imp').value = ''; toast(`Добавлено наборов: ${nd}, карточек: ${nc}`); go('home'); } catch (e) { toast(e.message); } },
+  doImpJSON: () => { try { const [nd, nc] = importData($('#imp').value); $('#imp').value = ''; toast(`Добавлено колод: ${nd}, карточек: ${nc}`); go('home'); } catch (e) { toast(e.message); } },
   pickBackup: () => { const f = $('#fileJSON'); f.value = ''; f.click(); },
   backup: () => backup(),
   syncNow: () => sync(),
@@ -1144,7 +1176,7 @@ document.addEventListener('change', async e => {
     try { const u = await toDataURL(t.files[0]); if (fileTarget === 'bulk') { const c = S.card[bulkId]; if (c) put('card', { ...c, img: u }); render(); } else if (fileTarget === 'edit') { edit.img = u; modal(editHTML(edit, !S.card[edit.id])); } else { const a = $('#nt') ? $('#nt').value : '', b = $('#ntr') ? $('#ntr').value : ''; pendImg = u; render(); $('#nt').value = a; $('#ntr').value = b; } }
     catch (x) { toast('Эта картинка не открылась, попробуйте JPG или PNG'); }
   }
-  if (t.id === 'fileJSON' && t.files[0]) { try { const [nd, nc] = importData(await t.files[0].text()); toast(`Добавлено наборов: ${nd}, карточек: ${nc}`); go('home'); } catch (x) { toast(x.message); } }
+  if (t.id === 'fileJSON' && t.files[0]) { try { const [nd, nc] = importData(await t.files[0].text()); toast(`Добавлено колод: ${nd}, карточек: ${nc}`); go('home'); } catch (x) { toast(x.message); } }
 });
 document.addEventListener('keydown', e => {
   const tg = e.target, typing = /INPUT|TEXTAREA|SELECT/.test(tg.tagName);
