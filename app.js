@@ -58,7 +58,7 @@ function del(k, id) {
   delete S[k][id]; tombs[key] = t; dirty.add(key);
   itemPut(key, { ...t, dirty: 1 }); scheduleSync();
 }
-const setts = () => ({ goal: 20, auto: false, rate: 0.9, ret: 0.9, newPerDay: 25, newFrom: null, type: 'p', ...(S.set.main || {}) });
+const setts = () => ({ goal: 20, auto: false, rate: 0.9, ret: 0.9, newPerDay: 25, newFrom: null, type: 'p', name: '', ...(S.set.main || {}) });
 const saveSet = o => put('set', { ...setts(), ...o, id: 'main' });
 
 /* ---------- cloud sync (Supabase REST) ---------- */
@@ -280,8 +280,10 @@ function render() {
   app.innerHTML = f();
   $$('.nav button').forEach(b => b.classList.toggle('on', b.dataset.act === view.name || (b.dataset.act === 'home' && ['deck', 'bulk', 'leech', 'folder'].includes(view.name))));
   document.body.classList.toggle('focus', ['study', 'learn', 'test', 'match', 'flip'].includes(view.name));
+  const me = $('#me'); if (me) { const n = setts().name.trim(); me.innerHTML = n ? esc(n[0].toUpperCase()) : ME; }
   if (post) post();
 }
+const ME = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>';
 function readImg(file, max) { return new Promise((res, rej) => { const u = URL.createObjectURL(file), im = new Image(); im.onload = () => { const k = Math.min(1, max / Math.max(im.naturalWidth, im.naturalHeight)); const c = document.createElement('canvas'); c.width = Math.round(im.naturalWidth * k); c.height = Math.round(im.naturalHeight * k); const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(u); res(c); }; im.onerror = () => { URL.revokeObjectURL(u); rej(new Error('img')); }; im.src = u; }); }
 const toDataURL = async f => (await readImg(f, 560)).toDataURL('image/jpeg', .74);
 
@@ -307,7 +309,7 @@ function planBar() {
   const P = todayPlan(), mins = Math.max(1, Math.round((P.rev.length * 10 + P.fresh.length * 45) / 60)), sk = streakDays();
   const next = P.rev.length ? 'today' : P.fresh.length ? 'learnNew' : P.leechNo ? 'leech' : null;
   const chip = (n, l, act) => `<button class="pchip" data-act="${act}" ${n ? '' : 'disabled'}><b>${n}</b><span>${l}</span></button>`;
-  return `<div class="planbar"><div class="ph1"><h1>Merhaba, Hanna!</h1><span>${next ? `сегодня около ${mins} мин` : 'план на сегодня выполнен'}${sk ? ` · ${sk} ${pl(sk, 'день', 'дня', 'дней')} подряд` : ''}</span></div>
+  return `<div class="planbar"><div class="ph1"><h1>Merhaba${setts().name ? ', ' + esc(setts().name) : ''}!</h1><span>${next ? `сегодня около ${mins} мин` : 'план на сегодня выполнен'}${sk ? ` · ${sk} ${pl(sk, 'день', 'дня', 'дней')} подряд` : ''}</span></div>
     <div class="pchips">${chip(P.rev.length, 'повторить', 'today')}${chip(P.fresh.length, 'новые слова', 'learnNew')}${chip(P.leech.length, 'сложные', 'leech')}</div>
     ${next ? `<button class="btn on-co big-go" data-act="${next}">${next === 'today' ? 'Начать занятие' : next === 'learnNew' ? 'Учить новые слова' : 'Сложные слова'}</button>` : ''}</div>`;
 }
@@ -845,7 +847,12 @@ function vSettings() {
     : sess ? `<p>Вы вошли как <b>${esc(sess.user.email)}</b>. Карточки синхронизируются между устройствами, где вы вошли.</p><div class="row"><button class="btn" data-act="syncNow">Синхронизировать сейчас</button><button class="btn" data-act="signOut">Выйти</button></div>`
     : `<p class="mut">Войдите на iPad и на телефоне под одной почтой, и карточки будут одинаковыми. Без сети всё работает, изменения отправятся, когда сеть появится.</p>
       <form id="authf" class="panel" style="background:var(--card);border:1.5px solid var(--line)"><label class="f">Почта<input type="email" id="au-email" autocomplete="username" required></label><label class="f">Пароль, не короче 6 символов<input type="password" id="au-pass" autocomplete="current-password" minlength="6" required></label><div class="row"><button class="btn pri">Войти</button><button type="button" class="btn" data-act="signUp">Создать аккаунт</button></div><p class="sm" id="au-msg"></p></form>`;
-  return `<section class="band"><div class="wrap two">
+  const nm = s.name.trim();
+  return `<section class="band"><div class="wrap" style="display:grid;gap:24px;max-width:1000px">
+  <div class="profile"><div class="ava">${nm ? esc(nm[0].toUpperCase()) : ME}</div><div class="pf">
+    <label class="f">Как к вам обращаться<input type="text" id="s-name" value="${esc(s.name)}" placeholder="Имя или ник" maxlength="40" autocomplete="nickname"></label>
+    <p class="sm mut">${sess ? 'Аккаунт: ' + esc(sess.user.email) : SYNC_ON ? 'Вы не вошли: карточки хранятся только на этом устройстве' : 'Карточки хранятся на этом устройстве'} · ${cards(Object.keys(S.card).length)} · серия ${streakDays()} ${pl(streakDays(), 'день', 'дня', 'дней')}</p></div></div>
+  <div class="two">
   <div style="display:grid;gap:28px">
     <div class="panel"><h3>Аккаунт и синхронизация</h3>${acc}</div>
     <div class="panel"><h3>Занятия</h3>
@@ -860,7 +867,7 @@ function vSettings() {
       <textarea id="imp" placeholder="Вставьте скопированный набор из Claude"></textarea><div class="row"><button class="btn pri" data-act="doImpJSON">Добавить</button><button class="btn" data-act="pickBackup">Из файла…</button></div></div>
     <div class="panel"><h3>Резервная копия</h3><p class="sm mut">Файл со всеми классами, колодами, карточками и прогрессом. Сохраните его в «Файлы» или iCloud Drive.</p><div class="row"><button class="btn" data-act="backup">Сохранить копию</button></div></div>
     <p class="sm mut">Приложение работает без интернета. На iPad: Safari → «Поделиться» → «На экран „Домой“».</p>
-  </div></div></section>`;
+  </div></div></div></section>`;
 }
 function exportData(onlyDeck) {
   const ds = onlyDeck ? [S.deck[onlyDeck]] : Object.values(S.deck);
@@ -1168,6 +1175,7 @@ document.addEventListener('change', async e => {
   if (t.id === 'starOnly') { view.starOnly = t.checked; render(); }
   if (t.id === 's-new') saveSet({ newPerDay: Math.max(0, Math.min(100, Math.round(+t.value || 0))) });
   if (t.id === 's-type') saveSet({ type: t.value });
+  if (t.id === 's-name') { saveSet({ name: t.value.trim().slice(0, 40) }); render(); toast('Сохранено'); }
   if (t.id === 'mn' || (t.dataset && t.dataset.mn)) { const c = S.card[t.dataset.id || t.dataset.mn]; if (c && (c.mn || '') !== t.value.trim()) put('card', { ...c, mn: t.value.trim() }); }
   if (t.id === 's-goal') { const v = Math.max(5, Math.min(500, +t.value || 20)); saveSet({ goal: v }); }
   if (t.id === 's-auto') saveSet({ auto: t.checked });
