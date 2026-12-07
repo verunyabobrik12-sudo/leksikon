@@ -231,6 +231,39 @@ function newCard(deck, o) { return { id: uid(), deck, term: '', tr: '', ex: '', 
 function newDeck(name, lang, folder) { return put('deck', { id: uid(), name: name || 'Новая колода', lang: lang || 'en', dir: 'fwd', folder: folder || '', created: now(), used: now(), best: 0 }); }
 function touch(id) { const d = S.deck[id]; if (d) put('deck', { ...d, used: now() }); }
 function logDay(ok) { const d = today(); const o = S.day[d] || { id: d, n: 0, ok: 0 }; put('day', { ...o, n: (o.n || 0) + 1, ok: (o.ok || 0) + (ok ? 1 : 0) }); }
+const FISH_ID = { n: 0 };
+function fish(mood, cls) {
+  const i = ++FISH_ID.n, joy = mood === 'joy';
+  const eye = joy ? '<path d="M96 47q8-9 16 0" stroke="#2A1B3D" stroke-width="4.5" fill="none" stroke-linecap="round"/>'
+    : '<g class="eye"><circle cx="104" cy="47" r="13" fill="#fff"/><circle cx="107" cy="48" r="7.5" fill="#2A1B3D"/><circle cx="110" cy="44.5" r="2.8" fill="#fff"/><circle cx="104.5" cy="51" r="1.3" fill="#fff"/></g>';
+  const mouth = joy ? '<path d="M107 65q9 13 20 0z" fill="#8A1F3B"/><path d="M110 68q6 5 13 0" fill="#FF7E93"/>' : '<path d="M112 67q6 6 13 0" stroke="#2A1B3D" stroke-width="3.5" fill="none" stroke-linecap="round"/>';
+  const body = 'M36 56C36 30 70 16 100 20c26 4 40 20 40 38 0 20-18 34-44 36-32 2-60-12-60-38z';
+  return `<svg viewBox="0 0 150 110" class="fish ${joy ? 'joy ' : ''}${cls || ''}" aria-hidden="true">
+  <defs><linearGradient id="fb${i}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFB547"/><stop offset=".55" stop-color="#FF7A45"/><stop offset="1" stop-color="#FF4F7B"/></linearGradient>
+  <linearGradient id="ff${i}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FF5E8A"/><stop offset="1" stop-color="#C83E9B"/></linearGradient><clipPath id="fc${i}"><path d="${body}"/></clipPath></defs>
+  <g class="swim"><g class="tail"><path d="M40 56C28 42 18 30 6 26c6 14 7 22 4 30 3 8 2 16-4 30 12-4 22-16 34-30z" fill="url(#ff${i})"/><path d="M10 40q10 8 24 14M10 72q10-8 24-14" stroke="#fff" stroke-opacity=".35" stroke-width="2.5" fill="none" stroke-linecap="round"/></g>
+  <path class="dfin" d="M66 26C70 8 92 4 104 22z" fill="url(#ff${i})"/>
+  <path d="${body}" fill="url(#fb${i})"/>
+  <g clip-path="url(#fc${i})"><path d="M44 72c14 14 52 20 90 4v30H40z" fill="#FFE3B8" opacity=".7"/><path d="M64 14q-10 42 0 84" stroke="#FFD84D" stroke-width="8" fill="none"/><path d="M79 12q-10 44 0 88" stroke="#8BD35A" stroke-width="8" fill="none"/><ellipse cx="96" cy="30" rx="16" ry="5" fill="#fff" opacity=".35" transform="rotate(-8 96 30)"/></g>
+  <ellipse cx="121" cy="60" rx="7" ry="4.5" fill="#FF3D6E" opacity=".45"/>
+  ${eye}${mouth}
+  <path class="pfin" d="M90 66c-3 10-12 17-21 16 5-6 9-12 10-20z" fill="url(#ff${i})"/></g>
+  <g class="bubs"><circle cx="142" cy="30" r="4" /><circle cx="146" cy="16" r="2.6"/><circle cx="139" cy="6" r="1.8"/></g></svg>`;
+}
+const xpDay = d => (d.ok || 0) * 10 + Math.max(0, (d.n || 0) - (d.ok || 0)) * 3 + (d.nw || 0) * 5;
+const xpAll = () => Object.values(S.day).reduce((s, d) => s + xpDay(d), 0);
+const LVN = ['Икринка', 'Малёк', 'Рыбка', 'Рыбка-путешественница', 'Рыбка-полиглот', 'Капитан рифа', 'Морская звезда', 'Хозяйка волн', 'Легенда Босфора'];
+function level(x) { let L = 1, base = 0; while (x >= base + 500 * L) { base += 500 * L; L++; } return { L, cur: x - base, need: 500 * L, name: LVN[Math.min(L - 1, LVN.length - 1)] }; }
+const known = cs => cs.filter(c => (c.conf || 0) >= 4).length;
+function ring(p, col, size, w, txt) { const r = (size - w) / 2, C = 2 * Math.PI * r, v = Math.max(0, Math.min(100, p)); return `<svg class="ring" viewBox="0 0 ${size} ${size}" width="${size}" height="${size}" aria-hidden="true"><circle cx="${size / 2}" cy="${size / 2}" r="${r}" fill="none" stroke="var(--rt,#EDE9FF)" stroke-width="${w}"/>${v ? `<circle cx="${size / 2}" cy="${size / 2}" r="${r}" fill="none" stroke="${col}" stroke-width="${w}" stroke-linecap="round" stroke-dasharray="${(C * v / 100).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 ${size / 2} ${size / 2})"/>` : ''}${txt != null ? `<text x="50%" y="50%" dy=".35em" text-anchor="middle">${txt}</text>` : ''}</svg>`; }
+const FLAME = '<svg viewBox="0 0 18 22" width="18" height="20" aria-hidden="true"><path d="M9 1c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 2-5 3-6 0 2 1 3 2 3 0-4 0-6 1-9z" fill="#FF7A2F"/><path d="M9 11c1 2 3 3 3 5a3 3 0 0 1-6 0c0-1 1-2 1-3 1 1 2 0 2-2z" fill="#FFC93C"/></svg>';
+function pathCard() {
+  const all = srcCards({ t: 'all' }), tr = all.filter(c => langOf(c) === 'tr'), cs = tr.length ? tr : all; if (!cs.length) return '';
+  const k = known(cs), M = [[0, 'Привет'], [100, 'Кафе'], [300, 'Отель'], [600, 'Переговоры']], top = Math.max(cs.length, 1000);
+  const ends = [100, 300, 600, top];
+  const seg = M.map(([s], i) => { const e = ends[i], f = Math.max(0, Math.min(1, (k - s) / (e - s))); return `<div><span style="width:${f * 100}%"></span></div>`; }).join('');
+  return `<div class="pathc"><div class="row sp"><h2>${tr.length ? 'Путь в Стамбул' : 'Ваш путь'}</h2><b class="pk">${k} / ${cs.length}</b></div><div class="steps">${seg}</div><div class="stl">${M.map(([s, l]) => `<span class="${k >= s ? 'on' : ''}">${l}</span>`).join('')}</div><p class="sm mut">Слово считается выученным с оценкой «почти» или «знаю».</p></div>`;
+}
 function streakDays() { const d = new Date(); let s = 0; if (!(S.day[ymd(d)] && S.day[ymd(d)].n)) d.setDate(d.getDate() - 1); while (S.day[ymd(d)] && S.day[ymd(d)].n) { s++; d.setDate(d.getDate() - 1); } return s; }
 function fmtDue(c) { if (isFresh(c)) return 'новая'; if (isDue(c)) return 'повторить сейчас'; const d = c.due - now(); if (d <= 0) return 'повторить сейчас'; if (d < 3600e3) return 'через ' + Math.max(1, Math.round(d / 60e3)) + ' мин'; if (d < DAY) return 'через ' + Math.round(d / 3600e3) + ' ч'; const n = Math.round(d / DAY); return 'через ' + n + ' ' + pl(n, 'день', 'дня', 'дней'); }
 function barHTML(st, big) { if (!st.n) return `<div class="bar${big ? ' big' : ''}"></div>`; return `<div class="bar${big ? ' big' : ''}">${[1, 2, 3, 4, 5, 0].map(k => st.by[k] ? `<span ${big ? `data-act="filt" data-k="${k}" title="${RL[k]}: ${st.by[k]}"` : ''} style="width:${st.by[k] / st.n * 100}%;background:var(--c${k})"></span>` : '').join('')}</div>`; }
@@ -293,25 +326,28 @@ function vHome() {
   if (!ds.length) return `<section class="band"><div class="wrap">${emptyHome()}</div></section>`;
   const fl = folders(), loose = ds.filter(d => !d.folder);
   const tiles = [...fl.map((f, i) => classTile(f, ds.filter(d => d.folder === f), i)), loose.length ? classTile('', loose, fl.length) : ''].join('');
-  return `<section class="band"><div class="wrap home">${planBar()}
+  return `<section class="band hband"><div class="wrap home">${planBar()}${pathCard()}
   <div class="lib-h"><h2>Мои классы</h2><button class="btn" data-act="addMenu">+ Добавить</button></div>
   <div class="ctiles">${tiles}</div></div></section>`;
 }
+const RING = ['#5B3DF5', '#2DBE7E', '#FF8A3D', '#E0487F', '#1EA5C8', '#C9A100'];
 const TINT = [['#FFE9D6', '#C2560F'], ['#DDF2E6', '#1F7A45'], ['#E3E8FF', '#2A44C9'], ['#FCEFC7', '#8A6400'], ['#F3E1F5', '#8A3C93'], ['#DCEFF5', '#1E6F86']];
 function classTile(f, list, i) {
-  const st = stats(srcCards(f ? { t: 'folder', f } : { t: 'loose' })), [bg, fg] = TINT[i % TINT.length];
-  return `<button class="ctile" style="--tb:${bg};--fg:${fg}" data-act="openF" data-f="${esc(f)}"><span class="cn">${esc(f || 'Без класса')}</span>
-    <span class="cm">${list.length} ${pl(list.length, 'колода', 'колоды', 'колод')} · ${cards(st.n)}</span>
-    <span class="cb"><span style="width:${st.m}%"></span></span>
-    <span class="cs">${st.m}%${st.due ? ` · <b>${st.due} повторить</b>` : st.fresh === st.n ? ' · ещё не начат' : ''}</span></button>`;
+  const cs = srcCards(f ? { t: 'folder', f } : { t: 'loose' }), st = stats(cs), col = RING[i % RING.length];
+  return `<button class="ctile" data-act="openF" data-f="${esc(f)}">${ring(st.m, col, 60, 8, st.m + '%')}<span class="cn">${esc(f || 'Без класса')}</span>
+    <span class="cm">${list.length} ${pl(list.length, 'колода', 'колоды', 'колод')} · ${st.due ? `<b class="due">${st.due} ждут</b>` : st.fresh === st.n ? 'ещё не начат' : `знаю ${known(cs)}`}</span></button>`;
 }
 function planBar() {
   const P = todayPlan(), mins = Math.max(1, Math.round((P.rev.length * 10 + P.fresh.length * 45) / 60)), sk = streakDays();
   const next = P.rev.length ? 'today' : P.fresh.length ? 'learnNew' : P.leechNo ? 'leech' : null;
   const chip = (n, l, act) => `<button class="pchip" data-act="${act}" ${n ? '' : 'disabled'}><b>${n}</b><span>${l}</span></button>`;
-  return `<div class="planbar"><div class="ph1"><h1>Merhaba${setts().name ? ', ' + esc(setts().name) : ''}!</h1><span>${next ? `сегодня около ${mins} мин` : 'план на сегодня выполнен'}${sk ? ` · ${sk} ${pl(sk, 'день', 'дня', 'дней')} подряд` : ''}</span></div>
+  const nm = setts().name.trim(), lv = level(xpAll());
+  const msg = next ? (P.rev.length && P.fresh.length ? `Сегодня ${P.rev.length} на повтор и ${P.fresh.length} ${pl(P.fresh.length, 'новое слово', 'новых слова', 'новых слов')}. Поплыли?` : P.rev.length ? `${P.rev.length} ${pl(P.rev.length, 'слово ждёт', 'слова ждут', 'слов ждут')} повторения. Поплыли?` : P.fresh.length ? `Сегодня ${P.fresh.length} ${pl(P.fresh.length, 'новое слово', 'новых слова', 'новых слов')}. Поплыли?` : 'Есть сложные слова — разберём их вместе?') : sk ? `План выполнен! Harika! Серия ${sk} ${pl(sk, 'день', 'дня', 'дней')} — завтра продолжим.` : 'На сегодня всё. Можно повторить любую колоду ниже.';
+  return `<div class="planbar"><div class="hrow"><div class="who"><span class="ava2">${nm ? esc(nm[0].toUpperCase()) : ME}</span><h1>Merhaba${nm ? ', ' + esc(nm) : ''}!</h1></div><span class="flame${sk ? '' : ' off'}" title="Дней подряд">${FLAME}${sk}</span></div>
+    <div class="lvl"><div class="lt"><span>Уровень ${lv.L} · ${lv.name}</span><span>${lv.cur} / ${lv.need} XP</span></div><div class="xbar"><span style="width:${lv.cur / lv.need * 100}%"></span></div></div>
+    <div class="mascot">${fish(next ? '' : 'joy')}<div class="bub">${msg}</div></div>
     <div class="pchips">${chip(P.rev.length, 'повторить', 'today')}${chip(P.fresh.length, 'новые слова', 'learnNew')}${chip(P.leech.length, 'сложные', 'leech')}</div>
-    ${next ? `<button class="btn on-co big-go" data-act="${next}">${next === 'today' ? 'Начать занятие' : next === 'learnNew' ? 'Учить новые слова' : 'Сложные слова'}</button>` : ''}</div>`;
+    ${next ? `<button class="btn go big-go" data-act="${next}">${next === 'today' ? 'Учить' : next === 'learnNew' ? 'Учить новые слова' : 'Сложные слова'} · около ${mins} мин</button>` : ''}</div>`;
 }
 const isClosed = () => false;
 /* ---------- класс ---------- */
@@ -319,17 +355,20 @@ function vFolder() {
   const f = view.f, list = decks().filter(d => (d.folder || '') === f).sort((a, b) => (a.created || 0) - (b.created || 0));
   if (!list.length) { view = { name: 'home' }; return vHome(); }
   const src = f ? { t: 'folder', f } : { t: 'loose' }, st = stats(srcCards(src));
-  return `<section class="band"><div class="wrap page">
-  <div class="crumbs"><button class="back" data-act="home">‹ Мои классы</button>${f ? `<button class="btn sm" data-act="folderMore">Изменить класс</button>` : ''}</div>
-  <div class="phead"><h2>${esc(f || 'Без класса')}</h2><p class="mut">${list.length} ${pl(list.length, 'колода', 'колоды', 'колод')} · ${cards(st.n)} · освоено ${st.m}%${st.due ? ` · <span class="due">${st.due} повторить</span>` : ''}</p></div>
-  ${st.n > st.fresh ? barHTML(st, true) : ''}
-  <button class="btn pri big-go" data-act="study" data-src="${f ? 'folder' : 'loose'}" data-f="${esc(f)}" ${st.n ? '' : 'disabled'}>Учить весь класс</button>
+  const kn = known(srcCards(src));
+  return `<section class="band hband"><div class="wrap page"><div class="phero">
+  <div class="crumbs"><button class="back" data-act="home">‹ Главная</button>${f ? `<button class="btn sm glass" data-act="folderMore">Изменить</button>` : ''}</div>
+  <div class="phx">${ring(st.m, '#FFC93C', 96, 12, st.m + '%')}<div class="phead"><h2>${esc(f || 'Без класса')}</h2><p>${list.length} ${pl(list.length, 'колода', 'колоды', 'колод')} · ${cards(st.n)}</p><p class="kn">${kn ? `${kn} ${pl(kn, 'слово', 'слова', 'слов')} уже знаете` : 'Начните — и здесь появится прогресс'}${st.due ? ` · ${st.due} ждут` : ''}</p></div></div>
+  <button class="btn go big-go" data-act="study" data-src="${f ? 'folder' : 'loose'}" data-f="${esc(f)}" ${st.n ? '' : 'disabled'}>Учить весь класс</button></div>
+  ${st.n > st.fresh ? `<div class="cbar">${barHTML(st, true)}${legend(st)}</div>` : ''}
   <div class="lib-h"><h3>Колоды</h3><button class="btn sm" data-act="newDeckIn" data-f="${esc(f)}">+ Колода</button></div>
   <div class="dlist">${list.map(drow).join('')}</div></div></section>`;
 }
 function drow(d) {
   const st = stats(cardsOf(d.id));
-  return `<button class="dl" data-act="open" data-id="${esc(d.id)}"><span class="dn"><b>${esc(d.name)}</b><span class="sm mut">${cards(st.n)}${st.due ? ` · <span class="due">${st.due} повторить</span>` : st.n && st.fresh === st.n ? ' · новая' : ''}</span></span>${barHTML(st)}<span class="dp">${st.m}%</span><span class="chev" aria-hidden="true">›</span></button>`;
+  return `<button class="dl" data-act="open" data-id="${esc(d.id)}">${ring(st.m, st.m >= 60 ? '#2DBE7E' : '#5B3DF5', 44, 7)}<span class="dn"><b>${esc(d.name)}</b><span class="sm mut">${cards(st.n)} · ${st.n && st.fresh === st.n ? 'новая' : st.m + '%'}</span></span>${st.due ? `<span class="badge">${st.due}</span>` : '<span class="chev" aria-hidden="true">›</span>'}</button>`;
+}
+function legend(st) { return `<div class="leg">${[1, 2, 3, 4, 5].map(k => `<button data-act="filt" data-k="${k}" style="--k:var(--c${k})"><b>${st.by[k]}</b>${RL[k].toLowerCase()}</button>`).join('')}</div>`;
 }
 function emptyHome() {
   return `<div class="empty">
@@ -348,12 +387,13 @@ function vDeck() {
   let cs = all; if (view.k != null) cs = cs.filter(c => (c.conf || 0) === view.k); if (view.starOnly) cs = cs.filter(c => c.star); if (q) cs = cs.filter(c => (c.term + ' ' + c.tr + ' ' + (c.ex || '')).toLowerCase().includes(q));
   const so = view.starOnly ? ' data-star="1"' : '';
   const mode = (act, t, sub, ok) => `<button class="mchip" data-act="${act}" data-id="${esc(d.id)}"${so} ${ok ? '' : 'disabled'}><b>${t}</b><span>${sub}</span></button>`;
-  return `<section class="band"><div class="wrap page">
-  <div class="crumbs"><button class="back" data-act="openF" data-f="${esc(d.folder || '')}">‹ ${esc(d.folder || 'Без класса')}</button><button class="btn sm" data-act="deckSet">Изменить колоду</button></div>
-  <div class="phead"><h2>${esc(d.name)}</h2><p class="mut">${cards(st.n)} · освоено ${st.m}%${st.due ? ` · <span class="due">${st.due} повторить</span>` : ''}</p></div>
-  ${st.n > st.fresh ? barHTML(st, true) : ''}
+  const kn = known(all);
+  return `<section class="band hband"><div class="wrap page"><div class="phero">
+  <div class="crumbs"><button class="back" data-act="openF" data-f="${esc(d.folder || '')}">‹ ${esc(d.folder || 'Без класса')}</button><button class="btn sm glass" data-act="deckSet">Изменить</button></div>
+  <div class="phx">${ring(st.m, '#FFC93C', 96, 12, st.m + '%')}<div class="phead"><h2>${esc(d.name)}</h2><p>${cards(st.n)}</p><p class="kn">${kn ? `${kn} ${pl(kn, 'слово', 'слова', 'слов')} уже знаете` : st.n ? 'Новая колода' : 'Пока пусто'}${st.due ? ` · ${st.due} ждут` : ''}</p></div></div>
+  <button class="btn go big-go" data-act="study" data-src="deck" data-id="${esc(d.id)}"${so} ${st.n ? '' : 'disabled'}>Учить</button></div>
+  ${st.n > st.fresh ? `<div class="cbar">${barHTML(st, true)}${legend(st)}</div>` : ''}
   ${view.k != null ? `<p class="sm">Показаны: «${RL[view.k]}» <button class="link sm" data-act="filt" data-k="-1">показать все</button></p>` : ''}
-  <button class="btn pri big-go" data-act="study" data-src="deck" data-id="${esc(d.id)}"${so} ${st.n ? '' : 'disabled'}>Учить</button>
   <div class="mchips">${mode('learn', 'Заучивание', 'выбор, потом письмо', st.n > 1)}${mode('test', 'Тест', 'с оценкой', st.n > 1)}${mode('flipm', 'Листать', 'свайпом', st.n)}${mode('match', 'Подбор пар', 'на время', st.n > 2)}</div>
   <div class="lib-h"><h3>Карточки${view.starOnly ? ' · избранные' : ''}</h3><div class="row">${sel ? `<button class="btn sm dang" data-act="selDel" ${sel.length ? '' : 'disabled'}>Удалить (${sel.length})</button><button class="btn sm" data-act="selAll">Все</button><button class="btn sm" data-act="selOff">Готово</button>` : `<button class="btn sm" data-act="selOn" ${st.n ? '' : 'disabled'}>Выбрать</button><button class="btn sm" data-act="deckMore">Ещё</button><button class="btn sm pri" data-act="newCardM">+ Карточка</button>`}</div></div>
   ${st.n > 8 ? `<input type="search" id="q" placeholder="Поиск по колоде" value="${esc(view.q || '')}" aria-label="Поиск">` : ''}
@@ -399,7 +439,7 @@ function startStudy(src, o) {
   const cs = srcCards(src); if (!cs.length) { toast('Здесь пока нет карточек'); return; }
   const r = pickRound(cs, src, o); if (!r.ids.length) { toast(src.t === 'today' ? 'На сегодня всё повторено' : 'Здесь пока нет карточек'); return; }
   if (src.t === 'deck') touch(src.id);
-  go('study', { src, o, lap: 1, q: r.ids, total: r.ids.length, done: 0, flip: false, log: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 }, m0: stats(cs).m, extra: r.extra && src.t !== 'ids' && !o.cont, spoke: null, seen: {}, typed: null, mnEdit: false });
+  go('study', { xp: 0, combo: 0, best: 0, ok: 0, cnt: 0, k0: known(cs), src, o, lap: 1, q: r.ids, total: r.ids.length, done: 0, flip: false, log: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 }, m0: stats(cs).m, extra: r.extra && src.t !== 'ids' && !o.cont, spoke: null, seen: {}, typed: null, mnEdit: false });
 }
 // окно «Как учить» перед учёбой набора или папки
 function studySheet(src) {
@@ -420,11 +460,9 @@ function vStudy() {
   const src = view.src, cs = src.t === 'today' ? srcCards({ t: 'all' }) : srcCards(src), cont = view.o && view.o.cont;
   if (!view.q.length && cont && !view.stopped && cs.length) { const r = pickRound(cs, src, view.o); if (r.ids.length) { view.q = r.ids; view.lap++; view.total += r.ids.length; } }
   if (!view.q.length) {
-    const st = stats(cs), pl2 = src.t === 'today' ? todayPlan() : null;
-    return `<section class="band"><div class="study"><button class="link" ${backAct(src)}>← ${esc(srcName(src))}</button>
-    <h2>${src.t === 'today' ? 'Повторение на сегодня готово' : cont ? `Занятие окончено: ${cards(view.done)}` : 'Раунд пройден'}</h2><div><div class="big-res">${st.m}%</div><span class="mut">освоено${st.m !== view.m0 ? ` (было ${view.m0}%)` : ''}</span></div>
-    ${barHTML(st, true)}<p class="mut">${[1, 2, 3, 4, 5].filter(k => view.log[k]).map(k => `«${RL[k]}»: ${view.log[k]}`).join(', ')}</p>
-    <div class="row">${pl2 && pl2.fresh.length ? `<button class="btn pri" data-act="learnNew">Дальше: новые слова (${pl2.fresh.length})</button>` : src.t !== 'ids' && src.t !== 'today' && cs.length ? `<button class="btn pri" data-act="nextRound">${cont ? 'Продолжить' : 'Следующий раунд'}</button>` : ''}<button class="btn" ${backAct(src)}>Готово</button></div></div></section>`;
+    const pl2 = src.t === 'today' ? todayPlan() : null;
+    const btns = `${pl2 && pl2.fresh.length ? `<button class="btn go big-go" data-act="learnNew">Дальше: новые слова (${pl2.fresh.length})</button>` : src.t !== 'ids' && src.t !== 'today' && cs.length ? `<button class="btn go big-go" data-act="nextRound">${cont ? 'Продолжить' : 'Ещё раунд'}</button>` : ''}<button class="btn ghost big-go" ${backAct(src)}>Готово</button>`;
+    return reward({ title: src.t === 'today' ? 'Повторение готово' : cont ? `Пройдено: ${cards(view.done)}` : 'Раунд пройден', xp: view.xp, acc: view.cnt ? Math.round(view.ok / view.cnt * 100) : 0, best: view.best, cs, k0: view.k0, btns });
   }
   const [id, dir] = unkey(view.q[0]), c = S.card[id]; if (!c || !S.deck[c.deck]) { view.q.shift(); view.total = Math.max(view.done, view.total - 1); return vStudy(); }
   const rev = dir === 'p', front = rev ? c.tr : c.term, backT = rev ? c.term : c.tr, k = c.conf || 0, multi = src.t !== 'deck', st = stOf(c, dir);
@@ -436,8 +474,9 @@ function vStudy() {
   const mn = c.mn ? `<p class="mn"><b>Ассоциация:</b> ${esc(c.mn)} <button class="link sm" data-act="mnEdit">изменить</button></p>` : '';
   const mnBox = view.mnEdit || (isLeech(c) && !c.mn) ? `<div class="mnbox"><label class="f sm">${c.mn ? 'Ассоциация' : 'Слово не держится. Придумайте ассоциацию: созвучие, картинку, похожее русское слово'}<input type="text" id="mn" data-id="${esc(c.id)}" value="${esc(c.mn || '')}" placeholder="baş → «башка»: голова" autocomplete="off"></label></div>` : '';
   return `<section class="band"><div class="study"><div class="row sp"><button class="link" ${backAct(src)}>← ${esc(srcName(src))}</button><span class="row"><span class="sm mut">${view.extra ? 'Дополнительный раунд: срочных нет' : rev ? 'Вспомните слово' : 'Вспомните перевод'}</span>${cont ? '<button class="btn sm" data-act="stopStudy">Стоп</button>' : ''}</span></div>
-  <div class="prog"><span>${cont ? `${view.done}${view.lap > 1 ? ' · круг ' + view.lap : ''}` : view.done + ' / ' + view.total}</span><div class="bar"><span style="width:${view.done / view.total * 100}%;background:var(--co)"></span></div><button class="star${c.star ? ' on' : ''}" data-act="star" data-id="${esc(c.id)}" aria-label="Избранное">${STAR}</button></div>
-  <div class="flash" id="flash" tabindex="0" style="--k:var(--c${k})" data-act="flip"><span class="tab"></span>${multi ? `<span class="src">${esc(deckOf(c).name || '')}</span>` : ''}${tag ? `<span class="tag">${tag}</span>` : ''}
+  <div class="prog"><span>${cont ? `${view.done}${view.lap > 1 ? ' · круг ' + view.lap : ''}` : view.done + ' / ' + view.total}</span><div class="bar"><span style="width:${cont ? Math.min(100, view.done % 20 / 20 * 100) : view.done / view.total * 100}%"></span></div><span class="xpp">+${view.xp} XP</span><button class="star${c.star ? ' on' : ''}" data-act="star" data-id="${esc(c.id)}" aria-label="Избранное">${STAR}</button></div>
+  <div class="combo">${view.combo >= 3 ? `${view.combo} ${pl(view.combo, 'ответ', 'ответа', 'ответов')} подряд!` : ''}</div>
+  <div class="flash${view.flip ? ' flipped' : ''}" id="flash" tabindex="0" data-act="flip">${multi ? `<span class="src">${esc(deckOf(c).name || '')}</span>` : ''}${tag ? `<span class="tag">${tag}</span>` : ''}
     ${imgWith(c, !rev) ? `<img src="${esc(imgWith(c, !rev))}" alt="">` : ''}
     <div class="row" style="justify-content:center"><div>${big(front, 'w')}</div>${!rev ? say : ''}</div>
     ${view.flip ? `<hr><div class="back">${imgWith(c, rev) ? `<img src="${esc(imgWith(c, rev))}" alt="" style="margin-bottom:10px">` : ''}<div class="row" style="justify-content:center"><div>${big(backT, 'a')}</div>${rev ? say : ''}</div>${c.note ? `<p class="note">${esc(c.note)}</p>` : ''}${c.ex ? `<p class="ex" style="margin-top:10px">${esc(c.ex)}</p>` : ''}${mn}</div>` : typing ? '' : '<span class="hint">скажите ответ вслух, затем коснитесь или нажмите пробел</span>'}
@@ -447,6 +486,18 @@ function vStudy() {
     <div><p class="sm mut" style="margin-bottom:8px">${lock ? 'Ответ неверный, поэтому 4 и 5 недоступны.' : 'Насколько уверенно вы это знали? Клавиши 1–5'}${lock && T.given ? ' <button class="link sm" data-act="sover">Я ответил(а) верно</button>' : ''}</p><div class="rates">${[1, 2, 3, 4, 5].map(r => `<button style="--k:var(--c${r})" class="${sug === r ? 'sug' : ''}" data-act="rate" data-r="${r}" ${lock && r >= 4 ? 'disabled' : ''}><b>${r}</b><span>${RL[r]}</span></button>`).join('')}</div></div>` : typing ? '' : `<button class="btn pri" style="min-height:58px" data-act="flip">Показать ответ</button>`}
   </div></section>`;
 }
+function pop(t) { const e = document.createElement('div'); e.className = 'pop'; e.textContent = t; document.body.appendChild(e); setTimeout(() => e.remove(), 900); }
+function confetti() { const C = ['#FFC93C', '#FF4D5E', '#8BD35A', '#5B3DF5', '#2DBE7E', '#FF8A3D', '#fff']; let h = ''; for (let i = 0; i < 46; i++) { const l = Math.random() * 100, d = Math.random() * 1.2, s = 2 + Math.random() * 2.2, w = 6 + Math.random() * 7, r = Math.random() < .4; h += `<i style="left:${l}%;width:${w}px;height:${r ? w : w / 2.2}px;border-radius:${r ? '50%' : '2px'};background:${C[i % C.length]};animation-delay:${d}s;animation-duration:${s}s"></i>`; } return `<div class="conf" aria-hidden="true">${h}</div>`; }
+function reward(o) {
+  const k = known(o.cs), dk = Math.max(0, k - o.k0), sk = streakDays(), lv = level(xpAll());
+  const word = ['Harika!', 'Süper!', 'Aferin!', 'Çok iyi!'][Math.floor(Math.random() * 4)];
+  return `<section class="band"><div class="study reward">${confetti()}${fish('joy', 'big')}
+  <h2>${word}<br><span>${esc(o.title)}</span></h2>
+  <div class="rtiles"><div><b style="color:#FFC93C">+${o.xp}</b>XP</div><div><b style="color:#8BD35A">${o.acc}%</b>верно</div><div><b style="color:#FF8A3D">${sk} ${pl(sk, 'день', 'дня', 'дней')}</b>серия</div></div>
+  <div class="rcard"><div class="row sp"><b>${dk ? `Выучено слов: +${dk}` : o.best >= 3 ? `Лучшая серия ответов: ${o.best}` : 'Знаю слов'}</b><span class="pk">${k} / ${o.cs.length}</span></div><div class="xbar"><span style="width:${o.cs.length ? k / o.cs.length * 100 : 0}%"></span></div>
+  <p class="sm mut">Уровень ${lv.L} · ${lv.name} · ещё ${lv.need - lv.cur} XP до следующего</p></div>
+  <div class="rbtn">${o.btns}</div></div></section>`;
+}
 function rate(r) {
   const key = view.q[0]; if (!key) return; const [id, dir] = unkey(key), c = S.card[id]; if (!c) return;
   const T = view.typed; if (T && !T.ok && !T.over && r >= 4) return;
@@ -454,6 +505,8 @@ function rate(r) {
   const first = !view.seen[key], wasNew = !stOf(c, dir), fresh = isFresh(c);
   put('card', review(c, dir, G[r], r, !first)); logDay(r >= 3); view.log[r]++;
   if (first && wasNew) logNew(fresh);
+  const g = (r >= 3 ? 10 : 3) + (first && wasNew && fresh ? 5 : 0); view.xp += g; view.cnt++; if (r >= 3) { view.ok++; view.combo++; view.best = Math.max(view.best, view.combo); } else view.combo = 0;
+  pop('+' + g + ' XP');
   view.seen[key] = 1; view.q.shift();
   if (r <= 2) view.q.splice(Math.min(r === 1 ? 3 : 6, view.q.length), 0, key); else view.done++;
   view.flip = false; view.typed = null; view.mnEdit = false; render();
@@ -471,7 +524,7 @@ function startLearn(src) {
   const st = {}; order.forEach(c => st[c.id] = { s: 0, miss: 0 });
   if (src.t === 'deck') touch(src.id);
   const L = { src, ids: order.map(c => c.id), st, round: [], ri: 0, rn: 0, ans: null, q: null, stage: 'run' };
-  view = { name: 'learn', ...L }; learnRound(); window.scrollTo(0, 0);
+  view = { name: 'learn', k0: known(cs), ...L }; learnRound(); window.scrollTo(0, 0);
 }
 function learnRound() {
   const L = view, left = L.ids.filter(id => L.st[id].s < 2 && S.card[id]);
@@ -516,11 +569,9 @@ function vLearn() {
   const stages = `<div class="lstage"><div style="--k:var(--c0)"><b>${cnt[0]}</b>не изучено</div><div style="--k:var(--c3)"><b>${cnt[1]}</b>изучается</div><div style="--k:var(--c5)"><b>${cnt[2]}</b>освоено</div></div>`;
   const head = `<div class="row sp"><button class="link" ${backAct(src)}>← ${esc(srcName(src))}</button><span class="sm mut">Заучивание · раунд ${L.rn}</span></div>`;
   if (L.stage === 'done') {
-    const hard = L.ids.filter(id => L.st[id].miss > 0);
-    return `<section class="band"><div class="study">${head}<h2>Все ${cards(n)} освоены</h2>${stages}
-    <p class="mut">Слова без ошибок вернутся на повторение через несколько дней, слова с ошибками — завтра или уже сегодня.</p>
-    ${hard.length ? `<div><h3>Труднее всего</h3><div class="mist">${hard.sort((a, b) => L.st[b].miss - L.st[a].miss).slice(0, 10).map(id => { const c = S.card[id]; return c ? `<div><b>${esc(c.term)}</b><span>${esc(c.tr)} <span class="sm mut">· ошибок: ${L.st[id].miss}</span></span></div>` : ''; }).join('')}</div></div>` : ''}
-    <div class="row"><button class="btn pri" data-act="learnAgain">Пройти ещё раз</button><button class="btn" ${backAct(src)}>Готово</button></div></div></section>`;
+    const hard = L.ids.filter(id => L.st[id].miss > 0), miss = L.ids.reduce((s, id) => s + (L.st[id].miss || 0), 0), tot = L.ids.length * 2 + miss;
+    const hardH = hard.length ? `<div class="rcard"><b>Труднее всего</b><div class="mist">${hard.sort((a, b) => L.st[b].miss - L.st[a].miss).slice(0, 8).map(id => { const c = S.card[id]; return c ? `<div><b>${esc(c.term)}</b><span>${esc(c.tr)} <span class="sm mut">· ошибок: ${L.st[id].miss}</span></span></div>` : ''; }).join('')}</div></div>` : '';
+    return reward({ title: `Освоено: ${cards(n)}`, xp: n * 15, acc: tot ? Math.round((tot - miss) / tot * 100) : 100, best: 0, cs: srcCards(src), k0: L.k0 == null ? known(srcCards(src)) : L.k0, btns: `<button class="btn go big-go" data-act="learnAgain">Пройти ещё раз</button><button class="btn ghost big-go" ${backAct(src)}>Готово</button>` }).replace('<div class="rbtn">', hardH + '<div class="rbtn">');
   }
   if (L.stage === 'between') {
     return `<section class="band"><div class="study">${head}<h2>Раунд ${L.rn} пройден</h2><div class="bar big"><span style="width:${cnt[2] / n * 100}%;background:var(--c5)"></span><span style="width:${cnt[1] / n * 100}%;background:var(--c3)"></span></div>${stages}
@@ -538,9 +589,9 @@ function vLearn() {
 /* ---------- shared question rendering ---------- */
 function qCard(q, c) {
   const say = canSpeak && c ? `<button class="spk${q.type === 'listen' ? ' lg2' : ''}" data-act="say" data-id="${esc(c.id)}" aria-label="Произнести">${SPK}</button>` : '';
-  if (q.type === 'img') return `<div class="flash" style="min-height:220px;cursor:default;--k:var(--co)"><span class="tab"></span><img src="${esc(q.img)}" alt="" style="max-height:260px"><p class="mut">Как это называется?</p></div>`;
-  if (q.type === 'listen') return `<div class="flash" style="min-height:200px;cursor:default;--k:var(--co)"><span class="tab"></span>${say}<p class="mut">Напишите, что услышали</p></div>`;
-  return `<div class="flash" style="min-height:200px;cursor:default;--k:var(--co)"><span class="tab"></span>${q.img ? `<img src="${esc(q.img)}" alt="">` : ''}<div class="row" style="justify-content:center"><div>${big(q.p, 'w')}</div>${!q.rev ? say : ''}</div>${q.type === 'tf' ? `<div class="a mut">${esc(q.shown)}</div>` : ''}</div>`;
+  if (q.type === 'img') return `<div class="flash" style="min-height:220px;cursor:default;--k:var(--co)"><img src="${esc(q.img)}" alt="" style="max-height:260px"><p class="mut">Как это называется?</p></div>`;
+  if (q.type === 'listen') return `<div class="flash" style="min-height:200px;cursor:default;--k:var(--co)">${say}<p class="mut">Напишите, что услышали</p></div>`;
+  return `<div class="flash" style="min-height:200px;cursor:default;--k:var(--co)">${q.img ? `<img src="${esc(q.img)}" alt="">` : ''}<div class="row" style="justify-content:center"><div>${big(q.p, 'w')}</div>${!q.rev ? say : ''}</div>${q.type === 'tf' ? `<div class="a mut">${esc(q.shown)}</div>` : ''}</div>`;
 }
 function qBody(q, ans, pick, act) {
   if (q.opts) return `<div class="opts">${q.opts.map((o, i) => { let cl = ''; if (ans) { if (o === q.a) cl = 'ok'; else if (i === pick) cl = 'no'; } return `<button class="opt ${cl}" data-act="${act}" data-i="${i}" ${ans ? 'disabled' : ''}><kbd>${i + 1}</kbd>${esc(o)}</button>`; }).join('')}</div>`;
@@ -693,7 +744,7 @@ function vFlip() {
   post = () => { bindSwipe(); if (setts().auto && showTerm && F.spoke !== c.id + F.flip) { F.spoke = c.id + F.flip; speak(c.term, langOf(c)); } };
   return `<section class="band"><div class="study">${head}
   <div class="prog"><span>${done} / ${tot}</span><div class="bar"><span style="width:${done / tot * 100}%;background:var(--co)"></span></div><button class="star${c.star ? ' on' : ''}" data-act="star" data-id="${esc(c.id)}" aria-label="Избранное">${STAR}</button></div>
-  <div class="flash swipe" id="flash" tabindex="0" style="--k:var(--c${c.conf || 0})"><span class="tab"></span>
+  <div class="flash swipe" id="flash" tabindex="0" style="--k:var(--c${c.conf || 0})">
     ${img ? `<img src="${esc(img)}" alt="">` : ''}
     <div class="row" style="justify-content:center"><div>${big(txt, 'w')}</div>${showTerm && canSpeak ? `<button class="spk" data-act="say" data-id="${esc(c.id)}" aria-label="Произнести">${SPK}</button>` : ''}</div>
     ${F.flip ? `${c.note ? `<p class="note">${esc(c.note)}</p>` : ''}${c.ex ? `<p class="ex">${esc(c.ex)}</p>` : ''}` : ''}
