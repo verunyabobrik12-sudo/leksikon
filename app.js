@@ -171,7 +171,7 @@ function srcName(src) { if (src.t === 'all' && src.star) return 'Избранн�
 const backAct = src => src.t === 'deck' ? `data-act="open" data-id="${esc(src.id)}"` : 'data-act="home"';
 const dirOf = c => (S.deck[c.deck] || {}).dir || 'fwd';
 const langOf = c => (S.deck[c.deck] || {}).lang;
-const ACC = { es: 'á é í ó ú ñ ü ¿ ¡', fr: 'é è ê à â ç ô û ù ë ï œ', de: 'ä ö ü ß', it: 'à è é ì ò ù', pt: 'ã õ á é í ó ú â ê ô ç', pl: 'ą ć ę ł ń ó ś ź ż', lt: 'ą č ę ė į š ų ū ž', tr: 'ç ğ ı ö ş ü' };
+const ACC = { es: 'á é í ó ú ñ ü ¿ ¡', fr: 'é è ê à â ç ô û ù ë ï œ', de: 'ä ö ü ß', it: 'à è é ì ò ù', pt: 'ã õ á é í ó ú â ê ô ç', pl: 'ą ć ę ł ń ó ś ź ż', lt: 'ą č ę ė į š ų ū ž', tr: 'ç ğ ı İ ö ş ü â' };
 const accKeys = lang => (ACC[lang] || '') ? `<div class="acc">${ACC[lang].split(' ').map(ch => `<button type="button" data-act="acc" data-ch="${ch}">${ch}</button>`).join('')}</div>` : '';
 const big = (s, cls) => { const { main, inner } = splitAns(s); const rest = String(s || '').slice(String(s || '').indexOf('(')); return main && inner.length ? `<div class="${cls}">${esc(main)}</div><div class="alt">${esc(rest)}</div>` : `<div class="${cls}">${esc(s)}</div>`; };
 const imgWith = (c, termSide) => c.img && ((c.imgOn || 'tr') === 'term') === termSide ? c.img : '';
@@ -420,8 +420,8 @@ function feedback(q, ans, id, label, canOver) {
   const over = canOver && !ans.ok && ans.given && !q.opts && q.type !== 'tf' ? `<button class="btn sm" data-act="override">Я ответил(а) верно</button>` : '';
   return `<div class="fb ${ans.ok ? 'ok' : 'no'}">${msg}${ans.over ? '' : right}${ans.given && !ans.ok ? `<br><span class="sm">ваш ответ: ${esc(ans.given)}</span>` : ''}</div><div class="row">${over}<button class="btn pri" id="tnext" data-act="${id}" style="flex:1">${label}</button></div>`;
 }
-const norm = s => String(s || '').toLowerCase().replace(/ё/g, 'е').replace(/[.!?;:"«»…¿¡]/g, ' ').replace(/\s+/g, ' ').trim();
-const deacc = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/ß/g, 'ss');
+const norm = (s, lang) => (lang === 'tr' || lang === 'az' ? String(s || '').toLocaleLowerCase('tr') : String(s || '').toLowerCase()).replace(/\u0307/g, '').replace(/ё/g, 'е').replace(/[.!?;:"«»…¿¡]/g, ' ').replace(/\s+/g, ' ').trim();
+const deacc = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ß/g, 'ss').replace(/ı/g, 'i');
 const ART = /^(el|la|los|las|un|una|unos|unas|lo|le|les|l'|il|gli|der|die|das|ein|eine|the|an|a|to) /;
 const REG = /\(\s*[a-zA-Zа-я]{1,3}(\s*,\s*[a-zA-Zа-я]{1,3})*\s*\)/g;
 // основной ответ и варианты из скобок: «el albaricoque (el damasco (a), el chabacano (m))»
@@ -435,19 +435,19 @@ function splitAns(ans) {
   if (depth) inner.push(cur);
   return { main: main.replace(/\s+/g, ' ').trim(), inner };
 }
-function variants(ans) {
+function variants(ans, lang) {
   const { main, inner } = splitAns(ans);
   const parts = main.split(/[;,/]|\.\.\.|…|\s+или\s+/);
   const alts = inner.flatMap(x => x.replace(REG, ' ').split(/[;,/]/));
-  return [...new Set([main, ...parts, ...alts].map(norm).filter(v => v && !/^\+/.test(v)))];
+  return [...new Set([main, ...parts, ...alts].map(x => norm(x, lang)).filter(v => v && !/^\+/.test(v)))];
 }
 function lev(a, b) { const m = a.length, n = b.length; if (Math.abs(m - n) > 1) return 2; let p = Array.from({ length: n + 1 }, (_, j) => j); for (let i = 1; i <= m; i++) { const c = [i]; for (let j = 1; j <= n; j++) c[j] = Math.min(p[j] + 1, c[j - 1] + 1, p[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); p = c; } return p[n]; }
 // {ok, note}: артикль обязан совпасть, если написан; без артикля и без ударения — засчитано с пометкой
-function grade(inp, ans) {
-  const x = norm(inp).replace(/,/g, ' ').replace(/\s+/g, ' ').trim(); if (!x) return { ok: false };
+function grade(inp, ans, lang) {
+  const x = norm(inp, lang).replace(/,/g, ' ').replace(/\s+/g, ' ').trim(); if (!x) return { ok: false };
   const xa = x.match(ART), xb = x.replace(ART, '');
   let best = null;
-  for (const v0 of variants(ans)) {
+  for (const v0 of variants(ans, lang)) {
     const v = v0.replace(/,/g, ' ').replace(/\s+/g, ' ').trim(), va = v.match(ART), vb = v.replace(ART, '');
     const artBad = xa && va && xa[1] !== va[1];
     const full = v0;
@@ -823,8 +823,8 @@ document.addEventListener('submit', e => {
   if (e.target.id === 'authf') { auth(false); return; }
   if (e.target.id === 'wf') {
     const v = $('#ans').value; if (!v.trim()) return;
-    if (view.name === 'learn') { const g = grade(v, view.q.a); learnAnswer(g.ok, g.ok ? '' : v, g.note); }
-    else { const q = view.qs[view.i], g = grade(v, q.a); testAnswer(g.ok, g.ok ? '' : v, g.note); }
+    if (view.name === 'learn') { const g = grade(v, view.q.a, view.q.ansTerm ? view.q.lang : 'ru'); learnAnswer(g.ok, g.ok ? '' : v, g.note); }
+    else { const q = view.qs[view.i], g = grade(v, q.a, q.ansTerm ? q.lang : 'ru'); testAnswer(g.ok, g.ok ? '' : v, g.note); }
   }
 });
 document.addEventListener('input', e => { const t = e.target; if (t.id === 'im') impPreview(); if (t.id === 'q') { view.q = t.value; const p = t.selectionStart; render(); const n = $('#q'); n.focus(); n.setSelectionRange(p, p); } });
