@@ -461,3 +461,34 @@ body.focus .fb.no{background:rgba(255,77,94,.2)}
 .planbar{display:grid;grid-template-columns:minmax(0,1fr)}
 .planbar>*{width:100%;max-width:none}
 @media(min-width:700px){.mascot .fish{width:150px}.bub{font-size:18px}}
+
+/* v16: занятие помещается в экран телефона, карандаш, установка */
+body.focus .top{display:none}
+body.focus .band{padding-top:max(10px,env(safe-area-inset-top,0px));padding-bottom:max(10px,env(safe-area-inset-bottom,0px))}
+body.focus .study{min-height:calc(100dvh - 20px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:12px}
+body.focus .study>.flash{flex:1 1 0;min-height:200px;overflow:auto}
+body.focus .reward{justify-content:center;align-items:center}
+.prog .ico{width:40px;height:40px;color:var(--mut)}
+.pen svg{width:20px;height:20px}
+@media(max-width:600px),(max-height:760px){
+  body.focus .study{gap:8px}
+  body.focus .study>.row:first-child .link{min-height:36px;padding:0}
+  .combo{min-height:0;margin:0}.combo:empty{display:none}
+  .flash{padding:18px 16px;gap:10px;border-radius:24px}
+  .flash .w{font-size:clamp(26px,8vw,40px)}
+  .flash .a{font-size:clamp(24px,7vw,34px)}
+  .flash img{max-height:130px}
+  .flash .ex{font-size:15px}
+  .rates button{min-height:60px}
+  .rlab{display:none}
+  .fb{padding:8px 12px;font-size:15px}
+  body.focus .acc button{min-width:38px;height:38px}
+}
+.inst{display:flex;align-items:center;gap:12px;background:#fff;border-radius:22px;padding:12px 12px 12px 8px;box-shadow:var(--sh)}
+.inst>div{display:grid;gap:2px;flex:1}
+.inst b{font-weight:900}
+.inst span{font-size:14px;color:var(--mut)}
+.inst .fish.mini{width:64px;flex:none}
+.inst .fish .bubs circle{fill:#C9BEF7}
+.inst .btn{min-height:44px;flex:none}
+.big-go{white-space:normal;line-height:1.2;padding:8px 16px}
