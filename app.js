@@ -517,7 +517,7 @@ function vStudy() {
   const [id, dir] = unkey(view.q[0]), c = S.card[id]; if (!c || !S.deck[c.deck]) { view.q.shift(); view.total = Math.max(view.done, view.total - 1); return vStudy(); }
   const rev = dir === 'p', front = rev ? c.tr : c.term, backT = rev ? c.term : c.tr, k = c.conf || 0, multi = src.t !== 'deck', st = stOf(c, dir);
   const typing = typeFor(dir) && !view.flip, T = view.typed, lock = T && !T.ok && !T.over;
-  const sug = !T ? 0 : T.over ? 4 : T.ok ? (T.note ? 3 : 4) : 1;
+  const sug = sugOf(k, T);
   post = () => { const a = $('#ans'); if (a) a.focus(); else { const f = $('#flash'); if (f) f.focus({ preventScroll: true }); } if (setts().auto && view.spoke !== view.q[0] + view.flip && (!rev || view.flip)) { view.spoke = view.q[0] + view.flip; speak(c.term, langOf(c)); } };
   const say = canSpeak ? `<button class="spk" data-act="say" data-id="${esc(c.id)}" aria-label="Произнести">${SPK}</button>` : '';
   const tag = !st ? (isFresh(c) ? 'новое слово' : rev ? 'новая сторона: вспомнить слово' : 'новая сторона: понять слово') : isLeech(c) ? 'трудное слово' : '';
@@ -525,17 +525,21 @@ function vStudy() {
   const mnBox = view.mnEdit || (isLeech(c) && !c.mn) ? `<div class="mnbox"><label class="f sm">${c.mn ? 'Ассоциация' : 'Слово не держится. Придумайте ассоциацию: созвучие, картинку, похожее русское слово'}<input type="text" id="mn" data-id="${esc(c.id)}" value="${esc(c.mn || '')}" placeholder="baş → «башка»: голова" autocomplete="off"></label></div>` : '';
   return `<section class="band"><div class="study"><div class="row sp"><button class="link" ${backAct(src)}>← ${esc(srcName(src))}</button><span class="row"><span class="sm mut">${view.extra ? 'Дополнительный раунд: срочных нет' : rev ? 'Вспомните слово' : 'Вспомните перевод'}</span>${cont ? '<button class="btn sm" data-act="stopStudy">Стоп</button>' : ''}</span></div>
   <div class="prog"><span>${cont ? `${view.done}${view.lap > 1 ? ' · круг ' + view.lap : ''}` : view.done + ' / ' + view.total}</span><div class="bar"><span style="width:${cont ? Math.min(100, view.done % 20 / 20 * 100) : view.done / view.total * 100}%"></span></div><span class="xpp">+${view.xp} XP</span><button class="star${c.star ? ' on' : ''}" data-act="star" data-id="${esc(c.id)}" aria-label="Избранное">${STAR}</button><button class="ico pen" data-act="edit" data-id="${esc(c.id)}" aria-label="Изменить карточку">${PEN}</button></div>
-  <div class="combo">${view.combo >= 3 ? `${view.combo} ${pl(view.combo, 'ответ', 'ответа', 'ответов')} подряд!` : ''}</div>
-  <div class="flash${view.flip ? ' flipped' : ''}" id="flash" tabindex="0" data-act="flip">${multi ? `<span class="src">${esc(deckOf(c).name || '')}</span>` : ''}${tag ? `<span class="tag">${tag}</span>` : ''}
+  <div class="combo">${wasChip(k)}<span>${view.combo >= 3 ? `${view.combo} ${pl(view.combo, 'ответ', 'ответа', 'ответов')} подряд!` : ''}</span></div>
+  <div class="flash${view.flip ? ' flipped' : ''}" id="flash" tabindex="0" data-act="flip"${kAttr(k)}>${multi ? `<span class="src">${esc(deckOf(c).name || '')}</span>` : ''}${tag ? `<span class="tag">${tag}</span>` : ''}
     ${imgWith(c, !rev) ? `<img src="${esc(imgWith(c, !rev))}" alt="">` : ''}
     <div class="row" style="justify-content:center"><div>${big(front, 'w')}</div>${!rev ? say : ''}</div>
     ${view.flip ? `<hr><div class="back">${imgWith(c, rev) ? `<img src="${esc(imgWith(c, rev))}" alt="" style="margin-bottom:10px">` : ''}<div class="row" style="justify-content:center"><div>${big(backT, 'a')}</div>${rev ? say : ''}</div>${c.note ? `<p class="note">${esc(c.note)}</p>` : ''}${c.ex ? `<p class="ex" style="margin-top:10px">${esc(c.ex)}</p>` : ''}${mn}</div>` : typing ? '' : '<span class="hint">скажите ответ вслух, затем коснитесь или нажмите пробел</span>'}
   </div>
   ${typing ? `<form id="sf" class="row"><input type="text" id="ans" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Напишите ответ" style="flex:1;min-width:200px"><button class="btn pri">Проверить</button><button type="button" class="btn" data-act="sknow">Не помню</button></form>${rev ? accKeys(langOf(c)) : ''}<button class="link sm" data-act="flip" style="justify-self:start">Показать ответ без ввода</button>` : ''}
   ${view.flip ? `${T ? `<div class="fb ${T.ok || T.over ? 'ok' : 'no'}">${T.over ? 'Засчитано как верный ответ.' : T.ok ? 'Верно.' + (T.note ? ' ' + esc(T.note) : '') : T.given ? (T.note ? esc(T.note) + '. ' : '') + 'Неверно, ваш ответ: ' + esc(T.given) : 'Не вспомнили — ничего страшного, так слово и запоминается.'}</div>` : ''}${mnBox}
-    <div><p class="sm mut${lock ? '' : ' rlab'}" style="margin-bottom:8px">${lock ? 'Ответ неверный, поэтому 4 и 5 недоступны.' : 'Насколько уверенно вы это знали? Клавиши 1–5'}${lock && T.given ? ' <button class="link sm" data-act="sover">Я ответил(а) верно</button>' : ''}</p><div class="rates">${[1, 2, 3, 4, 5].map(r => `<button style="--k:var(--c${r})" class="${sug === r ? 'sug' : ''}" data-act="rate" data-r="${r}" ${lock && r >= 4 ? 'disabled' : ''}><b>${r}</b><span>${RL[r]}</span></button>`).join('')}</div></div>` : typing ? '' : `<button class="btn pri" style="min-height:58px" data-act="flip">Показать ответ</button>`}
+    <div><p class="sm mut${lock ? '' : ' rlab'}" style="margin-bottom:8px">${lock ? `${k ? `По правилу: ${Math.max(1, k - 1)}. ` : ''}Слово всё равно вернётся скоро.` : sug && k ? `По вашему правилу: ${sug} (было ${k}).` : 'Насколько уверенно вы это знали? Клавиши 1–5'}${lock && T.given ? ' <button class="link sm" data-act="sover">Я ответил(а) верно</button>' : ''}</p><div class="rates">${[1, 2, 3, 4, 5].map(r => `<button style="--k:var(--c${r})" class="${sug === r ? 'sug' : ''}" data-act="rate" data-r="${r}"><b>${r}</b><span>${RL[r]}</span></button>`).join('')}</div></div>` : typing ? '' : `<button class="btn pri" style="min-height:58px" data-act="flip">Показать ответ</button>`}
   </div></section>`;
 }
+const kAttr = k => k ? ` style="--kc:var(--c${k})" data-k="${k}"` : '';
+const wasChip = k => k ? `<span class="was" style="--kc:var(--c${k})"><i></i>в прошлый раз: ${k} · ${RL[k].toLowerCase()}</span>` : '';
+// правило Hanna: верно → +1 к прошлой оценке, с сомнением → как было, неверно → −1
+function sugOf(k, T) { if (!T) return 0; if (!k) return T.over ? 4 : T.ok ? (T.note ? 3 : 4) : 1; if (T.over || (T.ok && !T.note)) return Math.min(5, k + 1); if (T.ok) return k; return Math.max(1, k - 1); }
 function pop(t) { const e = document.createElement('div'); e.className = 'pop'; e.textContent = t; document.body.appendChild(e); setTimeout(() => e.remove(), 900); }
 function confetti() { const C = ['#FFC93C', '#FF4D5E', '#8BD35A', '#5B3DF5', '#2DBE7E', '#FF8A3D', '#fff']; let h = ''; for (let i = 0; i < 46; i++) { const l = Math.random() * 100, d = Math.random() * 1.2, s = 2 + Math.random() * 2.2, w = 6 + Math.random() * 7, r = Math.random() < .4; h += `<i style="left:${l}%;width:${w}px;height:${r ? w : w / 2.2}px;border-radius:${r ? '50%' : '2px'};background:${C[i % C.length]};animation-delay:${d}s;animation-duration:${s}s"></i>`; } return `<div class="conf" aria-hidden="true">${h}</div>`; }
 function reward(o) {
@@ -550,15 +554,15 @@ function reward(o) {
 }
 function rate(r) {
   const key = view.q[0]; if (!key) return; const [id, dir] = unkey(key), c = S.card[id]; if (!c) return;
-  const T = view.typed; if (T && !T.ok && !T.over && r >= 4) return;
+  const T = view.typed, wrong = !!(T && !T.ok && !T.over), good = T ? !wrong : r >= 3;
   const mi = $('#mn'); if (mi && mi.value.trim() !== (c.mn || '')) c.mn = mi.value.trim();
   const first = !view.seen[key], wasNew = !stOf(c, dir), fresh = isFresh(c);
-  put('card', review(c, dir, G[r], r, !first)); logDay(r >= 3); view.log[r]++;
+  put('card', review(c, dir, wrong ? 1 : G[r], r, !first)); logDay(good); view.log[r]++;
   if (first && wasNew) logNew(fresh);
-  const g = (r >= 3 ? 10 : 3) + (first && wasNew && fresh ? 5 : 0); view.xp += g; view.cnt++; if (r >= 3) { view.ok++; view.combo++; view.best = Math.max(view.best, view.combo); } else view.combo = 0;
+  const g = (good ? 10 : 3) + (first && wasNew && fresh ? 5 : 0); view.xp += g; view.cnt++; if (good) { view.ok++; view.combo++; view.best = Math.max(view.best, view.combo); } else view.combo = 0;
   pop('+' + g + ' XP');
   view.seen[key] = 1; view.q.shift();
-  if (r <= 2) view.q.splice(Math.min(r === 1 ? 3 : 6, view.q.length), 0, key); else view.done++;
+  if (r <= 2 || wrong) view.q.splice(Math.min(r === 1 ? 3 : 6, view.q.length), 0, key); else view.done++;
   view.flip = false; view.typed = null; view.mnEdit = false; render();
 }
 function studyCheck(v) {
@@ -639,9 +643,9 @@ function vLearn() {
 /* ---------- shared question rendering ---------- */
 function qCard(q, c) {
   const say = canSpeak && c ? `<button class="spk${q.type === 'listen' ? ' lg2' : ''}" data-act="say" data-id="${esc(c.id)}" aria-label="Произнести">${SPK}</button>` : '';
-  if (q.type === 'img') return `<div class="flash" style="min-height:220px;cursor:default;--k:var(--co)"><img src="${esc(q.img)}" alt="" style="max-height:260px"><p class="mut">Как это называется?</p></div>`;
-  if (q.type === 'listen') return `<div class="flash" style="min-height:200px;cursor:default;--k:var(--co)">${say}<p class="mut">Напишите, что услышали</p></div>`;
-  return `<div class="flash" style="min-height:200px;cursor:default;--k:var(--co)">${q.img ? `<img src="${esc(q.img)}" alt="">` : ''}<div class="row" style="justify-content:center"><div>${big(q.p, 'w')}</div>${!q.rev ? say : ''}</div>${q.type === 'tf' ? `<div class="a mut">${esc(q.shown)}</div>` : ''}</div>`;
+  if (q.type === 'img') return `<div class="flash" style="min-height:220px;cursor:default"${kAttr(c ? c.conf : 0)}><img src="${esc(q.img)}" alt="" style="max-height:260px"><p class="mut">Как это называется?</p></div>`;
+  if (q.type === 'listen') return `<div class="flash" style="min-height:200px;cursor:default"${kAttr(c ? c.conf : 0)}>${say}<p class="mut">Напишите, что услышали</p></div>`;
+  return `<div class="flash" style="min-height:200px;cursor:default"${kAttr(c ? c.conf : 0)}>${q.img ? `<img src="${esc(q.img)}" alt="">` : ''}<div class="row" style="justify-content:center"><div>${big(q.p, 'w')}</div>${!q.rev ? say : ''}</div>${q.type === 'tf' ? `<div class="a mut">${esc(q.shown)}</div>` : ''}</div>`;
 }
 function qBody(q, ans, pick, act) {
   if (q.opts) return `<div class="opts">${q.opts.map((o, i) => { let cl = ''; if (ans) { if (o === q.a) cl = 'ok'; else if (i === pick) cl = 'no'; } return `<button class="opt ${cl}" data-act="${act}" data-i="${i}" ${ans ? 'disabled' : ''}><kbd>${i + 1}</kbd>${esc(o)}</button>`; }).join('')}</div>`;
@@ -794,7 +798,7 @@ function vFlip() {
   post = () => { bindSwipe(); if (setts().auto && showTerm && F.spoke !== c.id + F.flip) { F.spoke = c.id + F.flip; speak(c.term, langOf(c)); } };
   return `<section class="band"><div class="study">${head}
   <div class="prog"><span>${done} / ${tot}</span><div class="bar"><span style="width:${done / tot * 100}%;background:var(--co)"></span></div><button class="star${c.star ? ' on' : ''}" data-act="star" data-id="${esc(c.id)}" aria-label="Избранное">${STAR}</button><button class="ico pen" data-act="edit" data-id="${esc(c.id)}" aria-label="Изменить карточку">${PEN}</button></div>
-  <div class="flash swipe" id="flash" tabindex="0" style="--k:var(--c${c.conf || 0})">
+  <div class="flash swipe" id="flash" tabindex="0"${kAttr(c.conf || 0)}>
     ${img ? `<img src="${esc(img)}" alt="">` : ''}
     <div class="row" style="justify-content:center"><div>${big(txt, 'w')}</div>${showTerm && canSpeak ? `<button class="spk" data-act="say" data-id="${esc(c.id)}" aria-label="Произнести">${SPK}</button>` : ''}</div>
     ${F.flip ? `${c.note ? `<p class="note">${esc(c.note)}</p>` : ''}${c.ex ? `<p class="ex">${esc(c.ex)}</p>` : ''}` : ''}
