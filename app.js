@@ -846,8 +846,8 @@ function exportData(onlyDeck) {
   return { app: 'leksikon', v: 1, at: new Date().toISOString(), decks: ds.map(strip), cards: Object.values(S.card).filter(c => ids.has(c.deck)).map(strip), days: onlyDeck ? [] : Object.values(S.day).map(strip) };
 }
 function importData(txt) {
-  let j; try { j = typeof txt === 'string' ? JSON.parse(txt.trim()) : txt; } catch (e) { throw new Error('Это не похоже на набор Лексикона'); }
-  if (!j || j.app !== 'leksikon' || !Array.isArray(j.decks)) throw new Error('Это не похоже на набор Лексикона');
+  let j; try { j = typeof txt === 'string' ? JSON.parse(txt.trim()) : txt; } catch (e) { throw new Error('Это не похоже на набор карточек'); }
+  if (!j || j.app !== 'leksikon' || !Array.isArray(j.decks)) throw new Error('Это не похоже на набор карточек');
   const items = [];
   j.decks.forEach(d => { if (d && d.id) { const ex = S.deck[d.id]; items.push(['deck', { ...(ex || {}), ...d, folder: d.folder ?? (ex && ex.folder) ?? '', dir: d.dir || 'fwd', created: d.created || now(), used: d.used || now() }]); } });
   const nd = items.length, ok = new Set(items.map(x => x[1].id).concat(Object.keys(S.deck)));
