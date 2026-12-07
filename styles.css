@@ -256,3 +256,7 @@ body{padding-bottom:calc(72px + env(safe-area-inset-bottom,0px))}
 body.focus .tabs{display:none}body.focus{padding-bottom:env(safe-area-inset-bottom,0px)}
 body:not(.focus) .toast{bottom:calc(84px + env(safe-area-inset-bottom,0px))}
 @media(max-width:600px){.it .trw{grid-column:2}}
+.sog{display:grid;gap:6px}
+.seg3{display:grid;gap:4px;background:var(--soft);border-radius:14px;padding:4px}
+.seg3 button{min-height:44px;border:0;border-radius:11px;background:transparent;font:inherit;font-size:15px;color:var(--mut);cursor:pointer}
+.seg3 button.on{background:var(--card);color:var(--ink);font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.1)}
