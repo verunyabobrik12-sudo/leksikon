@@ -1,13 +1,13 @@
 {
-  "name": "Лингвистическая потаскумбрия",
-  "short_name": "Потаскумбрия",
+  "name": "ЛингвоБобрик",
+  "short_name": "ЛингвоБобрик",
   "description": "Карточки для иностранных слов: повторение по уверенности, заучивание, тесты",
   "lang": "ru",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#2A1B7A",
-  "theme_color": "#2A1B7A",
+  "background_color": "#EFE0C6",
+  "theme_color": "#EFE0C6",
   "icons": [
     {
       "src": "icons/icon-192.png",
