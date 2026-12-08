@@ -558,3 +558,10 @@ button,.bub,p,h1,h2,h3,.sm,label{text-wrap:balance}
 body.focus .study>.flash{flex:0 1 min(42dvh,400px);margin-top:auto;margin-bottom:8px}
 body.focus .study:has(>.flash)>:last-child{margin-bottom:auto}
 body.focus .study:has(>.lstage)>.flash{flex-basis:32dvh}
+
+.inst{flex-wrap:wrap}
+.inst>div{flex:1 1 0;min-width:0}
+.inst .btn.go{flex:1 1 100%}
+.steps3{margin:0;padding-left:22px;display:grid;gap:10px}
+@media(max-width:400px){.mascot .bob{width:128px}.bub{font-size:15px;padding:10px 12px}}
+@media(max-width:350px){.mascot .bob{width:104px}.bub{font-size:14px}main h2{font-size:21px}}

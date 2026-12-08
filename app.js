@@ -274,11 +274,17 @@ function ring(p, col, size, w, txt) { const r = (size - w) / 2, C = 2 * Math.PI 
 const FLAME = '<svg viewBox="0 0 18 22" width="18" height="20" aria-hidden="true"><path d="M9 1c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 2-5 3-6 0 2 1 3 2 3 0-4 0-6 1-9z" fill="#FF7A2F"/><path d="M9 11c1 2 3 3 3 5a3 3 0 0 1-6 0c0-1 1-2 1-3 1 1 2 0 2-2z" fill="#FFC93C"/></svg>';
 const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 let instEv = null; window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); instEv = e; if (view.name === 'home') render(); });
+const isIOS = () => /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 function installTip() {
   if (standalone() || localStorage.getItem('instHide')) return '';
-  const ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-  if (!ios && !instEv) return '';
-  return `<div class="inst">${beaver('', 'mini')}<div><b>Сделать приложением</b><span>${ios ? 'Safari → «Поделиться» <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="vertical-align:-2px"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 12v8h14v-8"/></svg> → «На экран „Домой“»' : 'Откроется как обычное приложение, во весь экран и без браузера.'}</span></div>${ios ? '' : '<button class="btn go" data-act="install">Установить</button>'}<button class="ico" data-act="instHide" aria-label="Скрыть">✕</button></div>`;
+  return `<div class="inst">${beaver('', 'mini')}<div><b>ЛингвоБобрик как приложение</b><span>Значок на экране и работа во весь экран</span></div><button class="ico" data-act="instHide" aria-label="Скрыть">✕</button><button class="btn go" data-act="install">Установить как приложение</button></div>`;
+}
+// где браузер умеет ставить сам — ставим по нажатию; на iPad и iPhone это можно только вручную, показываем шаги
+async function installApp() {
+  if (instEv) { const e = instEv; instEv = null; e.prompt(); await e.userChoice.catch(() => {}); render(); return; }
+  const steps = isIOS() ? ['Откройте эту страницу в Safari', 'Нажмите «Поделиться» (квадрат со стрелкой вверх)', 'Выберите «На экран „Домой“», затем «Добавить»']
+    : ['Откройте меню браузера', 'Выберите «Установить приложение» или «Добавить на главный экран»', 'Подтвердите установку'];
+  modal(`<h3>Установить как приложение</h3><ol class="steps3">${steps.map(t => `<li>${t}</li>`).join('')}</ol>${isIOS() ? '<p class="sm mut">Затем откройте приложение с нового значка и войдите в аккаунт: у значка своя память, отдельная от Safari.</p>' : ''}<div class="row" style="justify-content:flex-end"><button class="btn pri" data-act="close">Понятно</button></div>`);
 }
 function pathCard() {
   const all = srcCards({ t: 'all' }), tr = all.filter(c => langOf(c) === 'tr'), cs = tr.length ? tr : all; if (!cs.length) return '';
@@ -438,7 +444,7 @@ function emptyHome() {
   const extra = sess ? `<button data-act="newDeck"><b>Создать колоду</b><span class="mut">Слово, перевод, картинка, пример. Удобнее всего в редакторе списком.</span></button><button data-act="import"><b>Загрузить CSV</b><span class="mut">Таблица из Excel, Numbers, Google Таблиц или экспорт Quizlet: слово, перевод, пример, заметка.</span></button><button data-act="settings"><b>Перенести из Claude</b><span class="mut">Колоды, которые Claude составил по фото, копируются кнопкой «В приложение» и вставляются сюда.</span></button><button data-act="demo"><b>Посмотреть на примере</b><span class="mut">12 английских слов о путешествиях, часть уже «выучена», чтобы было видно, как работает повторение.</span></button>` : '';
   return `<div class="empty">
   ${sess ? '' : '<button data-act="settings"><b>Войти в аккаунт</b><span class="mut">Или создать новый: колоды и прогресс будут на всех ваших устройствах.</span></button>'}
-    ${extra}</div>`;
+    ${extra}${standalone() ? '' : '<button data-act="install"><b>Установить как приложение</b><span class="mut">Значок на экране и работа во весь экран.</span></button>'}</div>`;
 }
 
 /* ---------- deck ---------- */
@@ -982,7 +988,7 @@ function vSettings() {
     <h2 class="sh">Данные</h2><div class="panel"><h3>Перенести из Claude</h3><p class="sm mut">В версии приложения в Claude откройте набор и нажмите «В приложение»: он скопируется. Вставьте его сюда. Подходит и резервная копия из этого приложения.</p>
       <textarea id="imp" placeholder="Вставьте скопированный набор из Claude"></textarea><div class="row"><button class="btn pri" data-act="doImpJSON">Добавить</button><button class="btn" data-act="pickBackup">Из файла…</button></div></div>
     <div class="panel"><h3>Резервная копия</h3><p class="sm mut">Файл со всеми классами, колодами, карточками и прогрессом. Сохраните его в «Файлы» или iCloud Drive.</p><div class="row"><button class="btn" data-act="backup">Сохранить копию</button></div></div>
-    <p class="sm mut">Приложение работает без интернета. На iPad: Safari → «Поделиться» → «На экран „Домой“».</p>
+    <p class="sm mut">Приложение работает без интернета.</p>${standalone() ? '' : '<button class="btn" data-act="install">Установить как приложение</button>'}
   </div></div></div></section>`;
 }
 function exportData(onlyDeck) {
@@ -1159,7 +1165,7 @@ const A = {
   today: () => startStudy({ t: 'today' }),
   learnNew: () => { const P = todayPlan(); if (!P.fresh.length) { toast('Новых слов на сегодня нет'); return; } startLearn({ t: 'ids', ids: P.fresh, title: 'Новые слова' }); },
   leech: () => go('leech'),
-  install: async () => { if (!instEv) return; instEv.prompt(); await instEv.userChoice.catch(() => {}); instEv = null; render(); },
+  install: () => installApp(),
   instHide: () => { localStorage.setItem('instHide', '1'); render(); },
   loadTR: async b => { b.disabled = true; try { const r = await fetch('data/turkce-a1.json', { cache: 'no-store' }); if (!r.ok) throw new Error(); const [, nc] = importData(await r.text()); modal(''); toast('Добавлен класс Türkçe A1: ' + cards(nc)); go('folder', { f: 'Türkçe A1' }); } catch (e) { b.disabled = false; toast(navigator.onLine ? 'Не получилось загрузить, попробуйте ещё раз' : 'Нужен интернет, чтобы загрузить класс'); } },
   openF: b => { modal(''); go('folder', { f: b.dataset.f || '' }); },
@@ -1347,7 +1353,7 @@ setInterval(() => { if (document.visibilityState === 'visible' && sess) sync(); 
 const NBSP = '\u00a0';
 const SHORT = /(^|[\s(«])([а-яё]{1,2}|для|при|без|под|над|или|что|как) (?=\S)/gi;
 // «Hitit 1 · 02» показываем как «Hitit 1.02»; число всегда остаётся на одной строке со словом перед ним
-const typoText = t => t.replace(/(\d) · (?=\d)/g, '$1.').replace(/ · (?=\d)/g, ' ').replace(/ · /g, ', ').replace(/([a-zа-яёğıışçöü]) (?=\d)/gi, '$1' + NBSP).replace(SHORT, '$1$2' + NBSP).replace(SHORT, '$1$2' + NBSP).replace(/(\d) (?=[а-яё]|XP)/gi, '$1' + NBSP).replace(/ —/g, NBSP + '—').replace(/ \/ (?=\S)/g, ' /' + NBSP);
+const typoText = t => t.replace(/(\d) · (?=\d)/g, '$1.').replace(/ · (?=\d)/g, ' ').replace(/ · /g, ', ').replace(/([a-zа-яёğıışçöü]:?) (?=\d)/gi, '$1' + NBSP).replace(SHORT, '$1$2' + NBSP).replace(SHORT, '$1$2' + NBSP).replace(/(\d) (?=[а-яё]|XP)/gi, '$1' + NBSP).replace(/ —/g, NBSP + '—').replace(/ \/ (?=\S)/g, ' /' + NBSP);
 function typo(node) {
   if (node.nodeType === 3) { const p = node.parentNode; if (p && !p.closest('textarea,option')) { const t = typoText(node.nodeValue); if (t !== node.nodeValue) node.nodeValue = t; } return; }
   if (node.nodeType === 1) { const w = document.createTreeWalker(node, NodeFilter.SHOW_TEXT); let n; while ((n = w.nextNode())) typo(n); }
