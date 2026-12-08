@@ -256,7 +256,7 @@ function bobTap(btn) {
   const bub = btn.parentNode.querySelector('.bub'); if (!bub) return;
   const pose = (p, move) => { btn.innerHTML = beaver(p, move); clearTimeout(bobT); if (p !== 'think') bobT = setTimeout(() => { btn.innerHTML = beaver(btn.dataset.base); }, 3500); };
   bobN++;
-  if (bobQ) { const c = bobQ; bobQ = null; bub.innerHTML = `${esc(c.term)} — ${esc(c.tr)}`; pose('joy', 'r-jump'); if (setts().auto) speak(c.term, langOf(c)); return; }
+  if (bobQ) { const c = bobQ; bobQ = null; bub.innerHTML = `${esc(c.term)} — ${esc(c.tr)}`; pose('joy', 'r-jump'); if (setts().auto) speak(fw(c), langOf(c)); return; }
   const all = srcCards({ t: 'all' }), seen = all.filter(c => !isFresh(c)), pool = seen.length ? seen : all;
   if (pool.length && bobN % 3) { bobQ = pool[Math.floor(Math.random() * pool.length)]; bub.innerHTML = `Помнишь, что такое «${esc(bobQ.term)}»?`; pose('think', 'r-wiggle'); return; }
   const [p, t] = BOB_SAY[Math.floor(Math.random() * BOB_SAY.length)]; bub.innerHTML = t; pose(p, 'r-wiggle');
@@ -328,15 +328,29 @@ const imgWith = (c, termSide) => c.img && ((c.imgOn || 'tr') === 'term') === ter
 const IMG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/></svg>';
 
 /* ---------- speech (device voices, work offline) ---------- */
+// из установленных голосов нужного языка берём самый качественный
+const HOME_LOC = { en: ['en-us', 'en-gb'], es: ['es-es'], fr: ['fr-fr'], de: ['de-de'], it: ['it-it'], pt: ['pt-pt', 'pt-br'], zh: ['zh-cn'] };
+const BAD_VOICE = /compact|eloquence|espeak|albert|bad news|bahh|bells|boing|bubbles|cellos|good news|jester|organ|superstar|trinoids|whisper|wobble|zarvox|grandma|grandpa|rocko|shelley|sandy|reed|flo\b|eddy|fred|junior|kathy|ralph/i;
+function bestVoice(list, lang) {
+  const loc = v => String(v.lang || '').toLowerCase().replace('_', '-');
+  const score = v => { const n = v.name + ' ' + (v.voiceURI || ''); return (/premium/i.test(n) ? 8 : /enhanced|улучш|neural|natural/i.test(n) ? 6 : /google|siri/i.test(n) ? 4 : 0) + ((HOME_LOC[lang] || [lang + '-' + lang]).includes(loc(v)) ? 2 : 0) + (v.localService ? 1 : 0) - (BAD_VOICE.test(n) ? 10 : 0); };
+  return list.filter(v => loc(v).split('-')[0] === lang && (v.localService || navigator.onLine)).sort((a, b) => score(b) - score(a))[0];
+}
 function speak(text, lang) {
   if (!text || !window.speechSynthesis) return;
+  if (isRu(text) && !CYR_LANGS.includes(lang)) return;   // русский не озвучиваем: учим другой язык
   try {
     const u = new SpeechSynthesisUtterance(text);
-    if (lang && lang !== 'xx') { u.lang = lang; const v = speechSynthesis.getVoices().find(v => v.lang && v.lang.toLowerCase().startsWith(lang)); if (v) u.voice = v; }
+    if (lang && lang !== 'xx') { u.lang = lang; const v = bestVoice(speechSynthesis.getVoices(), lang); if (v) { u.voice = v; u.lang = v.lang.replace('_', '-'); } }
     u.rate = setts().rate; speechSynthesis.cancel(); speechSynthesis.speak(u);
   } catch (e) {}
 }
 const canSpeak = !!window.speechSynthesis;
+// озвучиваем всегда иностранную сторону: в некоторых наборах слово и перевод занесены наоборот
+const CYR_LANGS = ['ru', 'uk', 'be', 'bg', 'sr', 'kk'];
+const isRu = t => /[а-яё]/i.test(String(t || '').replace(/\([^)]*\)/g, ''));
+const swapped = c => !CYR_LANGS.includes(langOf(c)) && isRu(c.term) && !!c.tr && !isRu(c.tr);
+const fw = c => String(swapped(c) ? c.tr : c.term).replace(/\([^)]*[а-яё][^)]*\)/gi, '').trim();
 
 /* ---------- ui helpers ---------- */
 let toastT = null, undoFn = null, view = { name: 'home' }, post = null, timer = null, edit = null, pendImg = '', fileTarget = null;
@@ -535,7 +549,7 @@ function vStudy() {
   const rev = dir === 'p', front = rev ? c.tr : c.term, backT = rev ? c.term : c.tr, k = c.conf || 0, multi = src.t !== 'deck', st = stOf(c, dir);
   const typing = typeFor(dir) && !view.flip, T = view.typed, lock = T && !T.ok && !T.over;
   const sug = sugOf(k, T);
-  post = () => { const a = $('#ans'); if (a) a.focus(); else { const f = $('#flash'); if (f) f.focus({ preventScroll: true }); } if (setts().auto && view.spoke !== view.q[0] + view.flip && (!rev || view.flip)) { view.spoke = view.q[0] + view.flip; speak(c.term, langOf(c)); } };
+  post = () => { const a = $('#ans'); if (a) a.focus(); else { const f = $('#flash'); if (f) f.focus({ preventScroll: true }); } if (setts().auto && view.spoke !== view.q[0] + view.flip && (rev === swapped(c) || view.flip)) { view.spoke = view.q[0] + view.flip; speak(fw(c), langOf(c)); } };
   const say = canSpeak ? `<button class="spk" data-act="say" data-id="${esc(c.id)}" aria-label="Произнести">${SPK}</button>` : '';
   const tag = !st ? (isFresh(c) ? 'новое слово' : rev ? 'новая сторона: вспомнить слово' : 'новая сторона: понять слово') : isLeech(c) ? 'трудное слово' : '';
   const mn = c.mn ? `<p class="mn"><b>Ассоциация:</b> ${esc(c.mn)} <button class="link sm" data-act="mnEdit">изменить</button></p>` : '';
@@ -545,8 +559,8 @@ function vStudy() {
   <div class="combo"><span>${view.combo >= 3 ? `${view.combo} ${pl(view.combo, 'ответ', 'ответа', 'ответов')} подряд!` : ''}</span></div>
   <div class="flash${view.flip ? ' flipped' : ''}" id="flash" tabindex="0" data-act="flip"${kAttr(k)}>${multi ? `<span class="src">${esc(deckOf(c).name || '')}</span>` : ''}${tag ? `<span class="tag">${tag}</span>` : ''}
     ${imgWith(c, !rev) ? `<img src="${esc(imgWith(c, !rev))}" alt="">` : ''}
-    <div class="row" style="justify-content:center"><div>${big(front, 'w')}</div>${!rev ? say : ''}</div>
-    ${view.flip ? `<hr><div class="back">${imgWith(c, rev) ? `<img src="${esc(imgWith(c, rev))}" alt="" style="margin-bottom:10px">` : ''}<div class="row" style="justify-content:center"><div>${big(backT, 'a')}</div>${rev ? say : ''}</div>${c.note ? `<p class="note">${esc(c.note)}</p>` : ''}${c.ex ? `<p class="ex" style="margin-top:10px">${esc(c.ex)}</p>` : ''}${mn}</div>` : ''}
+    <div class="row" style="justify-content:center"><div>${big(front, 'w')}</div>${rev === swapped(c) ? say : ''}</div>
+    ${view.flip ? `<hr><div class="back">${imgWith(c, rev) ? `<img src="${esc(imgWith(c, rev))}" alt="" style="margin-bottom:10px">` : ''}<div class="row" style="justify-content:center"><div>${big(backT, 'a')}</div>${rev !== swapped(c) ? say : ''}</div>${c.note ? `<p class="note">${esc(c.note)}</p>` : ''}${c.ex ? `<p class="ex" style="margin-top:10px">${esc(c.ex)}</p>` : ''}${mn}</div>` : ''}
   </div>
   ${typing ? `<form id="sf" class="row"><input type="text" id="ans" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Напишите ответ" style="flex:1;min-width:200px"><button class="btn pri">Проверить</button><button type="button" class="btn" data-act="sknow">Не помню</button></form>${rev ? accKeys(langOf(c)) : ''}<button class="link sm" data-act="flip" style="justify-self:start">Показать ответ без ввода</button>` : ''}
   ${view.flip ? `${T ? `<div class="fb ${T.ok || T.over ? 'ok' : 'no'}">${T.over ? 'Засчитано как верный ответ.' : T.ok ? 'Верно.' + (T.note ? ' ' + esc(T.note) : '') : T.given ? (T.note ? esc(T.note) + '. ' : '') + 'Неверно, ваш ответ: ' + esc(T.given) : 'Не вспомнили — ничего страшного, так слово и запоминается.'}</div>` : ''}${mnBox}
@@ -662,7 +676,7 @@ function qCard(q, c) {
   const say = canSpeak && c ? `<button class="spk${q.type === 'listen' ? ' lg2' : ''}" data-act="say" data-id="${esc(c.id)}" aria-label="Произнести">${SPK}</button>` : '';
   if (q.type === 'img') return `<div class="flash" style="min-height:220px;cursor:default"${kAttr(c ? c.conf : 0)}><img src="${esc(q.img)}" alt="" style="max-height:260px"><p class="mut">Как это называется?</p></div>`;
   if (q.type === 'listen') return `<div class="flash" style="min-height:200px;cursor:default"${kAttr(c ? c.conf : 0)}>${say}<p class="mut">Напишите, что услышали</p></div>`;
-  return `<div class="flash" style="min-height:200px;cursor:default"${kAttr(c ? c.conf : 0)}>${q.img ? `<img src="${esc(q.img)}" alt="">` : ''}<div class="row" style="justify-content:center"><div>${big(q.p, 'w')}</div>${!q.rev ? say : ''}</div>${q.type === 'tf' ? `<div class="a mut">${esc(q.shown)}</div>` : ''}</div>`;
+  return `<div class="flash" style="min-height:200px;cursor:default"${kAttr(c ? c.conf : 0)}>${q.img ? `<img src="${esc(q.img)}" alt="">` : ''}<div class="row" style="justify-content:center"><div>${big(q.p, 'w')}</div>${c && q.rev === swapped(c) ? say : ''}</div>${q.type === 'tf' ? `<div class="a mut">${esc(q.shown)}</div>` : ''}</div>`;
 }
 function qBody(q, ans, pick, act) {
   if (q.opts) return `<div class="opts">${q.opts.map((o, i) => { let cl = ''; if (ans) { if (o === q.a) cl = 'ok'; else if (i === pick) cl = 'no'; } return `<button class="opt ${cl}" data-act="${act}" data-i="${i}" ${ans ? 'disabled' : ''}><kbd>${i + 1}</kbd>${esc(o)}</button>`; }).join('')}</div>`;
@@ -745,7 +759,7 @@ function vTest() {
     ${q.items.map((it, k) => { const pick = done ? done.picks[k] : ''; const ok = done && pick === it.a; return `<div class="mqr${done ? (ok ? ' ok' : ' no') : ''}"><b>${esc(it.p)}</b><select data-mi="${k}" ${done ? 'disabled' : ''} aria-label="Перевод для ${esc(it.p)}"><option value="">Выберите…</option>${q.choices.map(o => `<option ${pick === o ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select>${done && !ok ? `<span class="sm">Правильно: <b>${esc(it.a)}</b></span>` : ''}</div>`; }).join('')}</div>
     ${done ? `<button class="btn pri" id="tnext" data-act="tnext">${T.i + 1 < T.qs.length ? 'Дальше' : 'Результат'}</button>` : `<button class="btn pri" data-act="mqCheck">Проверить</button>`}</div></section>`;
   }
-  post = () => { const e = $('#ans'); if (e) e.focus(); else { const n = $('#tnext'); if (n) n.focus(); } if (q.type === 'listen' && !T.ans && T.spoke !== T.i && c) { T.spoke = T.i; speak(c.term, langOf(c)); } };
+  post = () => { const e = $('#ans'); if (e) e.focus(); else { const n = $('#tnext'); if (n) n.focus(); } if (q.type === 'listen' && !T.ans && T.spoke !== T.i && c) { T.spoke = T.i; speak(fw(c), langOf(c)); } };
   return `<section class="band"><div class="study">${head}
   ${prog}
   ${qCard(q, c)}<div class="q">${qBody(q, T.ans, T.pick, 'tans')}${feedback(q, T.ans, 'tnext', T.i + 1 < T.qs.length ? 'Дальше' : 'Результат', true)}</div></div></section>`;
@@ -762,7 +776,7 @@ function buildTest() {
     if (type === 'img') { const ts = [...new Set(shuffle(all.filter(o => o.id !== c.id).map(o => o.term)).filter(x => x && x !== c.term))]; return { id: c.id, type, p: 'По картинке', a: c.term, img: c.img, rev: true, ansTerm: true, lang, opts: ts.length >= 3 && Math.random() < .5 ? shuffle([c.term, ...ts.slice(0, 3)]) : null }; }
     if (type === 'mc' && others.length < 3) type = 'write';
     if (type === 'tf' && !others.length) type = 'write';
-    if (type === 'listen') return { id: c.id, type, p: c.term, a: c.term, rev: false, ansTerm: true, lang };
+    if (type === 'listen') return { id: c.id, type, p: fw(c), a: fw(c), rev: false, ansTerm: true, lang };
     const q = { id: c.id, type, p, a, rev, img: imgWith(c, !rev), ansTerm: rev, lang };
     if (type === 'mc') q.opts = shuffle([a, ...others.slice(0, 3)]);
     if (type === 'tf') { q.truth = Math.random() < .5; q.shown = q.truth ? a : others[0]; }
@@ -812,12 +826,12 @@ function vFlip() {
   if (F.rev === null) { const d = dirOf(c); F.rev = d === 'rev' || (d === 'mix' && Math.random() < .5); }
   const showTerm = F.flip ? F.rev : !F.rev, img = imgWith(c, showTerm), txt = showTerm ? c.term : c.tr;
   const done = F.know.length + F.learnIds.length, tot = done + F.q.length;
-  post = () => { bindSwipe(); if (setts().auto && showTerm && F.spoke !== c.id + F.flip) { F.spoke = c.id + F.flip; speak(c.term, langOf(c)); } };
+  post = () => { bindSwipe(); if (setts().auto && showTerm !== swapped(c) && F.spoke !== c.id + F.flip) { F.spoke = c.id + F.flip; speak(fw(c), langOf(c)); } };
   return `<section class="band"><div class="study">${head}
   <div class="prog"><span>${done} / ${tot}</span><div class="bar"><span style="width:${done / tot * 100}%;background:var(--co)"></span></div><button class="star${c.star ? ' on' : ''}" data-act="star" data-id="${esc(c.id)}" aria-label="Избранное">${STAR}</button><button class="ico pen" data-act="edit" data-id="${esc(c.id)}" aria-label="Изменить карточку">${PEN}</button></div>
   <div class="flash swipe" id="flash" tabindex="0"${kAttr(c.conf || 0)}>
     ${img ? `<img src="${esc(img)}" alt="">` : ''}
-    <div class="row" style="justify-content:center"><div>${big(txt, 'w')}</div>${showTerm && canSpeak ? `<button class="spk" data-act="say" data-id="${esc(c.id)}" aria-label="Произнести">${SPK}</button>` : ''}</div>
+    <div class="row" style="justify-content:center"><div>${big(txt, 'w')}</div>${showTerm !== swapped(c) && canSpeak ? `<button class="spk" data-act="say" data-id="${esc(c.id)}" aria-label="Произнести">${SPK}</button>` : ''}</div>
     ${F.flip ? `${c.note ? `<p class="note">${esc(c.note)}</p>` : ''}${c.ex ? `<p class="ex">${esc(c.ex)}</p>` : ''}` : ''}
   </div>
   <div class="opts"><button class="opt" data-act="fno" style="justify-content:center;border-bottom:4px solid var(--c2)"><kbd>←</kbd>Ещё учу</button><button class="opt" data-act="fyes" style="justify-content:center;border-bottom:4px solid var(--c5)">Знаю<kbd>→</kbd></button></div>
@@ -1192,6 +1206,7 @@ const A = {
     <div class="row" style="justify-content:flex-end"><button class="btn" data-act="close">Закрыть</button></div>`),
   deckMore: () => { const d = S.deck[view.id], st = stats(cardsOf(d.id)), stars = cardsOf(d.id).filter(c => c.star).length; modal(`<h3>${esc(d.name)}</h3><div class="menu">
     <button data-act="starTog" ${stars || view.starOnly ? '' : 'disabled'}><b>${view.starOnly ? 'Показывать все карточки' : `Только избранные (${stars})`}</b><span class="sm mut">учить и смотреть только отмеченные звёздочкой</span></button>
+    <button data-act="swapSides"><b>Поменять слово и перевод</b><span class="sm mut">если в колоде они перепутаны местами</span></button>
     <button data-act="bulk"><b>Редактор списком</b><span class="sm mut">править много карточек сразу</span></button>
     <button data-act="import"><b>Импорт</b><span class="sm mut">добавить слова из CSV или списка</span></button>
     <button data-act="csvOut"><b>Экспорт CSV</b><span class="sm mut">таблица слов</span></button>
@@ -1240,7 +1255,8 @@ const A = {
   match: b => { modal(''); startMatch(b.dataset.id); }, mtile: b => mtile(+b.dataset.i),
   flip: () => { if (!view.flip) { const a = $('#ans'); if (a && a.value.trim()) { studyCheck(a.value); return; } view.flip = true; render(); } },
   rate: b => rate(+b.dataset.r),
-  say: b => { const c = S.card[b.dataset.id]; if (c) speak(c.term, langOf(c)); },
+  say: b => { const c = S.card[b.dataset.id]; if (c) speak(fw(c), langOf(c)); },
+  swapSides: () => { const id = view.id, flip = () => { cardsOf(id).forEach(c => put('card', { ...c, term: c.tr, tr: c.term, p: c.r, r: c.p, imgOn: (c.imgOn || 'tr') === 'term' ? 'tr' : 'term' })); render(); }; modal(''); flip(); toast('Слово и перевод поменяны местами', flip); },
   star: b => { const c = S.card[b.dataset.id]; if (c) { put('card', { ...c, star: !c.star }); render(); } },
   filt: b => { const k = +b.dataset.k; view.k = k < 0 || view.k === k ? null : k; render(); },
   addCard,
