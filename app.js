@@ -143,16 +143,38 @@ async function sync() {
 }
 const busyView = () => ['study', 'learn', 'test', 'match', 'flip', 'bulk', 'leech'].includes(view.name) || !!$('#modal').innerHTML || (document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName));
 async function signIn(email, pass, signup) {
+  let j;
   if (signup) {
-    const j = await call('/auth/v1/signup', { method: 'POST', body: JSON.stringify({ email, password: pass }) }, false);
+    j = await call('/auth/v1/signup', { method: 'POST', body: JSON.stringify({ email, password: pass }) }, false);
     if (!j.access_token) return 'confirm';
-    await setSess(j);
-  } else await setSess(await call('/auth/v1/token?grant_type=password', { method: 'POST', body: JSON.stringify({ email, password: pass }) }, false));
+  } else j = await call('/auth/v1/token?grant_type=password', { method: 'POST', body: JSON.stringify({ email, password: pass }) }, false);
+  // чужие карточки не должны попасть в этот аккаунт
+  const owner = await kvGet('owner');
+  if (owner && owner !== j.user.id) {
+    if (dirty.size) throw new Error('other-account');
+    await wipeLocal();
+  }
+  await setSess(j); await kvSet('owner', j.user.id);
   Object.keys(S).forEach(k => Object.values(S[k]).forEach(o => dirty.add(k + ':' + o.id)));
   Object.keys(tombs).forEach(k => dirty.add(k));
   sync(); return 'ok';
 }
-async function signOut() { try { await call('/auth/v1/logout', { method: 'POST' }); } catch (e) {} sess = null; await kvSet('sess', null); await kvSet('since', null); setSync('local'); }
+// убрать с устройства всё, что принадлежит аккаунту: карточки, прогресс, имя
+async function wipeLocal() {
+  clearTimeout(syncT);
+  if (idb) await req(store('items', 'readwrite').clear());
+  Object.keys(S).forEach(k => { S[k] = {}; }); Object.keys(tombs).forEach(k => delete tombs[k]); dirty.clear();
+  await kvSet('since', null); await kvSet('owner', null); await kvSet('lastEmail', null); lastEmail = '';
+  try { localStorage.removeItem('lastPage'); } catch (e) {}
+}
+// выход: сначала отправляем несохранённое; если не получилось, ничего не стираем (false)
+async function signOut(force) {
+  for (let i = 0; syncing && i < 150; i++) await new Promise(r => setTimeout(r, 200));
+  await sync();
+  if (dirty.size && !force) return false;
+  try { await call('/auth/v1/logout?scope=local', { method: 'POST' }); } catch (e) {}
+  sess = null; await kvSet('sess', null); await wipeLocal(); setSync('local'); return true;
+}
 
 /* ---------- model ---------- */
 const decks = () => Object.values(S.deck).sort((a, b) => (b.used || b.created) - (a.used || a.created));
@@ -1001,7 +1023,7 @@ function vSettings() {
   <div style="display:grid;gap:28px">
     <h2 class="sh">Данные</h2><div class="panel"><h3>Перенести из Claude</h3><p class="sm mut">В версии приложения в Claude откройте набор и нажмите «В приложение»: он скопируется. Вставьте его сюда. Подходит и резервная копия из этого приложения.</p>
       <textarea id="imp" placeholder="Вставьте скопированный набор из Claude"></textarea><div class="row"><button class="btn pri" data-act="doImpJSON">Добавить</button><button class="btn" data-act="pickBackup">Из файла…</button></div></div>
-    <div class="panel"><h3>Резервная копия</h3><p class="sm mut">Файл со всеми классами, колодами, карточками и прогрессом. Сохраните его в «Файлы» или iCloud Drive.</p><div class="row"><button class="btn" data-act="backup">Сохранить копию</button></div></div>
+    <div class="panel"><h3>Резервная копия</h3><p class="sm mut">Файл со всеми классами, колодами, карточками и прогрессом. Сохраните его в «Файлы» или iCloud Drive.</p><div class="row"><button class="btn" data-act="backup">Сохранить копию</button>${!sess && (Object.keys(S.card).length || setts().name) ? '<button class="btn dang" data-act="wipe">Стереть данные с устройства</button>' : ''}</div></div>
     <p class="sm mut">Приложение работает без интернета.</p>${standalone() ? '' : '<button class="btn" data-act="install">Установить как приложение</button>'}
   </div></div></div></section>`;
 }
@@ -1288,7 +1310,8 @@ const A = {
   pickBackup: () => { const f = $('#fileJSON'); f.value = ''; f.click(); },
   backup: () => backup(),
   syncNow: () => sync(),
-  signOut: async () => { await signOut(); render(); toast('Вы вышли. Карточки остались на этом устройстве'); },
+  signOut: async b => { b.disabled = true; if (!(await signOut(b.dataset.sure === '1'))) { b.disabled = false; b.dataset.sure = '1'; b.textContent = 'Выйти и потерять неотправленное'; toast('Не всё отправлено в аккаунт. Проверьте интернет'); return; } go('home'); toast('Вы вышли. Ваши карточки сохранены в аккаунте'); },
+  wipe: async b => { if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'Нажмите ещё раз, чтобы стереть'; return; } await wipeLocal(); go('home'); toast('Данные на этом устройстве стёрты'); },
   signUp: () => auth(true),
 };
 async function auth(up) {
@@ -1296,7 +1319,7 @@ async function auth(up) {
   if (!em || pw.length < 6) { msg.textContent = 'Укажите почту и пароль не короче 6 символов'; return; }
   msg.textContent = up ? 'Создаю аккаунт…' : 'Вхожу…';
   try { const r = await signIn(em, pw, up); if (r === 'confirm') { msg.textContent = 'Аккаунт создан. Подтвердите почту по ссылке из письма, затем войдите здесь.'; return; } toast('Готово, синхронизирую карточки'); render(); }
-  catch (e) { msg.textContent = /invalid login/i.test(e.message) ? 'Неверная почта или пароль' : /already registered/i.test(e.message) ? 'Такой аккаунт уже есть, нажмите «Войти»' : /not confirmed/i.test(e.message) ? 'Сначала подтвердите почту по ссылке из письма' : !navigator.onLine ? 'Нет сети' : e.message; }
+  catch (e) { msg.textContent = e.message === 'other-account' ? 'Здесь есть неотправленные карточки другого аккаунта. Сначала войдите в него' : /invalid login/i.test(e.message) ? 'Неверная почта или пароль' : /already registered/i.test(e.message) ? 'Такой аккаунт уже есть, нажмите «Войти»' : /not confirmed/i.test(e.message) ? 'Сначала подтвердите почту по ссылке из письма' : !navigator.onLine ? 'Нет сети' : e.message; }
 }
 
 /* ---------- events ---------- */
@@ -1385,7 +1408,7 @@ new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(typo))).observe(
       if (v.dirty) dirty.add(key);
       if (v.del) tombs[key] = v; else S[v.k][v.id] = v;
     }
-    sess = await kvGet('sess'); lastEmail = (await kvGet('lastEmail')) || '';
+    sess = await kvGet('sess'); if (sess) await kvSet('owner', sess.user.id); lastEmail = (await kvGet('lastEmail')) || '';
     if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
   } catch (e) { console.warn(e); toast('Память устройства недоступна: изменения не сохранятся'); }
   setSync(sess ? 'busy' : 'local');
