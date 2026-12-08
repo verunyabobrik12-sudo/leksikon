@@ -157,7 +157,7 @@ async function signIn(email, pass, signup) {
   await setSess(j); await kvSet('owner', j.user.id);
   Object.keys(S).forEach(k => Object.values(S[k]).forEach(o => dirty.add(k + ':' + o.id)));
   Object.keys(tombs).forEach(k => dirty.add(k));
-  sync(); return 'ok';
+  await sync(); return 'ok';   // сразу показываем главную уже с карточками
 }
 // убрать с устройства всё, что принадлежит аккаунту: карточки, прогресс, имя
 async function wipeLocal() {
@@ -379,6 +379,8 @@ let toastT = null, undoFn = null, view = { name: 'home' }, post = null, timer = 
 const app = $('#app');
 function toast(msg, undo) { undoFn = undo || null; $('#toast').innerHTML = `<div class="toast" role="status"><span>${esc(msg)}</span>${undo ? '<button data-act="undo">Вернуть</button>' : ''}</div>`; clearTimeout(toastT); toastT = setTimeout(() => { $('#toast').innerHTML = ''; undoFn = null; }, 5000); }
 function modal(html) { $('#modal').innerHTML = html ? `<div class="ov" data-act="ovClose"><div class="dlg" role="dialog" aria-modal="true">${html}</div></div>` : ''; const f = $('#modal [autofocus]'); if (f) f.focus(); }
+// окна занятий не должны оставаться поверх экрана входа; окно с шагами установки оставляем
+function modalKeep() { if ($('#modal').innerHTML && !$('#modal .steps3')) modal(''); }
 function go(name, p) { if (timer) { clearInterval(timer); timer = null; } view = { name, ...(p || {}) }; render(); window.scrollTo(0, 0); navSync(); }
 /* навигация: свой стек страниц + история браузера */
 const FOCUSV = ['study', 'learn', 'test', 'match', 'flip'];
@@ -408,8 +410,19 @@ window.addEventListener('popstate', e => {
   if (i == null || !NS[i]) { NS = [{ name: 'home' }]; NI = 0; history.replaceState({ i: 0 }, '', '#/'); openDesc(NS[0]); return; }
   NI = i; const d = NS[i]; openDesc(d.fx ? { name: d.name, id: d.id, f: d.f } : d);
 });
+// без входа в аккаунт приложение — это только экран входа: ни карточек, ни прогресса, ни настроек
+function vLogin() {
+  const n = Object.keys(S.card).length;
+  return `<section class="band"><div class="login">${beaver('', 'big')}<h2>ЛингвоБобрик</h2>
+  <form id="authf"><label class="f">Почта<input type="email" id="au-email" autocomplete="username" required value="${esc(lastEmail)}"></label><label class="f">Пароль, не короче 6 символов<input type="password" id="au-pass" autocomplete="current-password" minlength="6" required></label><button class="btn go big-go">Войти</button><button type="button" class="btn" data-act="signUp">Создать аккаунт</button><p class="sm" id="au-msg" role="status"></p></form>
+  ${n ? `<p class="sm mut">На этом устройстве остались карточки: ${n}. Они добавятся в тот аккаунт, в который вы войдёте.</p><button class="link sm" data-act="wipe">Стереть их</button>` : ''}
+  ${standalone() ? '' : '<button class="link sm" data-act="install">Установить как приложение</button>'}</div></section>`;
+}
 function render() {
   post = null;
+  const guest = SYNC_ON && !sess;
+  document.body.classList.toggle('guest', guest);
+  if (guest) { if (timer) { clearInterval(timer); timer = null; } view = { name: 'login' }; document.body.classList.remove('focus'); modalKeep(); app.innerHTML = vLogin(); return; }
   const f = { home: vHome, deck: vDeck, study: vStudy, learn: vLearn, test: vTest, match: vMatch, flip: vFlip, bulk: vBulk, stats: vStats, settings: vSettings, leech: vLeech, folder: vFolder }[view.name] || vHome;
   app.innerHTML = f();
   $$('.nav button').forEach(b => b.classList.toggle('on', b.dataset.act === view.name || (b.dataset.act === 'home' && ['deck', 'bulk', 'leech', 'folder'].includes(view.name))));
@@ -1023,7 +1036,7 @@ function vSettings() {
   <div style="display:grid;gap:28px">
     <h2 class="sh">Данные</h2><div class="panel"><h3>Перенести из Claude</h3><p class="sm mut">В версии приложения в Claude откройте набор и нажмите «В приложение»: он скопируется. Вставьте его сюда. Подходит и резервная копия из этого приложения.</p>
       <textarea id="imp" placeholder="Вставьте скопированный набор из Claude"></textarea><div class="row"><button class="btn pri" data-act="doImpJSON">Добавить</button><button class="btn" data-act="pickBackup">Из файла…</button></div></div>
-    <div class="panel"><h3>Резервная копия</h3><p class="sm mut">Файл со всеми классами, колодами, карточками и прогрессом. Сохраните его в «Файлы» или iCloud Drive.</p><div class="row"><button class="btn" data-act="backup">Сохранить копию</button>${!sess && (Object.keys(S.card).length || setts().name) ? '<button class="btn dang" data-act="wipe">Стереть данные с устройства</button>' : ''}</div></div>
+    <div class="panel"><h3>Резервная копия</h3><p class="sm mut">Файл со всеми классами, колодами, карточками и прогрессом. Сохраните его в «Файлы» или iCloud Drive.</p><div class="row"><button class="btn" data-act="backup">Сохранить копию</button></div></div>
     <p class="sm mut">Приложение работает без интернета.</p>${standalone() ? '' : '<button class="btn" data-act="install">Установить как приложение</button>'}
   </div></div></div></section>`;
 }
@@ -1311,14 +1324,14 @@ const A = {
   backup: () => backup(),
   syncNow: () => sync(),
   signOut: async b => { b.disabled = true; if (!(await signOut(b.dataset.sure === '1'))) { b.disabled = false; b.dataset.sure = '1'; b.textContent = 'Выйти и потерять неотправленное'; toast('Не всё отправлено в аккаунт. Проверьте интернет'); return; } go('home'); toast('Вы вышли. Ваши карточки сохранены в аккаунте'); },
-  wipe: async b => { if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'Нажмите ещё раз, чтобы стереть'; return; } await wipeLocal(); go('home'); toast('Данные на этом устройстве стёрты'); },
+  wipe: async b => { if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'Нажмите ещё раз, чтобы стереть без возврата'; return; } await wipeLocal(); go('home'); toast('Данные на этом устройстве стёрты'); },
   signUp: () => auth(true),
 };
 async function auth(up) {
   const em = $('#au-email').value.trim(), pw = $('#au-pass').value, msg = $('#au-msg');
   if (!em || pw.length < 6) { msg.textContent = 'Укажите почту и пароль не короче 6 символов'; return; }
-  msg.textContent = up ? 'Создаю аккаунт…' : 'Вхожу…';
-  try { const r = await signIn(em, pw, up); if (r === 'confirm') { msg.textContent = 'Аккаунт создан. Подтвердите почту по ссылке из письма, затем войдите здесь.'; return; } toast('Готово, синхронизирую карточки'); render(); }
+  msg.textContent = up ? 'Создаю аккаунт…' : 'Вхожу и загружаю карточки…';
+  try { const r = await signIn(em, pw, up); if (r === 'confirm') { msg.textContent = 'Аккаунт создан. Подтвердите почту по ссылке из письма, затем войдите здесь.'; return; } toast('Вы вошли'); go('home'); }
   catch (e) { msg.textContent = e.message === 'other-account' ? 'Здесь есть неотправленные карточки другого аккаунта. Сначала войдите в него' : /invalid login/i.test(e.message) ? 'Неверная почта или пароль' : /already registered/i.test(e.message) ? 'Такой аккаунт уже есть, нажмите «Войти»' : /not confirmed/i.test(e.message) ? 'Сначала подтвердите почту по ссылке из письма' : !navigator.onLine ? 'Нет сети' : e.message; }
 }
 
