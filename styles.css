@@ -581,3 +581,14 @@ body.guest{padding-bottom:env(safe-area-inset-bottom,0px)}
 .login .bob.big{width:150px}
 .login form{display:grid;gap:12px;width:100%;text-align:left}
 .login form .sm:empty{display:none}
+
+/* контраст текста: серо-коричневый и белый на цветных кнопках были ниже нормы 4,5:1 */
+:root{--mut:#6f5a47}
+body.focus{--mut:#6f5a47}
+.flash{--mut:#6f5a47}
+.rcard{--mut:#6f5a47}
+.rates button{color:#2a1b0f}
+.rates button:nth-child(3){color:#4A3300}.rates button:nth-child(4){color:#1F4A0A}
+.tabs button{color:#6f5a47}.tabs button.on{color:var(--co)}
+.stl{color:#6f5a47}
+.phero .phead p,.big-go small,.plan>p,.mode.pri span{opacity:1}
