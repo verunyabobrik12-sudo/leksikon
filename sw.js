@@ -1,4 +1,4 @@
-const V = 'leksikon-v32';
+const V = 'leksikon-v33';
 const SHELL = ['./', 'index.html', 'styles.css', 'app.js', 'config.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/apple-touch-icon.png', 'assets/bob/idle.webp', 'assets/bob/blink.webp', 'assets/bob/joy.webp', 'assets/bob/slap.webp', 'assets/bob/think.webp', 'assets/bob/love.webp', 'assets/bob/sleep.webp'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== V).map(k => caches.delete(k)))).then(() => self.clients.claim())); });

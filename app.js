@@ -40,6 +40,7 @@ function storeErr(e) { console.warn(e); if (!storeWarned) { storeWarned = true; 
 let S = { deck: {}, card: {}, day: {}, set: {}, img: {} };
 const tombs = {};
 const dirty = new Set();
+const noDirty = o => { if (!o || !('dirty' in o)) return o; const { dirty, ...r } = o; return r; };   // служебная метка «не отправлено» не должна попадать в данные и в облако
 const splitKey = key => { const i = key.indexOf(':'); return [key.slice(0, i), key.slice(i + 1)]; };
 const getAny = key => { const [k, id] = splitKey(key); return (S[k] && S[k][id]) || tombs[key]; };
 
@@ -104,6 +105,16 @@ function setSync(st, msg) {
   el.className = 'sync ' + st; el.lastElementChild.textContent = txt;
 }
 const fixTs = s => new Date(String(s).replace(/(\.\d{3})\d+/, '$1')).getTime();
+// слияние двух версий записи. Карточка: содержимое берём из более новой правки, прогресс (повторения) из той, где повторяли позже.
+// День: счётчики только растут, берём максимум
+function mergeRec(k, a, b) {
+  const mod = Math.max(a.mod, b.mod) + 1;
+  if (k === 'day') { const m = { ...b, ...a, mod }; ['n', 'ok', 'nw', 'nr'].forEach(f => { if (a[f] != null || b[f] != null) m[f] = Math.max(a[f] || 0, b[f] || 0); }); return m; }
+  const newer = a.mod >= b.mod ? a : b, prog = (a.seen || 0) !== (b.seen || 0) ? ((a.seen || 0) > (b.seen || 0) ? a : b) : ((a.reps || 0) >= (b.reps || 0) ? a : b);
+  const m = { ...newer, mod };
+  ['p', 'r', 'conf', 'due', 'reps', 'streak', 'seen'].forEach(f => { if (prog[f] !== undefined) m[f] = prog[f]; else delete m[f]; });
+  return m;
+}
 async function sync() {
   if (!sess || !SYNC_ON) { setSync('local'); return; }
   if (syncing) { again = true; return; }
@@ -112,13 +123,6 @@ async function sync() {
   let changed = false;
   try {
     await ensureToken();
-    const keys = [...dirty];
-    for (let i = 0; i < keys.length; i += 100) {
-      const rows = keys.slice(i, i + 100).map(key => { const o = getAny(key); return o ? { user_id: sess.user.id, id: key, kind: o.k, data: o.del ? null : o, mod: o.mod, deleted: !!o.del } : null; }).filter(Boolean);
-      if (!rows.length) continue;
-      await call('/rest/v1/items?on_conflict=user_id,id', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' }, body: JSON.stringify(rows) });
-      rows.forEach(r => { const cur = getAny(r.id); if (cur && cur.mod === r.mod) { dirty.delete(r.id); itemPut(r.id, { ...cur }); } else if (!cur) dirty.delete(r.id); });
-    }
     const since = (await kvGet('since')) || '1970-01-01T00:00:00Z';
     let cursor = new Date(Math.max(0, fixTs(since) - 300e3)).toISOString(), last = since;
     for (let page = 0; page < 100; page++) {
@@ -126,15 +130,25 @@ async function sync() {
       for (const r of rows) {
         const [k, id] = splitKey(r.id); if (!S[k]) continue;
         const loc = getAny(r.id);
+        if (loc && !loc.del && !r.deleted && dirty.has(r.id) && loc.mod !== r.mod && (k === 'card' || k === 'day')) {   // правили на двух устройствах: сливаем, а не выбираем одно
+          const m = mergeRec(k, loc, { ...noDirty(r.data), k, id, mod: r.mod }); S[k][id] = m; itemPut(r.id, { ...m, dirty: 1 }); changed = true; continue;
+        }
         if (loc && loc.mod >= r.mod) continue;
         if (r.deleted) { delete S[k][id]; tombs[r.id] = { k, id, del: 1, mod: r.mod }; itemPut(r.id, tombs[r.id]); }
-        else { const o = { ...r.data, k, id, mod: r.mod }; S[k][id] = o; delete tombs[r.id]; itemPut(r.id, o); }
+        else { const o = { ...noDirty(r.data), k, id, mod: r.mod }; S[k][id] = o; delete tombs[r.id]; itemPut(r.id, o); }
         dirty.delete(r.id); changed = true;
       }
       if (rows.length) { cursor = rows[rows.length - 1].srv; if (fixTs(cursor) > fixTs(last)) last = cursor; }
       if (rows.length < 1000) break;
     }
     await kvSet('since', last);
+    const keys = [...dirty];
+    for (let i = 0; i < keys.length; i += 100) {
+      const rows = keys.slice(i, i + 100).map(key => { const o = getAny(key); return o ? { user_id: sess.user.id, id: key, kind: o.k, data: o.del ? null : noDirty(o), mod: o.mod, deleted: !!o.del } : null; }).filter(Boolean);
+      if (!rows.length) continue;
+      await call('/rest/v1/items?on_conflict=user_id,id', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' }, body: JSON.stringify(rows) });
+      rows.forEach(r => { const cur = getAny(r.id); if (cur && cur.mod === r.mod) { dirty.delete(r.id); itemPut(r.id, { ...cur }); } else if (!cur) dirty.delete(r.id); });
+    }
     setSync(dirty.size ? 'busy' : 'ok');
   } catch (e) {
     console.warn(e);
@@ -1516,7 +1530,7 @@ new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(typo))).observe(
     for (const [key, v] of await itemsAll()) {
       if (!v || !v.k || !S[v.k]) continue;
       if (v.dirty) dirty.add(key);
-      if (v.del) tombs[key] = v; else S[v.k][v.id] = v;
+      if (v.del) tombs[key] = noDirty(v); else S[v.k][v.id] = noDirty(v);
     }
     sess = await kvGet('sess'); if (sess) await kvSet('owner', sess.user.id); lastEmail = (await kvGet('lastEmail')) || '';
     if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
