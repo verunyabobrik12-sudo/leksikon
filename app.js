@@ -666,9 +666,9 @@ function learnAnswer(ok, given, note) {
   const L = view, q = L.q, s = L.st[q.id];
   L.ans = { ok, note, given };
   if (ok) { s.s++; } else { s.miss++; if (q.type === 'write') s.s = Math.min(s.s, 1); }
-  L.xp += ok ? 10 : 3; logDay(ok); render();
+  L.xp += ok ? 10 : 3; logDay(ok); if (s.s >= 2) learnCommit(q.id); render();
 }
-function learnOverride() { const L = view, s = L.st[L.q.id]; s.miss = Math.max(0, s.miss - 1); s.s++; L.xp += 7; const d = S.day[today()]; if (d) put('day', { ...d, ok: (d.ok || 0) + 1 }); L.ans = { ok: true, over: true }; render(); }
+function learnOverride() { const L = view, s = L.st[L.q.id]; s.miss = Math.max(0, s.miss - 1); s.s++; L.xp += 7; const d = S.day[today()]; if (d) put('day', { ...d, ok: (d.ok || 0) + 1 }); if (s.s >= 2) learnCommit(L.q.id); L.ans = { ok: true, over: true }; render(); }
 function learnNext() {
   const L = view, s = L.st[L.q.id];
   if (!L.ans.ok) L.round.push(L.q.id); else L.rdone++;
@@ -676,13 +676,15 @@ function learnNext() {
   if (L.ri >= L.round.length) { L.stage = 'between'; render(); return; }
   learnQ(); render();
 }
-function learnFinish() {
-  const L = view;
+// освоенная карточка сразу попадает в расписание повторений (не ждём конца круга: если выйти посередине, прогресс не пропадёт)
+function learnCommit(id) {
+  const L = view, c = S.card[id], s = L.st[id]; if (!c || !s || !s.dir || s.done) return; s.done = true;
   // без ошибок — «хорошо», с ошибками — «трудно» для нового слова и «забыл» для знакомого; не пришедшие к сроку без ошибок не трогаем
-  L.ids.forEach(id => { const c = S.card[id], s = L.st[id]; if (!c || !s.dir) return; const st = stOf(c, s.dir), fresh = isFresh(c);
-    let g, r; if (!st) { g = s.miss ? 2 : 3; r = s.miss ? 2 : 4; } else if (s.miss) { g = 1; r = 2; } else if (st.due <= now()) { g = 3; r = 4; } else return;
-    put('card', review(c, s.dir, g, r)); if (!st) { logNew(fresh); if (fresh) L.xp += 5; } });
+  const st = stOf(c, s.dir), fresh = isFresh(c);
+  let g, r; if (!st) { g = s.miss ? 2 : 3; r = s.miss ? 2 : 4; } else if (s.miss) { g = 1; r = 2; } else if (st.due <= now()) { g = 3; r = 4; } else return;
+  put('card', review(c, s.dir, g, r)); if (!st) { logNew(fresh); if (fresh) L.xp += 5; }
 }
+function learnFinish() { view.ids.forEach(learnCommit); }
 function vLearn() {
   const L = view, src = L.src, n = L.ids.length;
   const cnt = [0, 0, 0]; L.ids.forEach(id => cnt[L.st[id].s]++);
