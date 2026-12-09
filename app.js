@@ -1048,15 +1048,30 @@ function exportData(onlyDeck) {
   const strip = o => { const { k, mod, ...r } = o; return r; };
   return { app: 'leksikon', v: 1, at: new Date().toISOString(), decks: ds.map(strip), cards: Object.values(S.card).filter(c => ids.has(c.deck)).map(strip), days: onlyDeck ? [] : Object.values(S.day).map(strip) };
 }
+/* импорт: из чужого файла берём только известные поля, нужных типов (иначе поле можно использовать для внедрения кода) */
+const iStr = (v, n) => typeof v === 'string' ? v.slice(0, n) : '';
+const iNum = v => Number.isFinite(+v) && v !== null && v !== '' && typeof v !== 'boolean' ? +v : 0;
+const iSt = v => v && typeof v === 'object' && !Array.isArray(v) ? { s: iNum(v.s), d: iNum(v.d), t: iNum(v.t), due: iNum(v.due), n: iNum(v.n), l: iNum(v.l) } : null;
+const iImg = v => typeof v === 'string' && /^(data:image\/(jpeg|png|webp|gif);base64,[A-Za-z0-9+\/=]+|https:\/\/[^\s"'<>]+)$/.test(v) && v.length < 2e6 ? v : '';
+const iId = v => typeof v === 'string' && /^[\w.-]{1,64}$/.test(v) ? v : '';
+function cleanDeck(d) {
+  const id = iId(d && d.id); if (!id) return null;
+  return { id, name: iStr(d.name, 200) || 'Колода', lang: iStr(d.lang, 10) || 'en', dir: ['fwd', 'rev', 'mix'].includes(d.dir) ? d.dir : 'fwd', folder: iStr(d.folder, 200), created: iNum(d.created) || now(), used: iNum(d.used) || now(), best: iNum(d.best) };
+}
+function cleanCard(c) {
+  const id = iId(c && c.id), deck = iId(c && c.deck); if (!id || !deck) return null;
+  return { id, deck, term: iStr(c.term, 1000), tr: iStr(c.tr, 1000), ex: iStr(c.ex, 2000), note: iStr(c.note, 2000), mn: iStr(c.mn, 2000), img: iImg(c.img), star: c.star === true, conf: Math.min(5, Math.max(0, Math.round(iNum(c.conf)))), due: iNum(c.due), reps: iNum(c.reps), streak: iNum(c.streak), seen: iNum(c.seen), created: iNum(c.created) || now() + Math.random(), p: iSt(c.p), r: iSt(c.r) };
+}
+function cleanDay(d) { const id = iStr(d && d.id, 10); if (!/^\d{4}-\d{2}-\d{2}$/.test(id)) return null; const o = { id }; ['n', 'ok', 'nw', 'nr'].forEach(k => { if (d[k] != null) o[k] = iNum(d[k]); }); return o; }
 function importData(txt) {
   let j; try { j = typeof txt === 'string' ? JSON.parse(txt.trim()) : txt; } catch (e) { throw new Error('Это не похоже на набор карточек'); }
   if (!j || j.app !== 'leksikon' || !Array.isArray(j.decks)) throw new Error('Это не похоже на набор карточек');
   const items = [];
-  j.decks.forEach(d => { if (d && d.id) { const ex = S.deck[d.id]; items.push(['deck', { ...(ex || {}), ...d, folder: d.folder ?? (ex && ex.folder) ?? '', dir: d.dir || 'fwd', created: d.created || now(), used: d.used || now() }]); } });
+  j.decks.forEach(r => { const d = cleanDeck(r); if (d) { const ex = S.deck[d.id]; items.push(['deck', { ...(ex || {}), ...d, folder: r.folder != null ? d.folder : (ex && ex.folder) || '' }]); } });
   const nd = items.length, ok = new Set(items.map(x => x[1].id).concat(Object.keys(S.deck)));
-  (j.cards || []).forEach(c => { if (c && c.id && c.deck && ok.has(c.deck)) { const ex = S.card[c.id]; const keep = ex && (ex.reps || 0) > (c.reps || 0); items.push(['card', keep ? { ...c, conf: ex.conf, due: ex.due, reps: ex.reps, streak: ex.streak, star: ex.star, p: ex.p || null, r: ex.r || null, mn: ex.mn || c.mn || '' } : { star: false, conf: 0, due: 0, reps: 0, streak: 0, ...c }]); } });
+  (j.cards || []).forEach(r => { const c = cleanCard(r); if (c && ok.has(c.deck)) { const ex = S.card[c.id]; const keep = ex && (ex.reps || 0) > (c.reps || 0); items.push(['card', keep ? { ...c, conf: ex.conf, due: ex.due, reps: ex.reps, streak: ex.streak, star: ex.star, p: ex.p || null, r: ex.r || null, mn: ex.mn || c.mn || '' } : { star: false, conf: 0, due: 0, reps: 0, streak: 0, ...c }]); } });
   const nc = items.length - nd;
-  (j.days || []).forEach(d => { if (d && d.id) { const ex = S.day[d.id]; if (!ex || (d.n || 0) > (ex.n || 0)) items.push(['day', d]); } });
+  (j.days || []).forEach(r => { const d = cleanDay(r); if (d) { const ex = S.day[d.id]; if (!ex || (d.n || 0) > (ex.n || 0)) items.push(['day', d]); } });
   putMany(items);
   return [nd, nc];
 }
