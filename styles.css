@@ -592,3 +592,4 @@ body.focus{--mut:#6f5a47}
 .tabs button{color:#6f5a47}.tabs button.on{color:var(--co)}
 .stl{color:#6f5a47}
 .phero .phead p,.big-go small,.plan>p,.mode.pri span{opacity:1}
+.dlg:focus{outline:none}

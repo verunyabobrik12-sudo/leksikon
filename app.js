@@ -380,7 +380,14 @@ const fw = c => String(swapped(c) ? c.tr : c.term).replace(/\([^)]*[а-яё][^)]
 let toastT = null, undoFn = null, view = { name: 'home' }, post = null, timer = null, edit = null, pendImg = '', fileTarget = null;
 const app = $('#app');
 function toast(msg, undo) { undoFn = undo || null; $('#toast').innerHTML = `<div class="toast" role="status"><span>${esc(msg)}</span>${undo ? '<button data-act="undo">Вернуть</button>' : ''}</div>`; clearTimeout(toastT); toastT = setTimeout(() => { $('#toast').innerHTML = ''; undoFn = null; }, 5000); }
-function modal(html) { $('#modal').innerHTML = html ? `<div class="ov" data-act="ovClose"><div class="dlg" role="dialog" aria-modal="true">${html}</div></div>` : ''; const f = $('#modal [autofocus]'); if (f) f.focus(); }
+let modalFrom = null;
+function modal(html) {
+  const was = !!$('#modal').innerHTML;
+  if (html && !was) modalFrom = document.activeElement;
+  $('#modal').innerHTML = html ? `<div class="ov" data-act="ovClose"><div class="dlg" role="dialog" aria-modal="true" tabindex="-1">${html}</div></div>` : '';
+  if (!html) { if (was && modalFrom && modalFrom.isConnected && modalFrom.focus) modalFrom.focus(); modalFrom = null; return; }
+  const f = $('#modal [autofocus]') || (!was && $('#modal .dlg')); if (f) f.focus();
+}
 // окна занятий не должны оставаться поверх экрана входа; окно с шагами установки оставляем
 function modalKeep() { if ($('#modal').innerHTML && !$('#modal .steps3')) modal(''); }
 function go(name, p) { if (timer) { clearInterval(timer); timer = null; } view = { name, ...(p || {}) }; render(); window.scrollTo(0, 0); navSync(); }
@@ -488,7 +495,6 @@ function planBar() {
     <div class="pchips">${chip(P.rev.length, 'повторить', 'today')}${chip(P.fresh.length, 'новые', 'learnNew')}${chip(P.leech.length, 'сложные', 'leech')}</div>
     ${next ? `<button class="btn go big-go" data-act="${next}">${next === 'today' ? 'Учить' : next === 'learnNew' ? 'Учить новые слова' : 'Сложные слова'}<small>около ${mins} мин</small></button>` : ''}</div>`;
 }
-const isClosed = () => false;
 /* ---------- класс ---------- */
 function vFolder() {
   const f = view.f, list = decks().filter(d => (d.folder || '') === f).sort((a, b) => (a.created || 0) - (b.created || 0));
@@ -614,7 +620,7 @@ function vStudy() {
   return `<section class="band"><div class="study"><div class="row sp"><button class="link" ${backAct(src)}>← ${esc(srcName(src))}</button><span class="row"><span class="sm mut">${view.extra ? 'Дополнительный раунд: срочных нет' : ''}</span>${cont ? '<button class="btn sm" data-act="stopStudy">Стоп</button>' : ''}</span></div>
   <div class="prog"><span>${cont ? `${view.done}${view.lap > 1 ? ', круг ' + view.lap : ''}` : view.done + ' / ' + view.total}</span><div class="bar"><span style="width:${cont ? Math.min(100, view.done % 20 / 20 * 100) : view.done / view.total * 100}%"></span></div><button type="button" class="xpp" data-act="xpHelp" title="XP за сегодня">${xpToday()} XP</button><button class="star${c.star ? ' on' : ''}" data-act="star" data-id="${esc(c.id)}" aria-label="Избранное">${STAR}</button><button class="ico pen" data-act="edit" data-id="${esc(c.id)}" aria-label="Изменить карточку">${PEN}</button></div>
   <div class="combo"><span>${view.combo >= 3 ? `${view.combo} ${pl(view.combo, 'ответ', 'ответа', 'ответов')} подряд!` : ''}</span></div>
-  <div class="flash${view.flip ? ' flipped' : ''}" id="flash" tabindex="0" data-act="flip"${kAttr(k)}>${multi ? `<span class="src">${esc(deckOf(c).name || '')}</span>` : ''}${tag ? `<span class="tag">${tag}</span>` : ''}
+  <div class="flash${view.flip ? ' flipped' : ''}" id="flash" tabindex="0" role="button" aria-label="Перевернуть карточку" data-act="flip"${kAttr(k)}>${multi ? `<span class="src">${esc(deckOf(c).name || '')}</span>` : ''}${tag ? `<span class="tag">${tag}</span>` : ''}
     ${imgWith(c, !rev) ? `<img src="${esc(imgWith(c, !rev))}" alt="">` : ''}
     <div class="row" style="justify-content:center"><div>${big(front, 'w')}</div>${rev === swapped(c) ? say : ''}</div>
     ${view.flip ? `<hr><div class="back">${imgWith(c, rev) ? `<img src="${esc(imgWith(c, rev))}" alt="" style="margin-bottom:10px">` : ''}<div class="row" style="justify-content:center"><div>${big(backT, 'a')}</div>${rev !== swapped(c) ? say : ''}</div>${c.note ? `<p class="note">${esc(c.note)}</p>` : ''}${c.ex ? `<p class="ex" style="margin-top:10px">${esc(c.ex)}</p>` : ''}${mn}</div>` : ''}
@@ -675,7 +681,10 @@ function learnRound() {
   L.round = shuffle([...prog, ...fresh].slice(0, 7)); L.ri = 0; L.rn++; L.stage = 'run'; L.rdone = 0; L.rsize = L.round.length; learnQ(); render();
 }
 function learnQ() {
-  const L = view, c = S.card[L.round[L.ri]]; const all = srcCards(L.src);
+  const L = view;
+  L.round = L.round.filter(id => S.card[id]);                       // карточку могли удалить на другом устройстве
+  if (L.ri >= L.round.length) { L.stage = 'between'; return; }
+  const c = S.card[L.round[L.ri]]; const all = srcCards(L.src);
   const d = dirOf(c), rev = d === 'rev' || (d === 'mix' && Math.random() < .5);
   const side = x => rev ? x.term : x.tr, p = rev ? c.tr : c.term, a = rev ? c.term : c.tr;
   const others = [...new Set(shuffle(all.filter(o => o.id !== c.id).map(side)).filter(x => x && x !== a))];
@@ -1070,7 +1079,7 @@ function exportData(onlyDeck) {
   const ds = onlyDeck ? [S.deck[onlyDeck]] : Object.values(S.deck);
   const ids = new Set(ds.map(d => d.id));
   const strip = o => { const { k, mod, ...r } = o; return r; };
-  return { app: 'leksikon', v: 1, at: new Date().toISOString(), decks: ds.map(strip), cards: Object.values(S.card).filter(c => ids.has(c.deck)).map(strip), imgs: Object.values(S.img).filter(m => S.card[m.id] && ids.has(S.card[m.id].deck)).map(strip), days: onlyDeck ? [] : Object.values(S.day).map(strip) };
+  return { app: 'leksikon', v: 1, at: new Date().toISOString(), decks: ds.map(strip), cards: Object.values(S.card).filter(c => ids.has(c.deck)).map(strip), imgs: Object.values(S.img).filter(m => S.card[m.id] && ids.has(S.card[m.id].deck)).map(strip), days: onlyDeck ? [] : Object.values(S.day).map(strip), set: onlyDeck || !S.set.main ? null : strip(S.set.main) };
 }
 /* импорт: из чужого файла берём только известные поля, нужных типов (иначе поле можно использовать для внедрения кода) */
 const iStr = (v, n) => typeof v === 'string' ? v.slice(0, n) : '';
@@ -1098,6 +1107,10 @@ function importData(txt) {
   const cid = new Set(items.filter(x => x[0] === 'card').map(x => x[1].id).concat(Object.keys(S.card)));
   (j.imgs || []).forEach(r => { const id = iId(r && r.id), data = iImg(r && r.data); if (id && data && cid.has(id)) items.push(['img', { id, data }]); });
   (j.days || []).forEach(r => { const d = cleanDay(r); if (d) { const ex = S.day[d.id]; if (!ex || (d.n || 0) > (ex.n || 0)) items.push(['day', d]); } });
+  if (j.set && typeof j.set === 'object' && !S.set.main) {          // настройки берём только на устройстве, где своих ещё нет
+    const t = j.set, o = { id: 'main', goal: iNum(t.goal) || 20, auto: t.auto === true, rate: iNum(t.rate) || 0.9, ret: iNum(t.ret) || 0.9, newPerDay: Math.min(100, iNum(t.newPerDay)), type: /^\w{1,10}$/.test(t.type) ? t.type : 'p', name: iStr(t.name, 40), newFrom: Array.isArray(t.newFrom) ? t.newFrom.map(iId).filter(Boolean) : null };
+    items.push(['set', o]);
+  }
   putMany(items);
   return [nd, nc];
 }
@@ -1316,8 +1329,6 @@ const A = {
   bmore: () => { view.blank = (view.blank || 5) + 5; render(); },
   bdel: b => { const c = S.card[b.dataset.id]; if (!c) return; del('card', c.id); render(); toast('Карточка удалена', () => { put('card', c); render(); }); },
   multi: () => modal(multiHTML()),
-  multiF: b => { modal(multiHTML()); $$('[data-md]').forEach(x => { const d = S.deck[x.dataset.md]; x.checked = d && d.folder === b.dataset.f; }); },
-  fold: b => { let a = []; try { a = JSON.parse(localStorage.getItem('leksikon.closed') || '[]'); } catch (e) {} const f = b.dataset.f; a = a.includes(f) ? a.filter(x => x !== f) : [...a, f]; try { localStorage.setItem('leksikon.closed', JSON.stringify(a)); } catch (e) {} render(); },
   acc: b => { const i = $('#ans'); if (!i) return; const st = i.selectionStart ?? i.value.length, en = i.selectionEnd ?? st; i.value = i.value.slice(0, st) + b.dataset.ch + i.value.slice(en); i.focus(); i.setSelectionRange(st + 1, st + 1); },
   mall: () => $$('[data-md]').forEach(x => x.checked = true),
   mgo: b => { const ids = $$('[data-md]:checked').map(x => x.dataset.md); if (!ids.length) { toast('Отметьте хотя бы одну колоду'); return; } modal(''); const src = { t: 'decks', ids }; if (b.dataset.m === 'study') { studySheet(src); return; } ({ learn: startLearn, test: startTest, flip: startFlip })[b.dataset.m](src); },
@@ -1362,7 +1373,6 @@ const A = {
     rows.forEach((r, i) => put('card', newCard(id, { ...r, created: now() + i }))); touch(id);
     modal(''); toast('Добавлено: ' + cards(rows.length)); if (view.name === 'bulk' && view.id === id) render(); else go('deck', { id });
   },
-  copyDeck: async () => { const txt = cardsOf(view.id).map(c => c.term + '\t' + c.tr).join('\n'); try { await navigator.clipboard.writeText(txt); toast('Скопировано: слово и перевод через табуляцию'); } catch (e) { modal(`<h3>Скопируйте вручную</h3><textarea readonly>${esc(txt)}</textarea><div class="row" style="justify-content:flex-end"><button class="btn" data-act="close">Готово</button></div>`); } },
   doImpJSON: () => { try { const [nd, nc] = importData($('#imp').value); $('#imp').value = ''; toast(`Добавлено колод: ${nd}, карточек: ${nc}`); go('home'); } catch (e) { toast(e.message); } },
   pickBackup: () => { const f = $('#fileJSON'); f.value = ''; f.click(); },
   backup: () => backup(),
@@ -1434,6 +1444,10 @@ document.addEventListener('change', async e => {
 document.addEventListener('keydown', e => {
   const tg = e.target, typing = /INPUT|TEXTAREA|SELECT/.test(tg.tagName);
   if (e.key === 'Escape' && $('#modal').innerHTML) { modal(''); return; }
+  if (e.key === 'Tab' && $('#modal .dlg')) {                       // Tab не уходит из окна на страницу под ним
+    const fs = $$('#modal .dlg button:not([disabled]):not([tabindex="-1"]), #modal .dlg input:not([disabled]), #modal .dlg select, #modal .dlg textarea, #modal .dlg a[href]').filter(x => x.offsetParent !== null);
+    if (fs.length) { const i = fs.indexOf(document.activeElement); if (e.shiftKey && i <= 0) { e.preventDefault(); fs[fs.length - 1].focus(); } else if (!e.shiftKey && i === fs.length - 1) { e.preventDefault(); fs[0].focus(); } }
+  }
   if (typing) {
     if (e.key === 'Enter' && (tg.id === 'nt' || tg.id === 'ntr')) { e.preventDefault(); if (tg.id === 'nt' && !$('#ntr').value) $('#ntr').focus(); else addCard(); }
     if (e.key === 'Enter' && tg.id === 'nd-name') A.mkDeck();
