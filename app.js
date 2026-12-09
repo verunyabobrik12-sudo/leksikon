@@ -806,7 +806,10 @@ function variants(ans, lang) {
   const { main, inner } = splitAns(ans);
   const parts = main.split(/[;,/]|\.\.\.|…|\s+или\s+/);
   const alts = inner.flatMap(x => x.replace(REG, ' ').split(/[;,/]/));
-  return [...new Set([main, ...parts, ...alts].map(x => norm(x, lang)).filter(v => v && !/^\+/.test(v)))];
+  // «Я не студентка / не студент»: короткая часть наследует начало первой («Я не студент»)
+  const w0 = (parts[0] || '').trim().split(/\s+/), pre = [];
+  parts.slice(1).forEach(q => { const w = q.trim().split(/\s+/); if (w[0] && w.length < w0.length) pre.push(w0.slice(0, w0.length - w.length).concat(w).join(' ')); });
+  return [...new Set([main, ...parts, ...pre, ...alts].map(x => norm(x, lang)).filter(v => v && !/^\+/.test(v)))];
 }
 function lev(a, b) { const m = a.length, n = b.length; if (Math.abs(m - n) > 1) return 2; let p = Array.from({ length: n + 1 }, (_, j) => j); for (let i = 1; i <= m; i++) { const c = [i]; for (let j = 1; j <= n; j++) c[j] = Math.min(p[j] + 1, c[j - 1] + 1, p[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); p = c; } return p[n]; }
 // {ok, note}: артикль обязан совпасть, если написан; без артикля и без ударения — засчитано с пометкой
