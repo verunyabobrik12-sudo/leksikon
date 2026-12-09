@@ -555,9 +555,11 @@ button,.bub,p,h1,h2,h3,.sm,label{text-wrap:balance}
 }
 
 /* карточка не растягивается на весь экран: высота ограничена, вместе с кнопками стоит по центру */
-body.focus .study>.flash{flex:0 1 min(42dvh,400px);margin-top:auto;margin-bottom:8px}
+body.focus .study>.flash{flex:0 0 auto;min-height:min(42dvh,400px);overflow:visible;margin-top:auto;margin-bottom:8px}
 body.focus .study:has(>.flash)>:last-child{margin-bottom:auto}
-body.focus .study:has(>.lstage)>.flash{flex-basis:32dvh}
+body.focus .study:has(>.lstage)>.flash{min-height:32dvh}
+/* планшет в горизонтали: картинка и поля меньше, чтобы текст не выдавливался из карточки */
+@media(orientation:landscape) and (max-height:900px){.flash img{max-height:min(200px,22dvh)}.flash{padding:20px 32px}}
 
 .inst{flex-wrap:wrap}
 .inst>div{flex:1 1 0;min-width:0}

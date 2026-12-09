@@ -883,15 +883,17 @@ function bindSwipe() {
 
 /* ---------- bulk editor ---------- */
 let lastRow = null, bulkId = null;
+const bInp = (attr, f, v, ph) => `<input type="text" ${attr} data-f="${f}" value="${esc(v || '')}" ${f === 'term' ? 'autocapitalize="off"' : ''} placeholder="${ph}" aria-label="${ph}">`;
+const pendRow = (i, p, n) => `<div class="br new"><span class="n">${n}</span>${bInp(`data-bn="${i}"`, 'term', p.term, 'Новое слово')}${bInp(`data-bn="${i}"`, 'tr', p.tr, 'Перевод')}${bInp(`data-bn="${i}"`, 'ex', p.ex, 'Пример')}<span class="ba"><button class="bdel" tabindex="-1" data-act="bpdel" data-bn="${i}" aria-label="Убрать строку">×</button></span></div>`;
 function vBulk() {
   const d = S.deck[view.id]; if (!d) { view = { name: 'home' }; return vHome(); }
   const cs = cardsOf(d.id); view.pend = (view.pend || []).filter(p => !p.id); while (view.pend.length < (view.blank || 5)) view.pend.push({});
-  const inp = (attr, f, v, ph) => `<input type="text" ${attr} data-f="${f}" value="${esc(v || '')}" ${f === 'term' ? 'autocapitalize="off"' : ''} placeholder="${ph}" aria-label="${ph}">`;
+  const inp = bInp;
   return `<section class="band"><div class="wrap"><div class="row sp"><button class="link" data-act="open" data-id="${esc(d.id)}">← ${esc(d.name)}</button><button class="btn pri" data-act="open" data-id="${esc(d.id)}">Готово</button></div>
-  <h2 style="margin:6px 0 6px">Редактор колоды</h2><p class="mut sm">Всё сохраняется сразу. Enter переводит к следующему полю. Картинку можно вставить из буфера обмена, когда курсор стоит в строке.</p>
+  <h2 style="margin:6px 0 6px">Редактор колоды</h2><p class="mut sm">Всё сохраняется сразу. Enter и Tab переводят к следующему полю, Tab в последней строке добавляет новую. Картинку можно вставить из буфера обмена, когда курсор стоит в строке.</p>
   <div class="bulk"><div class="bh sm mut"><span></span><span>Слово</span><span>Перевод</span><span>Пример</span><span>Картинка</span></div>
-  ${cs.map((c, i) => `<div class="br" data-row="${esc(c.id)}"><span class="n">${i + 1}</span>${inp(`data-bid="${esc(c.id)}"`, 'term', c.term, 'Слово')}${inp(`data-bid="${esc(c.id)}"`, 'tr', c.tr, 'Перевод')}${inp(`data-bid="${esc(c.id)}"`, 'ex', c.ex, 'Пример')}<span class="ba"><button class="bimg" data-act="pickImg" data-for="bulk" data-id="${esc(c.id)}" aria-label="Картинка">${c.img ? `<img src="${esc(c.img)}" alt="">` : IMG}</button><button class="bdel" data-act="bdel" data-id="${esc(c.id)}" aria-label="Удалить">×</button></span></div>`).join('')}
-  ${view.pend.map((p, i) => `<div class="br new"><span class="n">${cs.length + i + 1}</span>${inp(`data-bn="${i}"`, 'term', p.term, 'Новое слово')}${inp(`data-bn="${i}"`, 'tr', p.tr, 'Перевод')}${inp(`data-bn="${i}"`, 'ex', p.ex, 'Пример')}<span class="ba"></span></div>`).join('')}
+  ${cs.map((c, i) => `<div class="br" data-row="${esc(c.id)}"><span class="n">${i + 1}</span>${inp(`data-bid="${esc(c.id)}"`, 'term', c.term, 'Слово')}${inp(`data-bid="${esc(c.id)}"`, 'tr', c.tr, 'Перевод')}${inp(`data-bid="${esc(c.id)}"`, 'ex', c.ex, 'Пример')}<span class="ba"><button class="bimg" tabindex="-1" data-act="pickImg" data-for="bulk" data-id="${esc(c.id)}" aria-label="Картинка">${c.img ? `<img src="${esc(c.img)}" alt="">` : IMG}</button><button class="bdel" tabindex="-1" data-act="bdel" data-id="${esc(c.id)}" aria-label="Удалить">×</button></span></div>`).join('')}
+  ${view.pend.map((p, i) => pendRow(i, p, cs.length + i + 1)).join('')}
   </div><div class="row" style="margin-top:14px"><button class="btn" data-act="bmore">Ещё 5 строк</button><button class="btn" data-act="import">Импорт CSV или списка</button></div></div></section>`;
 }
 function bulkChange(t) {
@@ -1269,6 +1271,7 @@ const A = {
   frestart: () => startFlip(view.src),
   fshuf: () => { const F = view; F.shuf = !F.shuf; const rest = F.q.slice(1); F.q = [F.q[0], ...(F.shuf ? shuffle(rest) : rest.sort((a, b) => ((S.card[a] || {}).created || 0) - ((S.card[b] || {}).created || 0)))]; render(); },
   bulk: () => { modal(''); go('bulk', { id: view.id, blank: 5 }); },
+  bpdel: b => { const i = +b.dataset.bn, P = view.pend[i]; if (!P) return; if (P.id) { const c = S.card[P.id]; if (c) { del('card', c.id); toast('Карточка удалена', () => { put('card', c); render(); }); } } view.pend.splice(i, 1); view.blank = Math.max(1, (view.blank || 5) - 1); render(); },
   bmore: () => { view.blank = (view.blank || 5) + 5; render(); },
   bdel: b => { const c = S.card[b.dataset.id]; if (!c) return; del('card', c.id); render(); toast('Карточка удалена', () => { put('card', c); render(); }); },
   multi: () => modal(multiHTML()),
@@ -1373,6 +1376,7 @@ document.addEventListener('keydown', e => {
     if (e.key === 'Enter' && (tg.id === 'nt' || tg.id === 'ntr')) { e.preventDefault(); if (tg.id === 'nt' && !$('#ntr').value) $('#ntr').focus(); else addCard(); }
     if (e.key === 'Enter' && tg.id === 'nd-name') A.mkDeck();
     if (e.key === 'Enter' && (tg.id === 'mn' || tg.dataset.mn)) { e.preventDefault(); tg.blur(); }
+    if (e.key === 'Tab' && !e.shiftKey && view.name === 'bulk' && tg.closest('.bulk')) { const ins = $$('.bulk input'); if (ins[ins.length - 1] === tg) { e.preventDefault(); tg.blur(); view.pend.push({}); $('.bulk').insertAdjacentHTML('beforeend', pendRow(view.pend.length - 1, {}, $$('.bulk .br').length + 1)); const all = $$('.bulk input'); all[all.length - 3].focus(); } }
     if (e.key === 'Enter' && view.name === 'bulk' && tg.closest('.bulk')) { e.preventDefault(); const ins = $$('.bulk input'), i = ins.indexOf(tg); tg.blur(); const nx = $$('.bulk input')[i + 1]; if (nx) nx.focus(); }
     if (e.key === 'Enter' && tg.id && tg.id.startsWith('e-') && tg.tagName === 'INPUT') { e.preventDefault(); A.saveCard(); }
     return;
