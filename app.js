@@ -414,7 +414,7 @@ window.addEventListener('popstate', e => {
 function vLogin() {
   const n = Object.keys(S.card).length;
   return `<section class="band"><div class="login">${beaver('', 'big')}<h2>ЛингвоБобрик</h2>
-  <form id="authf"><label class="f">Почта<input type="email" id="au-email" autocomplete="username" required value="${esc(lastEmail)}"></label><label class="f">Пароль, не короче 6 символов<input type="password" id="au-pass" autocomplete="current-password" minlength="6" required></label><button class="btn go big-go">Войти</button><button type="button" class="btn" data-act="signUp">Создать аккаунт</button><p class="sm" id="au-msg" role="status"></p></form>
+  <form id="authf"><label class="f">Почта<input type="email" id="au-email" autocomplete="username" required value="${esc(lastEmail)}"></label><label class="f">Пароль, не короче 6 символов<input type="password" id="au-pass" autocomplete="current-password" minlength="6" required></label><button class="btn go big-go">Войти</button><button type="button" class="btn" data-act="signUp">Создать аккаунт</button><button type="button" class="link sm" data-act="forgot">Забыли пароль?</button><p class="sm" id="au-msg" role="status"></p></form>
   ${n ? `<p class="sm mut">На этом устройстве остались карточки: ${n}. Они добавятся в тот аккаунт, в который вы войдёте.</p><button class="link sm" data-act="wipe">Стереть их</button>` : ''}
   ${standalone() ? '' : '<button class="link sm" data-act="install">Установить как приложение</button>'}</div></section>`;
 }
@@ -1019,7 +1019,7 @@ function vSettings() {
   const acc = !SYNC_ON ? `<p class="mut">Синхронизация ещё не настроена: данные хранятся только на этом устройстве.</p>`
     : sess ? `<p>Вы вошли как <b>${esc(sess.user.email)}</b>. Карточки синхронизируются между устройствами, где вы вошли.</p><div class="row"><button class="btn" data-act="syncNow">Синхронизировать сейчас</button><button class="btn" data-act="signOut">Выйти</button></div>`
     : `<p class="mut">Войдите на iPad и на телефоне под одной почтой, и карточки будут одинаковыми. Без сети всё работает, изменения отправятся, когда сеть появится.</p>
-      <form id="authf" class="panel" style="background:var(--card);border:1.5px solid var(--line)"><label class="f">Почта<input type="email" id="au-email" autocomplete="username" required value="${esc(lastEmail)}"></label><label class="f">Пароль, не короче 6 символов<input type="password" id="au-pass" autocomplete="current-password" minlength="6" required></label><div class="row"><button class="btn pri">Войти</button><button type="button" class="btn" data-act="signUp">Создать аккаунт</button></div><p class="sm" id="au-msg"></p></form>`;
+      <form id="authf" class="panel" style="background:var(--card);border:1.5px solid var(--line)"><label class="f">Почта<input type="email" id="au-email" autocomplete="username" required value="${esc(lastEmail)}"></label><label class="f">Пароль, не короче 6 символов<input type="password" id="au-pass" autocomplete="current-password" minlength="6" required></label><div class="row"><button class="btn pri">Войти</button><button type="button" class="btn" data-act="signUp">Создать аккаунт</button><button type="button" class="link sm" data-act="forgot">Забыли пароль?</button></div><p class="sm" id="au-msg" role="status"></p></form>`;
   const nm = s.name.trim();
   return `<section class="band"><div class="wrap" style="display:grid;gap:24px;max-width:1000px">
   <div class="profile"><div class="ava">${nm ? esc(nm[0].toUpperCase()) : ME}</div><div class="pf">
@@ -1344,7 +1344,27 @@ const A = {
   signOut: async b => { b.disabled = true; if (!(await signOut(b.dataset.sure === '1'))) { b.disabled = false; b.dataset.sure = '1'; b.textContent = 'Выйти и потерять неотправленное'; toast('Не всё отправлено в аккаунт. Проверьте интернет'); return; } go('home'); toast('Вы вышли. Ваши карточки сохранены в аккаунте'); },
   wipe: async b => { if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'Нажмите ещё раз, чтобы стереть без возврата'; return; } await wipeLocal(); go('home'); toast('Данные на этом устройстве стёрты'); },
   signUp: () => auth(true),
+  forgot: async b => {
+    const em = $('#au-email').value.trim(), msg = $('#au-msg');
+    if (!em) { msg.textContent = 'Впишите почту, на которую придёт ссылка'; $('#au-email').focus(); return; }
+    b.disabled = true; msg.textContent = 'Отправляю…';
+    try { await call('/auth/v1/recover?redirect_to=' + encodeURIComponent(location.origin + location.pathname), { method: 'POST', body: JSON.stringify({ email: em }) }, false); msg.textContent = 'Если такой аккаунт есть, письмо со ссылкой отправлено. Откройте ссылку на этом же устройстве.'; }
+    catch (e) { msg.textContent = e.message === 'network' ? 'Нет сети. Попробуйте ещё раз' : /rate|seconds/i.test(e.message) ? 'Письмо уже отправляли, подождите минуту' : 'Не получилось отправить письмо'; }
+    b.disabled = false;
+  },
 };
+// ссылка из письма «забыли пароль» приходит с токеном в адресе: просим новый пароль
+let recTok = '';
+function recoveryModal() {
+  modal(`<h3>Новый пароль</h3><form id="rpf"><label class="f">Новый пароль, не короче 6 символов<input type="password" id="rp-pass" autocomplete="new-password" minlength="6" required autofocus></label><button class="btn pri">Сохранить пароль</button><p class="sm" id="rp-msg" role="status"></p></form>`);
+}
+async function setNewPassword() {
+  const pw = $('#rp-pass').value, msg = $('#rp-msg');
+  if (pw.length < 6) { msg.textContent = 'Пароль не короче 6 символов'; return; }
+  msg.textContent = 'Сохраняю…';
+  try { const u = await call('/auth/v1/user', { method: 'PUT', headers: { Authorization: 'Bearer ' + recTok }, body: JSON.stringify({ password: pw }) }, false); recTok = ''; if (u && u.email) { lastEmail = u.email; kvSet('lastEmail', u.email); } modal(''); render(); toast('Пароль изменён. Войдите с новым паролем'); }
+  catch (e) { msg.textContent = e.message === 'network' ? 'Нет сети. Попробуйте ещё раз' : /same|different/i.test(e.message) ? 'Новый пароль должен отличаться от старого' : /expired|invalid|jwt/i.test(e.message) || e.status === 401 || e.status === 403 ? 'Ссылка устарела. Запросите новую через «Забыли пароль?»' : e.message; }
+}
 async function auth(up) {
   const em = $('#au-email').value.trim(), pw = $('#au-pass').value, msg = $('#au-msg');
   if (!em || pw.length < 6) { msg.textContent = 'Укажите почту и пароль не короче 6 символов'; return; }
@@ -1358,6 +1378,7 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-act]
 document.addEventListener('submit', e => {
   e.preventDefault();
   if (e.target.id === 'authf') { auth(false); return; }
+  if (e.target.id === 'rpf') { setNewPassword(); return; }
   if (e.target.id === 'sf') { const v = $('#ans').value; if (v.trim()) studyCheck(v); return; }
   if (e.target.id === 'wf') {
     const v = $('#ans').value; if (!v.trim()) return;
@@ -1444,11 +1465,13 @@ new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(typo))).observe(
     if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
   } catch (e) { console.warn(e); toast('Память устройства недоступна: изменения не сохранятся'); }
   setSync(sess ? 'busy' : 'local');
+  { const h = new URLSearchParams(location.hash.replace(/^#\/?/, '')); if (h.get('type') === 'recovery' && h.get('access_token')) { recTok = h.get('access_token'); history.replaceState(null, '', location.pathname); } }
   if (!location.hash || location.hash === '#/') { try { const lp = JSON.parse(localStorage.getItem('lastPage') || 'null'); if (lp && Date.now() - lp.t < 3600e3) history.replaceState(null, '', lp.h); } catch (e) {} }
   const hd = hashDesc();
   NS = [{ name: 'home' }]; NI = 0; history.replaceState({ i: 0 }, '', '#/');
   if (hd.name !== 'home') { NS.push(hd); NI = 1; history.pushState({ i: 1 }, '', hashOf(hd)); view = { name: hd.name, id: hd.id, f: hd.f, ...(hd.name === 'bulk' ? { blank: 5 } : {}) }; }
   render();
+  if (recTok) recoveryModal();
   if (sess) sync();
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
 })();
