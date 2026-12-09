@@ -1491,7 +1491,7 @@ document.addEventListener('keydown', e => {
   if ($('#modal').innerHTML) return;
   if (e.key === 'Enter' && (tg.classList.contains('deck') || tg.classList.contains('dl'))) { go('deck', { id: tg.dataset.id }); return; }
   if (view.name === 'flip' && view.q.length) { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); view.flip = !view.flip; render(); } else if (e.key === 'ArrowRight') fsort(true); else if (e.key === 'ArrowLeft') fsort(false); return; }
-  if (view.name === 'study' && view.q && view.q.length) { if (!view.flip && (e.key === ' ' || e.key === 'Enter')) { e.preventDefault(); view.flip = true; render(); } else if (view.flip && /^[1-5]$/.test(e.key)) rate(+e.key); }
+  if (view.name === 'study' && view.q && view.q.length) { if (!view.flip && (e.key === ' ' || e.key === 'Enter')) { e.preventDefault(); view.flip = true; render(); } else if (view.flip && /^[1-5]$/.test(e.key)) { e.preventDefault(); rate(+e.key); } }
   const ans = view.name === 'learn' ? view.ans : view.name === 'test' && view.stage === 'run' ? view.ans : 1;
   if (!ans && /^[1-4]$/.test(e.key)) { const b = $$('.opt')[+e.key - 1]; if (b) b.click(); }
 });
