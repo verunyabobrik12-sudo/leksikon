@@ -33,7 +33,7 @@ function openIDB() { return new Promise((res, rej) => { const r = indexedDB.open
 let storeWarned = false;
 function storeErr(e) { console.warn(e); if (!storeWarned) { storeWarned = true; toast('Память устройства переполнена или недоступна'); } }
 
-let S = { deck: {}, card: {}, day: {}, set: {} };
+let S = { deck: {}, card: {}, day: {}, set: {}, img: {} };
 const tombs = {};
 const dirty = new Set();
 const splitKey = key => { const i = key.indexOf(':'); return [key.slice(0, i), key.slice(i + 1)]; };
@@ -346,7 +346,9 @@ const big = (s, cls) => {
   const rest = str.slice(m.index), word = /\p{L}{2}/u.test(rest) && !/[а-яё]/i.test(rest);
   return `<div class="${cls}">${esc(main)}</div><div class="alt${word ? ' var' : ''}">${esc(rest)}</div>`;
 };
-const imgWith = (c, termSide) => c.img && ((c.imgOn || 'tr') === 'term') === termSide ? c.img : '';
+// картинка хранится в двух видах: в карточке лежит миниатюра (c.img, для списков), полная — отдельной записью S.img[id]
+const imgFull = c => (c && S.img[c.id] && S.img[c.id].data) || (c && c.img) || '';
+const imgWith = (c, termSide) => c.img && ((c.imgOn || 'tr') === 'term') === termSide ? imgFull(c) : '';
 const IMG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/></svg>';
 
 /* ---------- speech (device voices, work offline) ---------- */
@@ -432,7 +434,27 @@ function render() {
 }
 const ME = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>';
 function readImg(file, max) { return new Promise((res, rej) => { const u = URL.createObjectURL(file), im = new Image(); im.onload = () => { const k = Math.min(1, max / Math.max(im.naturalWidth, im.naturalHeight)); const c = document.createElement('canvas'); c.width = Math.round(im.naturalWidth * k); c.height = Math.round(im.naturalHeight * k); const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(u); res(c); }; im.onerror = () => { URL.revokeObjectURL(u); rej(new Error('img')); }; im.src = u; }); }
-const toDataURL = async f => (await readImg(f, 560)).toDataURL('image/jpeg', .74);
+const THUMB = 144;
+function thumbOf(cv) { const k = Math.min(1, THUMB / Math.max(cv.width, cv.height)), t = document.createElement('canvas'); t.width = Math.max(1, Math.round(cv.width * k)); t.height = Math.max(1, Math.round(cv.height * k)); t.getContext('2d').drawImage(cv, 0, 0, t.width, t.height); return t.toDataURL('image/jpeg', .7); }
+const toImg = async f => { const cv = await readImg(f, 560); return { full: cv.toDataURL('image/jpeg', .74), th: thumbOf(cv) }; };
+// карточка с новой картинкой: полная уходит отдельной записью, в карточке остаётся миниатюра
+function withImg(c, im) { put('img', { id: c.id, data: im.full }); return { ...c, img: im.th }; }
+function commitEditImg() { if (edit._full) put('img', { id: edit.id, data: edit._full }); else if (!edit.img && S.img[edit.id]) del('img', edit.id); delete edit._full; }
+// карточки со старой встроенной картинкой переносим в новый вид (один раз, в фоне); исходники кладём в запасную копию
+async function migrateImgs() {
+  const old = Object.values(S.card).filter(c => typeof c.img === 'string' && c.img.startsWith('data:') && c.img.length > 14000 && !S.img[c.id]);
+  if (!old.length) return;
+  try { if (!(await kvGet('imgBackup'))) await kvSet('imgBackup', old.map(c => ({ id: c.id, img: c.img }))); } catch (e) { return; }
+  for (const c of old) {
+    try {
+      const cv = await readImg(await (await fetch(c.img)).blob(), 560), cur = S.card[c.id]; if (!cur || cur.img !== c.img) continue;
+      put('img', { id: c.id, data: c.img }); put('card', { ...cur, img: thumbOf(cv) });
+    } catch (e) { console.warn('img', c.id, e); }
+  }
+  if (!busyView()) render();
+}
+// записи картинок удалённых давно карточек больше не нужны
+function gcImgs() { Object.keys(S.img).forEach(id => { const t = tombs['card:' + id]; if (t && now() - t.mod > 7 * DAY) del('img', id); }); }
 
 /* ---------- home ---------- */
 function vHome() {
@@ -519,7 +541,7 @@ function vDeck() {
   </div></section>`;
 }
 const PEN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>';
-function addCard() { const t = $('#nt').value.trim(), r = $('#ntr').value.trim(); if (!t) { $('#nt').focus(); return; } put('card', newCard(view.id, { term: t, tr: r, img: pendImg })); pendImg = ''; touch(view.id); view.focus = true; render(); }
+function addCard() { const t = $('#nt').value.trim(), r = $('#ntr').value.trim(); if (!t) { $('#nt').focus(); return; } const nc = newCard(view.id, { term: t, tr: r }); put('card', pendImg ? withImg(nc, pendImg) : nc); pendImg = ''; touch(view.id); view.focus = true; render(); }
 function editHTML(c, isNew) {
   return `<h3>${isNew ? 'Новая карточка' : 'Карточка'}</h3>
   <label class="f">Слово или фраза<input type="text" id="e-term" value="${esc(c.term)}" autocapitalize="off" autofocus></label>
@@ -1048,7 +1070,7 @@ function exportData(onlyDeck) {
   const ds = onlyDeck ? [S.deck[onlyDeck]] : Object.values(S.deck);
   const ids = new Set(ds.map(d => d.id));
   const strip = o => { const { k, mod, ...r } = o; return r; };
-  return { app: 'leksikon', v: 1, at: new Date().toISOString(), decks: ds.map(strip), cards: Object.values(S.card).filter(c => ids.has(c.deck)).map(strip), days: onlyDeck ? [] : Object.values(S.day).map(strip) };
+  return { app: 'leksikon', v: 1, at: new Date().toISOString(), decks: ds.map(strip), cards: Object.values(S.card).filter(c => ids.has(c.deck)).map(strip), imgs: Object.values(S.img).filter(m => S.card[m.id] && ids.has(S.card[m.id].deck)).map(strip), days: onlyDeck ? [] : Object.values(S.day).map(strip) };
 }
 /* импорт: из чужого файла берём только известные поля, нужных типов (иначе поле можно использовать для внедрения кода) */
 const iStr = (v, n) => typeof v === 'string' ? v.slice(0, n) : '';
@@ -1073,6 +1095,8 @@ function importData(txt) {
   const nd = items.length, ok = new Set(items.map(x => x[1].id).concat(Object.keys(S.deck)));
   (j.cards || []).forEach(r => { const c = cleanCard(r); if (c && ok.has(c.deck)) { const ex = S.card[c.id]; const keep = ex && (ex.reps || 0) > (c.reps || 0); items.push(['card', keep ? { ...c, conf: ex.conf, due: ex.due, reps: ex.reps, streak: ex.streak, star: ex.star, p: ex.p || null, r: ex.r || null, mn: ex.mn || c.mn || '' } : { star: false, conf: 0, due: 0, reps: 0, streak: 0, ...c }]); } });
   const nc = items.length - nd;
+  const cid = new Set(items.filter(x => x[0] === 'card').map(x => x[1].id).concat(Object.keys(S.card)));
+  (j.imgs || []).forEach(r => { const id = iId(r && r.id), data = iImg(r && r.data); if (id && data && cid.has(id)) items.push(['img', { id, data }]); });
   (j.days || []).forEach(r => { const d = cleanDay(r); if (d) { const ex = S.day[d.id]; if (!ex || (d.n || 0) > (ex.n || 0)) items.push(['day', d]); } });
   putMany(items);
   return [nd, nc];
@@ -1239,7 +1263,7 @@ const A = {
   openF: b => { modal(''); go('folder', { f: b.dataset.f || '' }); },
   newDeckIn: b => { A.newDeck(); const f = $('#nd-folder'); if (f) f.value = b.dataset.f || ''; },
   newCardM: () => { edit = newCard(view.id); modal(editHTML(edit, true)); },
-  saveNext: () => { readEdit(); if (!edit.term) { $('#e-term').focus(); return; } put('card', edit); touch(edit.deck); const deck = edit.deck; edit = newCard(deck); modal(editHTML(edit, true)); toast('Сохранено'); render(); },
+  saveNext: () => { readEdit(); if (!edit.term) { $('#e-term').focus(); return; } commitEditImg(); put('card', edit); touch(edit.deck); const deck = edit.deck; edit = newCard(deck); modal(editHTML(edit, true)); toast('Сохранено'); render(); },
   selOn: () => { view.sel = []; render(); },
   selOff: () => { view.sel = null; render(); },
   selAll: () => { view.sel = cardsOf(view.id).map(c => c.id); render(); },
@@ -1316,12 +1340,12 @@ const A = {
   filt: b => { const k = +b.dataset.k; view.k = k < 0 || view.k === k ? null : k; render(); },
   addCard,
   pickImg: b => { fileTarget = b.dataset.for; bulkId = b.dataset.id || null; if (fileTarget === 'edit') readEdit(); const f = $('#fileImg'); f.value = ''; f.click(); },
-  rmImg: () => { readEdit(); edit.img = ''; modal(editHTML(edit, !S.card[edit.id])); },
+  rmImg: () => { readEdit(); edit.img = ''; delete edit._full; modal(editHTML(edit, !S.card[edit.id])); },
   bober: b => bobTap(b),
   xpHelp: () => xpHelp(),
   resetCard: () => { readEdit(); Object.assign(edit, { conf: 0, due: 0, reps: 0, streak: 0, p: null, r: null }); modal(editHTML(edit, false)); toast('Карточка станет новой после сохранения'); },
   edit: b => { edit = { ...S.card[b.dataset.id] }; modal(editHTML(edit, false)); },
-  saveCard: () => { readEdit(); if (!edit.term) { $('#e-term').focus(); return; } put('card', edit); modal(''); if (view.name === 'learn' && view.q && view.q.id === edit.id && !view.ans) learnQ(); render(); toast('Карточка сохранена'); },
+  saveCard: () => { readEdit(); if (!edit.term) { $('#e-term').focus(); return; } commitEditImg(); put('card', edit); modal(''); if (view.name === 'learn' && view.q && view.q.id === edit.id && !view.ans) learnQ(); render(); toast('Карточка сохранена'); },
   delCard: () => { const c = S.card[edit.id]; modal(''); if (!c) return; del('card', c.id); if (view.name === 'learn') { const L = view; L.ids = L.ids.filter(x => x !== c.id); L.round = L.round.filter(x => x !== c.id); if (!L.ids.length) { go('home'); return; } if (L.ri >= L.round.length) L.stage = 'between'; else learnQ(); } render(); toast('Карточка удалена', () => { put('card', c); render(); }); },
   deckSet: () => { const d = S.deck[view.id]; modal(`<h3>Колода</h3><label class="f">Название<input type="text" id="ds-name" value="${esc(d.name)}"></label><label class="f">Класс<input type="text" id="ds-folder" list="fl" value="${esc(d.folder || '')}" placeholder="Без класса"></label><datalist id="fl">${folders().map(f => `<option value="${esc(f)}">`).join('')}</datalist><label class="f">Язык слов, для озвучки<select id="ds-lang">${LANGS.map(([c, n]) => `<option value="${c}" ${d.lang === c ? 'selected' : ''}>${n}</option>`).join('')}</select></label><label class="f">Лицевая сторона карточки<select id="ds-dir"><option value="fwd" ${d.dir === 'fwd' ? 'selected' : ''}>Слово, вспоминать перевод</option><option value="rev" ${d.dir === 'rev' ? 'selected' : ''}>Перевод, вспоминать слово</option><option value="mix" ${d.dir === 'mix' ? 'selected' : ''}>Обе стороны сразу</option></select></label><label class="f">Вторая сторона<select id="ds-both"><option value="auto" ${(d.both || 'auto') === 'auto' ? 'selected' : ''}>Добавлять, когда слово закрепится (интервал от 4 дней)</option><option value="on" ${d.both === 'on' ? 'selected' : ''}>Спрашивать сразу</option><option value="off" ${d.both === 'off' ? 'selected' : ''}>Не спрашивать</option></select></label>
     <div class="row sp"><button class="btn dang" data-act="delDeck">Удалить колоду</button><div class="row"><button class="btn" data-act="close">Отмена</button><button class="btn pri" data-act="saveDeck">Сохранить</button></div></div><button class="link" data-act="resetDeck" style="justify-self:start">Сбросить прогресс колоды</button>`); },
@@ -1402,7 +1426,7 @@ document.addEventListener('change', async e => {
   if (t.id === 's-auto') saveSet({ auto: t.checked });
   if (t.id === 's-rate') saveSet({ rate: +t.value });
   if (t.id === 'fileImg' && t.files[0]) {
-    try { const u = await toDataURL(t.files[0]); if (fileTarget === 'bulk') { const c = S.card[bulkId]; if (c) put('card', { ...c, img: u }); render(); } else if (fileTarget === 'edit') { edit.img = u; modal(editHTML(edit, !S.card[edit.id])); } else { const a = $('#nt') ? $('#nt').value : '', b = $('#ntr') ? $('#ntr').value : ''; pendImg = u; render(); $('#nt').value = a; $('#ntr').value = b; } }
+    try { const u = await toImg(t.files[0]); if (fileTarget === 'bulk') { const c = S.card[bulkId]; if (c) put('card', withImg(c, u)); render(); } else if (fileTarget === 'edit') { edit.img = u.th; edit._full = u.full; modal(editHTML(edit, !S.card[edit.id])); } else { const a = $('#nt') ? $('#nt').value : '', b = $('#ntr') ? $('#ntr').value : ''; pendImg = u; render(); $('#nt').value = a; $('#ntr').value = b; } }
     catch (x) { toast('Эта картинка не открылась, попробуйте JPG или PNG'); }
   }
   if (t.id === 'fileJSON' && t.files[0]) { try { const [nd, nc] = importData(await t.files[0].text()); toast(`Добавлено колод: ${nd}, карточек: ${nc}`); go('home'); } catch (x) { toast(x.message); } }
@@ -1432,10 +1456,10 @@ document.addEventListener('paste', async e => {
   const it = [...((e.clipboardData && e.clipboardData.items) || [])].find(i => i.kind === 'file' && i.type.startsWith('image/')); if (!it) return;
   const file = it.getAsFile(); if (!file) return; e.preventDefault();
   try {
-    const u = await toDataURL(file);
-    if ($('#e-term')) { readEdit(); edit.img = u; modal(editHTML(edit, !S.card[edit.id])); }
+    const u = await toImg(file);
+    if ($('#e-term')) { readEdit(); edit.img = u.th; edit._full = u.full; modal(editHTML(edit, !S.card[edit.id])); }
     else if (view.name === 'deck' && $('#nt')) { const a = $('#nt').value, b = $('#ntr').value; pendImg = u; render(); $('#nt').value = a; $('#ntr').value = b; }
-    else if (view.name === 'bulk' && lastRow && S.card[lastRow]) { put('card', { ...S.card[lastRow], img: u }); render(); toast('Картинка добавлена'); }
+    else if (view.name === 'bulk' && lastRow && S.card[lastRow]) { put('card', withImg(S.card[lastRow], u)); render(); toast('Картинка добавлена'); }
   } catch (x) { toast('Эта картинка не открылась'); }
 });
 window.addEventListener('online', () => sync());
@@ -1473,6 +1497,7 @@ new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(typo))).observe(
   NS = [{ name: 'home' }]; NI = 0; history.replaceState({ i: 0 }, '', '#/');
   if (hd.name !== 'home') { NS.push(hd); NI = 1; history.pushState({ i: 1 }, '', hashOf(hd)); view = { name: hd.name, id: hd.id, f: hd.f, ...(hd.name === 'bulk' ? { blank: 5 } : {}) }; }
   render();
+  gcImgs(); setTimeout(migrateImgs, 800);
   if (recTok) recoveryModal();
   if (sess) sync();
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
