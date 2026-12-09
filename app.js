@@ -586,8 +586,35 @@ function editHTML(c, isNew) {
   <label class="f">Где показывать картинку<select id="e-imgOn"><option value="tr" ${(c.imgOn || 'tr') === 'tr' ? 'selected' : ''}>Вместе с переводом: подсказка к значению</option><option value="term" ${c.imgOn === 'term' ? 'selected' : ''}>Вместе со словом: видна сразу</option></select></label>
   <label class="f">Колода<select id="e-deck">${decks().map(d => `<option value="${esc(d.id)}" ${d.id === c.deck ? 'selected' : ''}>${esc(d.name)}</option>`).join('')}</select></label>
   <label class="chk"><input type="checkbox" id="e-star" ${c.star ? 'checked' : ''}>В избранном</label>
-  <div class="row">${c.img ? `<img class="thumb" style="width:72px;height:72px" src="${esc(c.img)}" alt=""><button class="btn sm" data-act="rmImg">Убрать картинку</button>` : ''}<button class="btn sm" data-act="pickImg" data-for="edit">${c.img ? 'Заменить картинку' : 'Добавить картинку'}</button>${!isFresh(c) ? `<button class="btn sm" data-act="resetCard">Сделать новой</button>` : ''}</div>
+  <div class="row">${c.img ? `<img class="thumb" style="width:72px;height:72px" src="${esc(c.img)}" alt=""><button class="btn sm" data-act="rmImg">Убрать картинку</button>` : ''}<button class="btn sm" data-act="pickImg" data-for="edit">${c.img ? 'Заменить картинку' : 'Добавить картинку'}</button><button class="btn sm" data-act="findImg">Подобрать по слову</button>${!isFresh(c) ? `<button class="btn sm" data-act="resetCard">Сделать новой</button>` : ''}</div>
   <div class="row sp">${isNew ? '<span></span>' : '<button class="btn dang" data-act="delCard">Удалить карточку</button>'}<div class="row"><button class="btn" data-act="close">Отмена</button>${isNew ? '<button class="btn" data-act="saveNext">Сохранить и ещё</button>' : ''}<button class="btn pri" data-act="saveCard">Сохранить</button></div></div>`;
+}
+// подбор картинки по слову: русская Википедия (главное фото статьи) и пиктограммы ARASAAC; оба сервиса отдают данные без ключа
+let findTok = 0;
+const IMG_HOSTS = ['https://upload.wikimedia.org/', 'https://static.arasaac.org/'];
+const okImgUrl = u => typeof u === 'string' && IMG_HOSTS.some(h => u.startsWith(h));
+function jget(url, ms) { const ac = new AbortController(), t = setTimeout(() => ac.abort(), ms || 8000); return fetch(url, { signal: ac.signal }).then(r => { if (!r.ok) throw new Error('http'); return r.json(); }).finally(() => clearTimeout(t)); }
+async function searchPics(q) {
+  const wiki = jget('https://ru.wikipedia.org/w/api.php?' + new URLSearchParams({ action: 'query', generator: 'search', gsrsearch: q, gsrlimit: '12', prop: 'pageimages', piprop: 'thumbnail', pithumbsize: '400', format: 'json', origin: '*' }))
+    .then(d => Object.values((d.query && d.query.pages) || {}).sort((a, b) => a.index - b.index).filter(p => p.thumbnail && okImgUrl(p.thumbnail.source)).slice(0, 6).map(p => ({ url: p.thumbnail.source, label: p.title, src: 'Википедия' })));
+  const ara = jget('https://api.arasaac.org/v1/pictograms/ru/search/' + encodeURIComponent(q))
+    .then(d => (Array.isArray(d) ? d : []).slice(0, 6).map(p => ({ url: `https://static.arasaac.org/pictograms/${+p._id}/${+p._id}_300.png`, label: (p.keywords && p.keywords[0] && p.keywords[0].keyword) || q, src: 'ARASAAC' })));
+  const [w, a] = await Promise.allSettled([wiki, ara]);
+  if (w.status === 'rejected' && a.status === 'rejected') throw new Error('net');
+  return [...(w.value || []), ...(a.value || [])];
+}
+function findHTML(q) {
+  return `<h3>Подобрать картинку</h3><div class="row"><input type="text" id="pq" value="${esc(q)}" aria-label="Что искать" style="flex:1;min-width:0"><button class="btn sm pri" data-act="findGo">Искать</button></div>
+  <div id="pres" class="pgrid" aria-live="polite"></div><p class="sm mut">Источники: русская Википедия и пиктограммы ARASAAC. Картинки сохраняются в карточке.</p>
+  <div class="row sp"><button class="btn" data-act="findBack">← К карточке</button></div>`;
+}
+const pickWord = t => (t || '').replace(/\([^)]*\)/g, ' ').split(/[;,/]|\s+или\s+/)[0].replace(/^(to|ein|eine|der|die|das)\s+/i, '').trim();
+async function runFind() {
+  const q = $('#pq').value.trim(), box = $('#pres'), my = ++findTok; if (!q || !box) return;
+  box.innerHTML = '<p class="mut sm">Ищу…</p>';
+  let r; try { r = await searchPics(q); } catch (e) { if (my === findTok && $('#pres')) $('#pres').innerHTML = '<p class="mut sm">Поиск не ответил. Проверьте интернет и попробуйте ещё раз.</p>'; return; }
+  if (my !== findTok || !$('#pres')) return;
+  $('#pres').innerHTML = r.length ? r.map((x, i) => `<button class="pt" data-act="findPick" data-u="${esc(x.url)}" title="${esc(x.label)}"><img src="${esc(x.url)}" alt="${esc(x.label)}" loading="lazy"><span>${esc(x.src)}</span></button>`).join('') : '<p class="mut sm">Ничего не нашлось. Попробуйте другое слово, лучше существительное.</p>';
 }
 function readEdit() { ['term', 'tr', 'ex', 'note', 'mn', 'deck', 'imgOn'].forEach(f => { const e = $('#e-' + f); if (e) edit[f] = e.value.trim(); }); const s = $('#e-star'); if (s) edit.star = s.checked; }
 
@@ -1384,6 +1411,10 @@ const A = {
   filt: b => { const k = +b.dataset.k; view.k = k < 0 || view.k === k ? null : k; render(); },
   addCard,
   pickImg: b => { fileTarget = b.dataset.for; bulkId = b.dataset.id || null; if (fileTarget === 'edit') readEdit(); const f = $('#fileImg'); f.value = ''; f.click(); },
+  findImg: () => { readEdit(); findTok++; modal(findHTML(pickWord(edit.tr) || pickWord(edit.term))); runFind(); },
+  findGo: () => runFind(),
+  findBack: () => { findTok++; modal(editHTML(edit, !S.card[edit.id])); },
+  findPick: async b => { const u = b.dataset.u; if (!okImgUrl(u)) return; b.disabled = true; try { const blob = await (await fetch(u)).blob(), im = await toImg(blob); edit.img = im.th; edit._full = im.full; modal(editHTML(edit, !S.card[edit.id])); } catch (e) { b.disabled = false; toast('Эта картинка не загрузилась. Выберите другую'); } },
   rmImg: () => { readEdit(); edit.img = ''; delete edit._full; modal(editHTML(edit, !S.card[edit.id])); },
   bober: b => bobTap(b),
   xpHelp: () => xpHelp(),
@@ -1485,6 +1516,7 @@ document.addEventListener('keydown', e => {
   if (typing) {
     if (e.key === 'Enter' && (tg.id === 'nt' || tg.id === 'ntr')) { e.preventDefault(); if (tg.id === 'nt' && !$('#ntr').value) $('#ntr').focus(); else addCard(); }
     if (e.key === 'Enter' && tg.id === 'nd-name') A.mkDeck();
+    if (e.key === 'Enter' && tg.id === 'pq') { e.preventDefault(); A.findGo(); }
     if (e.key === 'Enter' && (tg.id === 'mn' || tg.dataset.mn)) { e.preventDefault(); tg.blur(); }
     if (e.key === 'Tab' && !e.shiftKey && view.name === 'bulk' && tg.closest('.bulk')) { const ins = $$('.bulk input'); if (ins[ins.length - 1] === tg) { e.preventDefault(); tg.blur(); view.pend.push({}); $('.bulk').insertAdjacentHTML('beforeend', pendRow(view.pend.length - 1, {}, $$('.bulk .br').length + 1)); const all = $$('.bulk input'); all[all.length - 3].focus(); } }
     if (e.key === 'Enter' && view.name === 'bulk' && tg.closest('.bulk')) { e.preventDefault(); const ins = $$('.bulk input'), i = ins.indexOf(tg); tg.blur(); const nx = $$('.bulk input')[i + 1]; if (nx) nx.focus(); }
