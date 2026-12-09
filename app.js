@@ -819,8 +819,8 @@ function grade(inp, ans, lang) {
     const artBad = xa && va && xa[1] !== va[1];
     const full = v0;
     if (xb === vb || x === v) { if (artBad) { best = best || { ok: false, note: 'Неверный артикль' }; continue; } return { ok: true, note: va && !xa ? 'Полностью, с артиклем: ' + full : '' }; }
-    if (deacc(xb) === deacc(vb)) { if (artBad) { best = best || { ok: false, note: 'Неверный артикль' }; continue; } if (!best || !best.ok) best = { ok: true, note: 'Обратите внимание на знаки: ' + full }; continue; }
-    if (vb.length >= 5 && !artBad && lev(deacc(vb), deacc(xb)) <= 1 && (!best || !best.ok)) best = { ok: true, note: 'Опечатка, правильно: ' + full };
+    if (deacc(xb) === deacc(vb)) { if (artBad) { best = best || { ok: false, note: 'Неверный артикль' }; continue; } if (!best || !best.ok) best = { ok: true, note: 'Обратите внимание на знаки. Вы написали: ' + inp.trim() + ' → правильно: ' + full }; continue; }
+    if (vb.length >= 5 && !artBad && lev(deacc(vb), deacc(xb)) <= 1 && (!best || !best.ok)) best = { ok: true, note: 'Опечатка. Вы написали: ' + inp.trim() + ' → правильно: ' + full };
   }
   return best || { ok: false };
 }
