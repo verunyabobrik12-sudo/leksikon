@@ -14,7 +14,11 @@ const pl = (n, a, b, c) => { const m = n % 10, h = n % 100; return m === 1 && h 
 const cards = n => n + ' ' + pl(n, 'карточка', 'карточки', 'карточек');
 const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const ymd = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
-const today = () => ymd(new Date());
+// «учебный день» начинается в 4:00: занятия после полуночи не сбрасывают серию и не открывают новый лимит новых слов
+const DAYSHIFT = 4 * 3600e3;
+const dayDate = () => new Date(Date.now() - DAYSHIFT);
+const dayStartMs = () => { const d = dayDate(); d.setHours(0, 0, 0, 0); return d.getTime() + DAYSHIFT; };
+const today = () => ymd(dayDate());
 const LANGS = [['en','английский'],['de','немецкий'],['fr','французский'],['es','испанский'],['it','итальянский'],['pl','польский'],['pt','португальский'],['tr','турецкий'],['lt','литовский'],['zh','китайский'],['ja','японский'],['ko','корейский'],['xx','другой']];
 const langName = c => (LANGS.find(l => l[0] === c) || ['', 'другой'])[1];
 const RL = ['Новые', 'Не помню', 'Смутно', 'Средне', 'Почти', 'Знаю'];
@@ -58,7 +62,7 @@ function del(k, id) {
   delete S[k][id]; tombs[key] = t; dirty.add(key);
   itemPut(key, { ...t, dirty: 1 }); scheduleSync();
 }
-const setts = () => ({ goal: 20, auto: false, rate: 0.9, ret: 0.9, newPerDay: 25, newFrom: null, type: 'p', name: '', ...(S.set.main || {}) });
+const setts = () => ({ goal: 20, auto: false, rate: 0.9, ret: 0.9, newPerDay: 25, revPerDay: null, newFrom: null, type: 'p', name: '', ...(S.set.main || {}) });
 const saveSet = o => put('set', { ...setts(), ...o, id: 'main' });
 
 /* ---------- cloud sync (Supabase REST) ---------- */
@@ -253,13 +257,22 @@ function queueOf(cs, o) {
   fresh.sort((a, b) => dc(a) - dc(b) || a.created - b.created);
   return { due: due.map(x => x[0]), side, fresh: fresh.map(c => ikey(c.id, dirs(c)[0])), later: later.map(x => x[0]), freshCards: fresh };
 }
+// лимит повторений в день: по умолчанию 8 на каждое новое слово, но не меньше 100 (по расчёту FSRS обычная нагрузка около 6 на новое слово); 0 — без лимита
+const revCap = s => s.revPerDay == null ? Math.max(100, 8 * s.newPerDay) : s.revPerDay;
+// сколько сторон карточек уже повторено сегодня (не считая первого знакомства)
+function reviewedToday() {
+  const t0 = dayStartMs(); let n = 0;
+  Object.values(S.card).forEach(c => ['p', 'r'].forEach(d => { const st = c[d]; if (st && st.t >= t0 && st.n > 1) n++; }));
+  return n;
+}
 function todayPlan() {
   const s = setts(), day = S.day[today()] || {}, all = srcCards({ t: 'all' });
   const q = queueOf(all), from = s.newFrom && s.newFrom.length ? new Set(s.newFrom) : null;
   const pool = q.freshCards.filter(c => !from || from.has(c.deck));
   const nLeft = Math.max(0, s.newPerDay - (day.nw || 0)), sLeft = Math.max(0, s.newPerDay - (day.nr || 0));
   const leech = all.filter(c => isLeech(c));
-  return { rev: [...q.due, ...q.side.slice(0, sLeft)], due: q.due.length, side: Math.min(q.side.length, sLeft), fresh: pool.slice(0, nLeft).map(c => c.id), pool: pool.length, nLeft, leech, leechNo: leech.filter(c => !c.mn).length };
+  const cap = revCap(s), room = cap ? Math.max(0, cap - reviewedToday()) : Infinity, dueNow = q.due.slice(0, room);   // самые забытые первыми, остальные ждут до завтра
+  return { rev: [...dueNow, ...q.side.slice(0, sLeft)], over: q.due.length - dueNow.length, due: dueNow.length, side: Math.min(q.side.length, sLeft), fresh: pool.slice(0, nLeft).map(c => c.id), pool: pool.length, nLeft, leech, leechNo: leech.filter(c => !c.mn).length };
 }
 function newCard(deck, o) { return { id: uid(), deck, term: '', tr: '', ex: '', note: '', mn: '', img: '', star: false, conf: 0, due: 0, reps: 0, streak: 0, created: now() + Math.random(), ...o }; }
 function newDeck(name, lang, folder) { return put('deck', { id: uid(), name: name || 'Новая колода', lang: lang || 'en', dir: 'fwd', folder: folder || '', created: now(), used: now(), best: 0 }); }
@@ -315,7 +328,7 @@ function pathCard() {
   const seg = M.map(([s], i) => { const e = ends[i], f = Math.max(0, Math.min(1, (k - s) / (e - s))); return `<div><span style="width:${f * 100}%"></span></div>`; }).join('');
   return `<div class="pathc"><div class="row sp"><h2>${tr.length ? 'Путь в Стамбул' : 'Ваш путь'}</h2><b class="pk">${k} / ${cs.length}</b></div><div class="steps">${seg}</div><div class="stl">${M.map(([s, l]) => `<span class="${k >= s ? 'on' : ''}">${l}</span>`).join('')}</div><p class="sm mut">Слово считается выученным с оценкой «почти» или «знаю».</p></div>`;
 }
-function streakDays() { const d = new Date(); let s = 0; if (!(S.day[ymd(d)] && S.day[ymd(d)].n)) d.setDate(d.getDate() - 1); while (S.day[ymd(d)] && S.day[ymd(d)].n) { s++; d.setDate(d.getDate() - 1); } return s; }
+function streakDays() { const d = dayDate(); let s = 0; if (!(S.day[ymd(d)] && S.day[ymd(d)].n)) d.setDate(d.getDate() - 1); while (S.day[ymd(d)] && S.day[ymd(d)].n) { s++; d.setDate(d.getDate() - 1); } return s; }
 function fmtDue(c) { if (isFresh(c)) return 'новая'; if (isDue(c)) return 'повторить сейчас'; const d = c.due - now(); if (d <= 0) return 'повторить сейчас'; if (d < 3600e3) return 'через ' + Math.max(1, Math.round(d / 60e3)) + ' мин'; if (d < DAY) return 'через ' + Math.round(d / 3600e3) + ' ч'; const n = Math.round(d / DAY); return 'через ' + n + ' ' + pl(n, 'день', 'дня', 'дней'); }
 function barHTML(st, big) { if (!st.n) return `<div class="bar${big ? ' big' : ''}"></div>`; return `<div class="bar${big ? ' big' : ''}">${[1, 2, 3, 4, 5, 0].map(k => st.by[k] ? `<span ${big ? `data-act="filt" data-k="${k}" title="${RL[k]}: ${st.by[k]}"` : ''} style="width:${st.by[k] / st.n * 100}%;background:var(--c${k})"></span>` : '').join('')}</div>`; }
 function srcCards(src) {
@@ -489,9 +502,10 @@ function planBar() {
   const chip = (n, l, act) => `<button class="pchip" data-act="${act}" ${n ? '' : 'disabled'}><b>${n}</b><span>${l}</span></button>`;
   const nm = setts().name.trim(), lv = level(xpAll());
   const msg = next ? (P.rev.length && P.fresh.length ? `Сегодня ${P.rev.length} на повтор и ${P.fresh.length} ${pl(P.fresh.length, 'новое слово', 'новых слова', 'новых слов')}. Погрызём?` : P.rev.length ? `${P.rev.length} ${pl(P.rev.length, 'слово ждёт', 'слова ждут', 'слов ждут')} повторения. Погрызём?` : P.fresh.length ? `Сегодня ${P.fresh.length} ${pl(P.fresh.length, 'новое слово', 'новых слова', 'новых слов')}. Погрызём?` : 'Есть сложные слова — разберём их вместе?') : sk ? `План выполнен! ${hi()[1]} Серия ${sk} ${pl(sk, 'день', 'дня', 'дней')} — завтра продолжим.` : 'На сегодня всё. Можно повторить любую колоду ниже.';
+  const overNote = P.over ? `<br><span class="sm">Лимит повторений на сегодня: ещё ${P.over} подождут до завтра.</span>` : '';
   return `<div class="planbar"><div class="hrow"><div class="who"><span class="ava2">${nm ? esc(nm[0].toUpperCase()) : ME}</span><h1>${hi()[0]}${nm ? ', ' + esc(nm) : ''}!</h1></div><span class="flame${sk ? '' : ' off'}" title="Дней подряд">${FLAME}${sk}</span></div>
     <div class="lvl" data-act="xpHelp"><div class="lt"><span>${lv.name}, уровень ${lv.L}</span><span>${lv.cur} / ${lv.need} XP</span></div><div class="xbar"><span style="width:${lv.cur / lv.need * 100}%"></span></div></div>
-    <div class="mascot"><button type="button" class="bobbtn" data-act="bober" data-base="${!next && sk ? 'sleep' : ''}" aria-label="Бобр">${beaver(!next && sk ? 'sleep' : '')}</button><div class="bub" aria-live="polite">${msg}</div></div>
+    <div class="mascot"><button type="button" class="bobbtn" data-act="bober" data-base="${!next && sk ? 'sleep' : ''}" aria-label="Бобр">${beaver(!next && sk ? 'sleep' : '')}</button><div class="bub" aria-live="polite">${msg}${overNote}</div></div>
     <div class="pchips">${chip(P.rev.length, 'повторить', 'today')}${chip(P.fresh.length, 'новые', 'learnNew')}${chip(P.leech.length, 'сложные', 'leech')}</div>
     ${next ? `<button class="btn go big-go" data-act="${next}">${next === 'today' ? 'Учить' : next === 'learnNew' ? 'Учить новые слова' : 'Сложные слова'}<small>около ${mins} мин</small></button>` : ''}</div>`;
 }
@@ -1027,20 +1041,20 @@ function vLeech() {
 
 /* ---------- stats ---------- */
 function forecast(days) {
-  const out = Array(days).fill(0), d0 = new Date(); d0.setHours(0, 0, 0, 0); const t0 = d0.getTime();
+  const out = Array(days).fill(0), t0 = dayStartMs();
   srcCards({ t: 'all' }).forEach(c => active(c).forEach(d => { const s = stOf(c, d); if (!s) return; const i = Math.max(0, Math.floor((s.due - t0) / DAY)); if (i < days) out[i]++; }));
   return out;
 }
 function vStats() {
   const all = srcCards({ t: 'all' }), st = stats(all), days = [];
-  for (let i = 29; i >= 0; i--) { const d = new Date(); d.setDate(d.getDate() - i); const k = ymd(d); days.push({ k, n: (S.day[k] || {}).n || 0, d }); }
+  for (let i = 29; i >= 0; i--) { const d = dayDate(); d.setDate(d.getDate() - i); const k = ymd(d); days.push({ k, n: (S.day[k] || {}).n || 0, d }); }
   const max = Math.max(10, ...days.map(x => x.n)), total = days.reduce((s, x) => s + x.n, 0), active = days.filter(x => x.n).length;
   const okAll = Object.values(S.day).reduce((s, x) => s + (x.ok || 0), 0), nAll = Object.values(S.day).reduce((s, x) => s + (x.n || 0), 0);
   return `<section class="band"><div class="wrap" style="display:grid;gap:32px">
   <div><h2>За 30 дней: ${cards(total)}</h2><p class="mut" style="margin-top:6px">Занимались ${active} ${pl(active, 'день', 'дня', 'дней')} из 30, серия сейчас ${streakDays()} ${pl(streakDays(), 'день', 'дня', 'дней')}.</p></div>
   <div><div class="days">${days.map(x => `<span class="${x.n ? '' : 'z'}" style="height:${Math.max(2, x.n / max * 100)}%" title="${x.d.toLocaleDateString('ru-RU')}: ${x.n}"></span>`).join('')}</div>
     <div class="row sp sm mut" style="margin-top:6px"><span>${days[0].d.toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' })}</span><span>сегодня</span></div></div>
-  <div><h3>Повторения на 14 дней вперёд</h3>${(() => { const f = forecast(14), mx = Math.max(10, ...f); return `<div class="days fc">${f.map((n, i) => { const d = new Date(); d.setDate(d.getDate() + i); return `<span style="height:${Math.max(2, n / mx * 100)}%" title="${d.toLocaleDateString('ru-RU')}: ${n}"><i>${n || ''}</i></span>`; }).join('')}</div><div class="row sp sm mut" style="margin-top:6px"><span>сегодня, вместе с просроченными</span><span>через 2 недели</span></div>`; })()}</div>
+  <div><h3>Повторения на 14 дней вперёд</h3>${(() => { const f = forecast(14), mx = Math.max(10, ...f); return `<div class="days fc">${f.map((n, i) => { const d = dayDate(); d.setDate(d.getDate() + i); return `<span style="height:${Math.max(2, n / mx * 100)}%" title="${d.toLocaleDateString('ru-RU')}: ${n}"><i>${n || ''}</i></span>`; }).join('')}</div><div class="row sp sm mut" style="margin-top:6px"><span>сегодня, вместе с просроченными</span><span>через 2 недели</span></div>`; })()}</div>
   <div class="kp"><div><b>${st.n}</b>карточек всего</div><div><b>${st.by[4] + st.by[5]}</b>знаете уверенно (4–5)</div><div><b>${st.m}%</b>освоено</div><div><b>${nAll ? Math.round(okAll / nAll * 100) : 0}%</b>верных ответов за всё время</div><div><b>${srcCards({ t: 'leech' }).length}</b>трудных слов</div></div>
   <div><h3>По колодам</h3><div style="margin-top:10px">${decks().map(d => { const s = stats(cardsOf(d.id)); return `<div class="drow"><button class="link" style="text-align:left;padding:0" data-act="open" data-id="${esc(d.id)}">${esc(d.name)}</button>${barHTML(s)}<span class="n">${s.m}%</span></div>`; }).join('') || '<p class="mut">Колод пока нет.</p>'}</div></div>
   </div></section>`;
@@ -1063,6 +1077,8 @@ function vSettings() {
     <div class="panel"><h3>Аккаунт и синхронизация</h3>${acc}</div>
     <div class="panel"><h3>Занятия</h3>
       <label class="f">Новых слов в день<input type="number" id="s-new" min="0" max="100" step="5" value="${s.newPerDay}" inputmode="numeric"></label>
+      <label class="f">Повторений в день, не больше<input type="number" id="s-rev" min="0" max="1000" step="10" value="${revCap(s)}" inputmode="numeric"></label>
+      <p class="sm mut">0 — без лимита. Самые забытые слова идут первыми, остальные переносятся на завтра: после перерыва очередь не вырастает в гору.</p>
       <div class="row sp"><span class="sm">Новые слова брать: <b>${s.newFrom && s.newFrom.length ? s.newFrom.length === 1 && S.deck[s.newFrom[0]] ? esc(S.deck[s.newFrom[0]].name) : 'из ' + s.newFrom.length + ' ' + pl(s.newFrom.length, 'колоды', 'колод', 'колод') : 'из всех колод по порядку'}</b></span><button class="btn sm" data-act="newFromPick">Выбрать</button></div>
       <label class="f">Писать ответ перед оценкой<select id="s-type"><option value="p" ${s.type === 'p' ? 'selected' : ''}>Когда вспоминаю слово на изучаемом языке</option><option value="all" ${s.type === 'all' ? 'selected' : ''}>Всегда</option><option value="off" ${s.type === 'off' ? 'selected' : ''}>Нет, отвечаю вслух</option></select></label>
       <label class="chk"><input type="checkbox" id="s-auto" ${s.auto ? 'checked' : ''} ${canSpeak ? '' : 'disabled'}>Произносить слово автоматически</label>
@@ -1108,7 +1124,7 @@ function importData(txt) {
   (j.imgs || []).forEach(r => { const id = iId(r && r.id), data = iImg(r && r.data); if (id && data && cid.has(id)) items.push(['img', { id, data }]); });
   (j.days || []).forEach(r => { const d = cleanDay(r); if (d) { const ex = S.day[d.id]; if (!ex || (d.n || 0) > (ex.n || 0)) items.push(['day', d]); } });
   if (j.set && typeof j.set === 'object' && !S.set.main) {          // настройки берём только на устройстве, где своих ещё нет
-    const t = j.set, o = { id: 'main', goal: iNum(t.goal) || 20, auto: t.auto === true, rate: iNum(t.rate) || 0.9, ret: iNum(t.ret) || 0.9, newPerDay: Math.min(100, iNum(t.newPerDay)), type: /^\w{1,10}$/.test(t.type) ? t.type : 'p', name: iStr(t.name, 40), newFrom: Array.isArray(t.newFrom) ? t.newFrom.map(iId).filter(Boolean) : null };
+    const t = j.set, o = { id: 'main', goal: iNum(t.goal) || 20, auto: t.auto === true, rate: iNum(t.rate) || 0.9, ret: iNum(t.ret) || 0.9, newPerDay: Math.min(100, iNum(t.newPerDay)), revPerDay: t.revPerDay == null ? null : Math.min(1000, iNum(t.revPerDay)), type: /^\w{1,10}$/.test(t.type) ? t.type : 'p', name: iStr(t.name, 40), newFrom: Array.isArray(t.newFrom) ? t.newFrom.map(iId).filter(Boolean) : null };
     items.push(['set', o]);
   }
   putMany(items);
@@ -1428,6 +1444,7 @@ document.addEventListener('change', async e => {
   if (t.dataset && (t.dataset.bid || t.dataset.bn != null) && view.name === 'bulk') bulkChange(t);
   if (t.id === 'fileCSV' && t.files[0]) { const f = t.files[0]; $('#im').value = await readTextFile(f); $('#im-file').textContent = f.name; const n = $('#im-name'); if (n && !n.value) n.value = f.name.replace(/\.[^.]+$/, ''); impPreview(); }
   if (t.id === 'starOnly') { view.starOnly = t.checked; render(); }
+  if (t.id === 's-rev') saveSet({ revPerDay: Math.max(0, Math.min(1000, Math.round(+t.value || 0))) });
   if (t.id === 's-new') saveSet({ newPerDay: Math.max(0, Math.min(100, Math.round(+t.value || 0))) });
   if (t.id === 's-type') saveSet({ type: t.value });
   if (t.id === 's-name') { saveSet({ name: t.value.trim().slice(0, 40) }); render(); toast('Сохранено'); }
