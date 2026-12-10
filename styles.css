@@ -602,3 +602,157 @@ body.focus{--mut:#6f5a47}
 .pt span{font-size:11px;text-align:center}
 .pt:hover,.pt:focus-visible{border-color:var(--co)}
 .pt:disabled{opacity:.5}
+
+/* ---------- грамматика ---------- */
+.nav button[hidden]{display:none}
+.gwrap{max-width:820px;margin:0 auto;display:grid;gap:16px}
+.ghead{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.ghead .gbob{width:84px;flex:none}
+.glock{background:var(--card);border:1.5px solid var(--line)}
+.gact{display:grid;gap:10px}
+.gbig{display:grid;gap:2px;text-align:left;border:0;border-radius:18px;padding:16px 18px;background:var(--co);color:#fff;cursor:pointer;font:inherit;box-shadow:var(--sh)}
+.gbig b{font-size:18px;line-height:1.25}
+.gbig .sm{opacity:.85}
+.gbig.err{background:#fff;color:var(--ink);border:2px solid var(--c2)}
+.gbig.err .sm{color:var(--c2);opacity:1;font-weight:800}
+.llist{display:grid;gap:8px}
+.lrow{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:12px;align-items:center;text-align:left;background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:10px 14px;cursor:pointer;font:inherit;color:inherit;min-height:58px}
+.lrow:hover{border-color:var(--co)}
+.lrow .ln{width:36px;height:36px;border-radius:50%;background:var(--soft);display:grid;place-items:center;font-weight:800;color:var(--co)}
+.lrow.done .ln{background:var(--c5);color:#fff}
+.lrow .lt{display:grid;gap:1px}
+.lrow .lt b{line-height:1.25}
+.lrow .ls{display:grid;justify-items:end;gap:2px}
+.lrow .ls b.ok{color:var(--c5)}.lrow .ls b.mid{color:var(--c2)}
+.gread{font-size:13px;color:var(--c5);font-weight:700}
+.gsrc{margin-top:8px}
+.lesson h2{font-size:clamp(24px,3vw,30px)}
+.ltools{display:flex;flex-wrap:wrap;gap:8px}
+.ltoc{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none;position:sticky;top:60px;z-index:5;background:var(--bg);padding-top:6px}
+.ltoc::-webkit-scrollbar{display:none}
+.ltoc button{flex:none;border:1.5px solid var(--line);background:var(--card);border-radius:999px;padding:6px 12px;font:inherit;font-size:14px;cursor:pointer;white-space:nowrap;max-width:260px;overflow:hidden;text-overflow:ellipsis}
+.ltext{background:var(--card);border-radius:20px;padding:clamp(16px,3vw,28px);font-weight:500;font-size:17px;line-height:1.6;overflow-wrap:anywhere;box-shadow:var(--sh)}
+.ltext p{margin:0 0 .55em}
+.ltext h3{font-size:19px;font-weight:800;margin:1.6em 0 .6em;padding-top:.6em;border-top:2px solid var(--line);scroll-margin-top:120px;color:var(--coF);color:#654730}
+.ltext h3:first-child{margin-top:0;border-top:0;padding-top:0}
+.ltext b{font-weight:800}
+.ltext em{font-style:normal}
+.ltext .cr{color:#D0342C}.ltext .cb{color:#2A55C9}.ltext .cg{color:#1F8A4C}.ltext .co{color:#C25E00}.ltext .cv{color:#8A3C93}
+.ltext img{max-width:100%;height:auto;display:block;margin:8px 0;border-radius:6px;background:#fff}
+.ltext .tw{overflow-x:auto;margin:8px 0}
+.ltext table{border-collapse:collapse;font-size:15px;min-width:50%}
+.ltext td,.ltext th{border:1px solid var(--line);padding:5px 8px;vertical-align:top}
+.ltext td p,.ltext th p{margin:0}
+.ltext ul,.ltext ol{padding-left:1.3em;margin:0 0 .6em}
+.ltext details{margin:6px 0 12px;border:1.5px solid var(--line);border-radius:12px;background:var(--soft)}
+.ltext details>summary{cursor:pointer;padding:10px 14px;font-weight:800;color:var(--co);list-style:none;min-height:44px}
+.ltext details>summary::before{content:'▸ ';}
+.ltext details[open]>summary::before{content:'▾ ';}
+.ltext details>summary::-webkit-details-marker{display:none}
+.ltext details>.subb{padding:4px 14px 12px}
+.ltext a{color:var(--co);font-weight:700}
+.ltext .aud{display:inline-flex;align-items:center;gap:6px;border:1.5px solid var(--line);background:var(--soft);border-radius:999px;padding:4px 12px 4px 8px;font:inherit;font-size:15px;cursor:pointer;margin:2px 0}
+.ltext .aud svg{width:18px;height:18px;color:var(--co)}
+.lend{display:grid;gap:10px;margin-top:4px}
+.gex .gq{background:var(--card);border:1.5px solid var(--line)}
+.gqq{font-size:clamp(20px,3vw,24px);font-weight:700;line-height:1.35}
+.gru{font-size:18px;line-height:1.4}
+.gbl{display:inline-block;min-width:3em;border-bottom:2.5px solid var(--co);color:transparent}
+.opts.g1{grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr))}
+.gline{min-height:58px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px;border-radius:14px;border:2px dashed var(--line);background:var(--soft)}
+.gline.ok{border:2px solid var(--ok)}.gline.no{border:2px solid var(--bad)}
+.gpool{display:flex;flex-wrap:wrap;gap:8px}
+.tile{border:1.5px solid var(--line);background:#fff;border-radius:12px;padding:8px 14px;min-height:44px;font:inherit;font-size:18px;font-weight:700;cursor:pointer;box-shadow:0 2px 0 var(--line)}
+.tile.gone{visibility:hidden}
+.tile:disabled{cursor:default}
+.gans{font-size:20px;font-weight:700;padding:10px 14px;border-radius:12px}
+.gans.ok{background:color-mix(in srgb,var(--ok) 15%,var(--card))}.gans.no{background:color-mix(in srgb,var(--bad) 13%,var(--card));text-decoration:line-through;text-decoration-thickness:1.5px}
+.gwl{display:grid;gap:2px;max-height:52vh;overflow:auto;margin:8px 0}
+.gwl .chk{align-items:flex-start;min-height:36px}
+.tabs{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
+.ltext{line-height:1.5}
+.lrow .ln svg{width:20px;height:20px}
+/* грамматика: курсы из учебников */
+.gcourse{margin:14px 0;border:1.5px solid var(--line);border-radius:16px;background:var(--card,#fff)}
+.gcourse>summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;min-height:52px}
+.gcourse>summary::-webkit-details-marker{display:none}
+.gcourse>summary .gct{display:flex;flex-direction:column;gap:2px}
+.gcourse>summary .gct b{font-size:17px}
+.gcourse>summary::after{content:'▸';color:var(--co);font-weight:800}
+.gcourse[open]>summary::after{content:'▾'}
+.gcourse>.llist{padding:0 10px 10px}
+.ltext .bpage{margin:10px 0 18px}
+.ltext .bpage img{width:100%;max-width:820px;margin:0 auto;border:1px solid var(--line);box-shadow:0 1px 4px rgba(0,0,0,.06)}
+.ltext .bpage figcaption{text-align:center;font-size:13px;color:var(--mut,#888);margin-top:4px}
+.ltext h4{font-size:16px;font-weight:800;margin:1.2em 0 .4em}
+.ltext ul.wl{columns:2 260px;column-gap:28px;padding-left:0;list-style:none}
+.ltext ul.wl li{break-inside:avoid;padding:3px 0;border-bottom:1px dashed var(--line)}
+.ltext ul.say{padding-left:1.1em}
+.ltext ul.say li{margin:.45em 0}
+.ltext .gkey{font-size:15px;line-height:1.6;word-spacing:.05em}
+.lrow .ln{font-size:15px;letter-spacing:-.02em}
+.ltext .bpage img{cursor:zoom-in}
+.gzoom{position:fixed;inset:0;z-index:200;background:rgba(30,22,15,.92)}
+.gzoom .gzs{position:absolute;inset:0;overflow:auto;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y pinch-zoom}
+.gzoom .gzs img{display:block;width:max(100%,980px);max-width:none;margin:0 auto;background:#fff}
+.gzoom .gzx{position:fixed;top:max(12px,env(safe-area-inset-top));right:12px;z-index:1;width:48px;height:48px;border-radius:50%;border:0;background:#fff;color:#3b2a1c;font-size:22px;font-weight:800;box-shadow:0 2px 10px rgba(0,0,0,.3);cursor:pointer}
+.ltext table.tw{font-size:15px}
+.ltext table.tw td,.ltext table.tw th{hyphens:none;word-break:normal;overflow-wrap:normal;padding:6px 8px}
+.ltext table.tw td:first-child{white-space:nowrap}
+.gcourse>summary>.sm{white-space:nowrap}
+.ltext table.tw{display:block;overflow-x:auto;max-width:100%}
+/* курс турецкого: диалог и пометка к уроку */
+.ltext .kdlg{background:var(--card);border-radius:14px;padding:12px 16px;margin:10px 0}
+.ltext p.kl{margin:6px 0}
+.ltext p.lnote{background:color-mix(in srgb,var(--co) 10%,transparent);border-radius:12px;padding:10px 14px}
+.gwrap>.gcourse{margin:0}
+.gcourse>summary .gct{flex:1 1 auto;min-width:0}
+.gcourse>summary>.sm,.gcourse>summary::after{flex:none}
+/* теория: суть, сборка слова, примеры, ловушки */
+.ltext .gk{display:block;font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--co);margin-bottom:6px}
+.ltext .gbox{border-radius:14px;padding:14px 16px;margin:12px 0}
+.ltext .gbox p{margin:4px 0}
+.ltext .gidea{background:color-mix(in srgb,var(--co) 9%,var(--card))}
+.ltext .gbig-tr{font-size:22px;font-weight:700;margin-top:10px!important}
+.ltext .gbig-ru{color:var(--mut)}
+.ltext b.sf{color:var(--co)}
+.ltext b.pe{color:#1f7a6d}
+.ltext .gbuild{display:grid;gap:8px;margin:8px 0 12px}
+.ltext .grow{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;padding:10px 12px;border-radius:12px;background:var(--soft)}
+.ltext .gparts{display:inline-flex;flex-wrap:wrap;gap:4px}
+.ltext .gp{padding:3px 8px;border-radius:8px;font-weight:700;background:var(--card)}
+.ltext .gp.sf{color:var(--co);background:color-mix(in srgb,var(--co) 12%,var(--card))}
+.ltext .gp.pe{color:#1f7a6d;background:color-mix(in srgb,#1f7a6d 12%,var(--card))}
+.ltext .gp.bf{color:var(--mut)}
+.ltext .geq{color:var(--mut)}
+.ltext .gres{font-size:18px}
+.ltext .gnote{flex-basis:100%;font-size:14px;color:var(--mut)}
+.ltext ul.gexl{list-style:none;padding:0;margin:6px 0 12px;display:grid;gap:2px}
+.ltext ul.gexl li,.ltext .gcol p{display:flex;flex-direction:column;padding:8px 0;border-bottom:1px solid var(--line)}
+.ltext .tr{font-weight:600}
+.ltext .ru{font-size:15px;color:var(--mut)}
+.ltext .gcmp{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:8px 0 12px}
+.ltext .gcol{border:1.5px solid var(--line);border-radius:12px;padding:10px 14px}
+.ltext .gcol p:last-child{border-bottom:0}
+.ltext .gtrap{background:color-mix(in srgb,#c0392b 7%,var(--card))}
+.ltext .gtrap .gk{color:#b03a2e}
+.ltext .gbad{color:#b03a2e;text-decoration:line-through;text-decoration-thickness:1px}
+.ltext .ggood{color:#1f7a6d;font-weight:700}
+.ltext .gsum{border:1.5px dashed var(--co)}
+.ltext .gsum ul{margin:0;padding-left:18px}
+.ltext .gchk{margin:14px 0}
+.ltext .gchk details>summary{font-weight:600;color:var(--ink)}
+.ltext .gchk .subb{font-weight:700;color:#1f7a6d}
+.ltext .nw{white-space:nowrap}
+.ltoc button.pri{background:var(--co);color:#fff;border-color:var(--co)}
+.lend .lexh{margin:0}
+.lend .ltools{margin-top:4px}
+.ltext ul.gx2{list-style:none;padding:0;margin:6px 0 12px}
+.ltext ul.gx2 li{padding:4px 0}
+.ltext ul.gx2 .ru{font-size:inherit}
+.ltext p.gnote2{font-size:15px;color:var(--mut);border-left:3px solid var(--line);padding-left:12px}
+.ltext ol.gnu{padding-left:22px;margin:6px 0 12px}
+.ltext ol.gnu>li{margin:10px 0}
+.ltext ol.gnu ul.gx2{margin:4px 0 0}
+@media(max-width:480px){.ltext table.tw{font-size:14px}.ltext table.tw td,.ltext table.tw th{padding:5px 6px}}
+.ltext table.kt td:first-child{white-space:normal}

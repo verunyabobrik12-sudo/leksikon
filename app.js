@@ -37,7 +37,7 @@ function openIDB() { return new Promise((res, rej) => { const r = indexedDB.open
 let storeWarned = false;
 function storeErr(e) { console.warn(e); if (!storeWarned) { storeWarned = true; toast('Память устройства переполнена или недоступна'); } }
 
-let S = { deck: {}, card: {}, day: {}, set: {}, img: {} };
+let S = { deck: {}, card: {}, day: {}, set: {}, img: {}, gram: {} };
 const tombs = {};
 const dirty = new Set();
 const noDirty = o => { if (!o || !('dirty' in o)) return o; const { dirty, ...r } = o; return r; };   // служебная метка «не отправлено» не должна попадать в данные и в облако
@@ -159,7 +159,7 @@ async function sync() {
   if (changed && !busyView()) render();
   if (again) { again = false; scheduleSync(300); }
 }
-const busyView = () => ['study', 'learn', 'test', 'match', 'flip', 'bulk', 'leech'].includes(view.name) || !!$('#modal').innerHTML || (document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName));
+const busyView = () => ['study', 'learn', 'test', 'match', 'flip', 'bulk', 'leech', 'gex'].includes(view.name) || !!$('#modal').innerHTML || (document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName));
 async function signIn(email, pass, signup) {
   let j;
   if (signup) {
@@ -422,10 +422,10 @@ function go(name, p) { if (timer) { clearInterval(timer); timer = null; } view =
 const FOCUSV = ['study', 'learn', 'test', 'match', 'flip'];
 let NS = [], NI = -1, skipPop = 0;
 const srcDesc = s => !s ? { name: 'home' } : s.t === 'deck' ? { name: 'deck', id: s.id } : s.t === 'folder' ? { name: 'folder', f: s.f } : s.t === 'loose' ? { name: 'folder', f: '' } : s.t === 'leech' ? { name: 'leech' } : { name: 'home' };
-function descOf(v) { if (FOCUSV.includes(v.name)) return { ...srcDesc(v.src), fx: 1 }; return v.name === 'deck' || v.name === 'bulk' ? { name: v.name, id: v.id } : v.name === 'folder' ? { name: 'folder', f: v.f || '' } : { name: v.name }; }
+function descOf(v) { if (FOCUSV.includes(v.name)) return { ...srcDesc(v.src), fx: 1 }; return v.name === 'deck' || v.name === 'bulk' || v.name === 'lesson' || v.name === 'gex' ? { name: v.name, id: v.id } : v.name === 'folder' ? { name: 'folder', f: v.f || '' } : { name: v.name }; }
 const sameD = (a, b) => !!a && !!b && a.name === b.name && (a.id || '') === (b.id || '') && (a.f || '') === (b.f || '');
 const hashOf = d => '#/' + (d.name === 'home' ? '' : d.name + (d.id ? '/' + encodeURIComponent(d.id) : d.name === 'folder' ? '/' + encodeURIComponent(d.f || '') : ''));
-function hashDesc() { const p = location.hash.replace(/^#\/?/, '').split('/'), n = p[0] || 'home', x = p[1] != null ? decodeURIComponent(p[1]) : ''; if (n === 'deck' && S.deck[x]) return { name: 'deck', id: x }; if (n === 'bulk' && S.deck[x]) return { name: 'bulk', id: x }; if (n === 'folder' && decks().some(d => (d.folder || '') === x)) return { name: 'folder', f: x }; if (['stats', 'settings', 'leech'].includes(n)) return { name: n }; return { name: 'home' }; }
+function hashDesc() { const p = location.hash.replace(/^#\/?/, '').split('/'), n = p[0] || 'home', x = p[1] != null ? decodeURIComponent(p[1]) : ''; if (n === 'deck' && S.deck[x]) return { name: 'deck', id: x }; if (n === 'bulk' && S.deck[x]) return { name: 'bulk', id: x }; if (n === 'folder' && decks().some(d => (d.folder || '') === x)) return { name: 'folder', f: x }; if (['stats', 'settings', 'leech', 'gram'].includes(n)) return { name: n }; if ((n === 'lesson' || n === 'gex') && x) return { name: 'lesson', id: x }; return { name: 'home' }; }
 function navSync() {
   const d = descOf(view);
   saveLast(d);
@@ -459,9 +459,10 @@ function render() {
   const guest = SYNC_ON && !sess;
   document.body.classList.toggle('guest', guest);
   if (guest) { if (timer) { clearInterval(timer); timer = null; } view = { name: 'login' }; document.body.classList.remove('focus'); modalKeep(); app.innerHTML = vLogin(); return; }
-  const f = { home: vHome, deck: vDeck, study: vStudy, learn: vLearn, test: vTest, match: vMatch, flip: vFlip, bulk: vBulk, stats: vStats, settings: vSettings, leech: vLeech, folder: vFolder }[view.name] || vHome;
+  const f = { home: vHome, deck: vDeck, study: vStudy, learn: vLearn, test: vTest, match: vMatch, flip: vFlip, bulk: vBulk, stats: vStats, settings: vSettings, leech: vLeech, folder: vFolder, gram: vGram, lesson: vLesson, gex: vGEx }[view.name] || vHome;
   app.innerHTML = f();
-  $$('.nav button').forEach(b => b.classList.toggle('on', b.dataset.act === view.name || (b.dataset.act === 'home' && ['deck', 'bulk', 'leech', 'folder'].includes(view.name))));
+  $$('.nav button').forEach(b => b.classList.toggle('on', b.dataset.act === view.name || (b.dataset.act === 'home' && ['deck', 'bulk', 'leech', 'folder'].includes(view.name)) || (b.dataset.act === 'gram' && ['lesson', 'gex'].includes(view.name))));
+  { const gb = $('.nav [data-act="gram"]'); if (gb) gb.hidden = !gShow(); }
   document.body.classList.toggle('focus', ['study', 'learn', 'test', 'match', 'flip'].includes(view.name));
   const me = $('#me'); if (me) { const n = setts().name.trim(); me.innerHTML = n ? esc(n[0].toUpperCase()) : ME; }
   if (post) post();
@@ -1389,7 +1390,7 @@ const A = {
   bmore: () => { view.blank = (view.blank || 5) + 5; render(); },
   bdel: b => { const c = S.card[b.dataset.id]; if (!c) return; del('card', c.id); render(); toast('Карточка удалена', () => { put('card', c); render(); }); },
   multi: () => modal(multiHTML()),
-  acc: b => { const i = $('#ans'); if (!i) return; const st = i.selectionStart ?? i.value.length, en = i.selectionEnd ?? st; i.value = i.value.slice(0, st) + b.dataset.ch + i.value.slice(en); i.focus(); i.setSelectionRange(st + 1, st + 1); },
+  acc: b => { const i = $('#ans') || $('#gans'); if (!i) return; const st = i.selectionStart ?? i.value.length, en = i.selectionEnd ?? st; i.value = i.value.slice(0, st) + b.dataset.ch + i.value.slice(en); i.focus(); i.setSelectionRange(st + 1, st + 1); },
   mall: () => $$('[data-md]').forEach(x => x.checked = true),
   mgo: b => { const ids = $$('[data-md]:checked').map(x => x.dataset.md); if (!ids.length) { toast('Отметьте хотя бы одну колоду'); return; } modal(''); const src = { t: 'decks', ids }; if (b.dataset.m === 'study') { studySheet(src); return; } ({ learn: startLearn, test: startTest, flip: startFlip })[b.dataset.m](src); },
   pickCSV: () => { const f = $('#fileCSV'); f.value = ''; f.click(); },
@@ -1473,12 +1474,302 @@ async function auth(up) {
   catch (e) { msg.textContent = e.message === 'other-account' ? 'Здесь есть неотправленные карточки другого аккаунта. Сначала войдите в него' : /invalid login/i.test(e.message) ? 'Неверная почта или пароль' : /already registered/i.test(e.message) ? 'Такой аккаунт уже есть, нажмите «Войти»' : /not confirmed/i.test(e.message) ? 'Сначала подтвердите почту по ссылке из письма' : !navigator.onLine ? 'Нет сети' : e.message; }
 }
 
+/* ---------- грамматика: уроки курса турецкого (de-fa.ru, по учебнику Hitit) ----------
+   Тексты уроков лежат зашифрованными (data/g/*.bin): курс чужой, в открытом репозитории его не публикуем.
+   Ключ вводится один раз кодом доступа и хранится в настройках аккаунта (set.main.gk), поэтому на других устройствах открывается сам. */
+const GDIR = 'data/g/', GCACHE = 'lb-gram';
+const GR = { idx: null, key: null, pages: {}, busy: null, err: '', pre: false };
+const b64e = u => { let s = ''; const a = new Uint8Array(u); for (let i = 0; i < a.length; i += 0x8000) s += String.fromCharCode.apply(null, a.subarray(i, i + 0x8000)); return btoa(s); };
+const b64d = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+const gOn = () => !!setts().gk;
+const gShow = () => gOn() || hasTR();
+async function gKeyOf(raw) { return crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['decrypt']); }
+async function gOpen(buf, key) {
+  const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: buf.slice(0, 12) }, key, buf.slice(12));
+  const st = new Blob([pt]).stream().pipeThrough(new DecompressionStream('gzip'));
+  return JSON.parse(await new Response(st).text());
+}
+// файл курса: сначала свой кэш (курс не меняется, пока не сменилось имя файла), потом сеть
+async function gBuf(name) {
+  const url = new URL(GDIR + name, location.href).href;
+  let c = null; try { c = await caches.open(GCACHE); const hit = await c.match(url); if (hit) return await hit.arrayBuffer(); } catch (e) {}
+  const r = await fetch(url, { cache: 'no-cache' }); if (!r.ok) throw new Error('net');
+  const b = await r.arrayBuffer(); if (c) c.put(url, new Response(b.slice(0))).catch(() => {});
+  return b;
+}
+async function gIndex() {
+  if (GR.idx) return GR.idx;
+  if (!GR.key) GR.key = await gKeyOf(b64d(setts().gk));
+  GR.idx = await gOpen(await gBuf('index.bin'), GR.key);
+  setTimeout(gPrefetch, 3000);
+  return GR.idx;
+}
+async function gPage(id) {
+  if (GR.pages[id]) return GR.pages[id];
+  const it = gItem(id); if (!it) throw new Error('no');
+  return (GR.pages[id] = await gOpen(await gBuf(it.f), GR.key));
+}
+// один раз скачиваем весь курс, чтобы он открывался без интернета
+async function gPrefetch() {
+  if (GR.pre || !GR.idx || !navigator.onLine) return; GR.pre = true;
+  try {
+    const u2 = n => new URL(GDIR + n, location.href).href;
+    const c = await caches.open(GCACHE), want = new Set(['index.bin', ...gAll().map(x => x.f)].map(u2));
+    for (const k of await c.keys()) if (!want.has(k.url)) await c.delete(k);
+    // курсы со страницами книг большие: они скачиваются по урокам, когда урок открывают
+    const eager = ['index.bin', ...GR.idx.courses.filter(x => !x.lazy).flatMap(x => x.items.map(i => i.f))].map(u2);
+    for (const u of eager) { if (await c.match(u)) continue; try { const r = await fetch(u); if (r.ok) await c.put(u, r); } catch (e) { break; } }
+  } catch (e) {}
+}
+const gT = t => String(t || '').replace(/(^|[\s(/])-(?=[^\s\d])/g, '$1\u2011');   // «-yor» не разрывается после дефиса
+const BOOK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/></svg>';
+const gAll = () => GR.idx ? GR.idx.courses.flatMap(c => c.items) : [];
+const gItem = id => gAll().find(x => x.id === id);
+const gCourse = id => GR.idx ? GR.idx.courses.find(c => c.items.some(x => x.id === id)) : null;
+const gNum = it => !it || !it.n ? '' : /^§/.test(it.n) ? it.n : 'Урок ' + it.n;    // «Урок 1A», а у Штанова просто «§ 5»
+const gFolder = id => { const c = gCourse(id); return c && /^(c1|c2|ref)$/.test(c.id) ? 'Грамматика Hitit' : c && /^k/.test(c.id) ? 'Курс турецкого' : 'Грамматика ' + (c ? c.name.replace(/\..*$/, '') : ''); };
+const GOPEN = 'lb-gopen';
+document.addEventListener('toggle', e => {   // какие курсы раскрыты в списке — помним на этом устройстве
+  const d = e.target; if (!d.classList || !d.classList.contains('gcourse')) return;
+  const op = gOpenSet(); d.open ? op.add(d.dataset.c) : op.delete(d.dataset.c);
+  try { localStorage.setItem(GOPEN, JSON.stringify([...op])); } catch (er) {}
+}, true);
+const gOpenSet = () => { try { return new Set(JSON.parse(localStorage.getItem(GOPEN) || 'null') || ['ka1']); } catch (e) { return new Set(['ka1']); } };
+const gEx = id => (GR.idx && GR.idx.ex && GR.idx.ex[id]) || [];
+const gRec = id => S.gram[id] || { id };
+async function gUnlock(code) {
+  const enc = new TextEncoder(), base = await crypto.subtle.importKey('raw', enc.encode(code.trim().toLowerCase().replace(/\s+/g, '')), 'PBKDF2', false, ['deriveBits']);
+  const raw = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: enc.encode('lingvobobrik-gram-1'), iterations: 150000 }, base, 256);
+  const key = await gKeyOf(raw), idx = await gOpen(await gBuf('index.bin'), key);   // неверный код → ошибка расшифровки
+  GR.key = key; GR.idx = idx; saveSet({ gk: b64e(raw) }); setTimeout(gPrefetch, 1000);
+}
+// загрузка нужного перед показом экрана: показываем «загружаю», потом перерисовываем
+function gNeed(fn) {
+  if (GR.busy) return false;
+  GR.busy = (async () => { try { GR.err = ''; await fn(); } catch (e) { console.warn(e); GR.err = e.message === 'net' || !navigator.onLine ? 'Нет интернета, а этот урок ещё не скачан на устройство' : 'Не получилось открыть курс'; } GR.busy = null; if (['gram', 'lesson', 'gex'].includes(view.name)) render(); })();
+  return false;
+}
+const gWait = (back) => `<section class="band"><div class="wrap gwrap">${back || ''}${GR.err ? `<p class="fb no">${esc(GR.err)}</p><button class="btn" data-act="gRetry">Попробовать ещё раз</button>` : '<p class="mut">Открываю курс…</p>'}</div></section>`;
+
+/* общий экран раздела */
+function vGram() {
+  if (!gOn()) return `<section class="band"><div class="wrap gwrap"><h2>Грамматика</h2><div class="panel glock"><p>Уроки турецкого по учебникам: правила, слова, полезные фразы, упражнения с проверкой.</p><p class="sm mut">Курс личный, поэтому открывается по коду доступа. Код нужно ввести один раз: потом курс откроется на всех ваших устройствах.</p>
+    <form id="gkf" class="row"><input type="text" id="gk" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Код доступа" style="flex:1 1 200px"><button class="btn pri">Открыть</button></form><p class="sm" id="gk-msg" role="status"></p></div></div></section>`;
+  if (!GR.idx) { if (!GR.err) gNeed(gIndex); return gWait('<h2>Грамматика</h2>'); }
+  const due = gDue(), next = gNext();
+  const row = it => { const r = gRec(it.id), n = gEx(it.id).length, st = r.best != null ? `<b class="${r.best >= 80 ? 'ok' : 'mid'}">${r.best}%</b>` : r.read ? '<span class="gread">прочитан</span>' : ''; return `<button class="lrow${r.read || r.best != null ? ' done' : ''}" data-act="lesson" data-id="${esc(it.id)}"><span class="ln">${it.n ? esc(it.n) : BOOK}</span><span class="lt"><b>${esc(gT(it.t))}</b>${it.s ? `<span class="sm mut">${esc(it.s)}</span>` : ''}</span><span class="ls">${st}${n && r.best == null ? `<span class="sm mut">${n} упр.</span>` : ''}</span></button>`; };
+  return `<section class="band"><div class="wrap gwrap">
+  <div class="ghead"><h2>Грамматика</h2>${beaver('think', 'gbob')}</div>
+  <div class="gact">${next ? `<button class="gbig" data-act="lesson" data-id="${esc(next.id)}"><span class="sm">${gRec(next.id).read ? 'Продолжить' : 'Следующий урок'}</span><b>${esc(gNum(next))}. ${esc(gT(next.t))}</b></button>` : ''}
+  ${due.length ? `<button class="gbig err" data-act="gReview"><span class="sm">Повторить ошибки</span><b>${due.length} ${pl(due.length, 'задание', 'задания', 'заданий')} ждут</b></button>` : ''}</div>
+  ${(() => { const op = gOpenSet(); return GR.idx.courses.map(c => { const done = c.items.filter(it => { const r = gRec(it.id); return r.read || r.best != null; }).length;
+    return `<details class="gcourse" data-c="${esc(c.id)}"${op.has(c.id) ? ' open' : ''}><summary><span class="gct"><b>${esc(c.name)}</b>${c.note ? `<span class="sm mut">${esc(c.note)}</span>` : ''}</span><span class="sm mut">${done ? `${done} из ${c.items.length}` : c.items.length + ' ' + pl(c.items.length, 'урок', 'урока', 'уроков')}</span></summary><div class="llist">${c.items.map(row).join('')}</div></details>`; }).join(''); })()}
+  <p class="sm mut gsrc">Курс A1–B1 составлен по материалам: «İstanbul. Yabancılar için Türkçe A1» (учебник и рабочая тетрадь), курс de-fa.ru по учебнику Hitit, А. В. Штанов «Турецкий язык. Базовый курс» (МГИМО). В конце списка уроки de-fa целиком, для справки.</p></div></section>`;
+}
+function gNext() { const c = GR.idx.courses[0]; return c.items.find(it => { const r = gRec(it.id); return !(r.best != null && r.best >= 70) && !(r.read && !gEx(it.id).length); }) || null; }
+
+/* урок */
+function vLesson() {
+  const it = gItem(view.id), back = '<button class="back" data-act="gram">← Грамматика</button>';
+  if (!gOn()) return vGram();
+  if (!GR.idx || !it) { if (!GR.idx && !GR.err) gNeed(gIndex); else if (GR.idx && !it) return `<section class="band"><div class="wrap gwrap">${back}<p>Урок не найден</p></div></section>`; return gWait(back); }
+  const P = GR.pages[it.id];
+  if (!P) { if (!GR.err) gNeed(() => gPage(it.id)); return gWait(back); }
+  const r = gRec(it.id), ex = gEx(it.id), words = gWords(P);
+  const html = gHTML(P.html, P);
+  post = () => { if (view.sec) { const h = document.getElementById(view.sec); view.sec = null; if (h) h.scrollIntoView(); } };
+  const idx = gAll().indexOf(it), prev = gAll()[idx - 1], nxt = gAll()[idx + 1];
+  const gs = gGroups(it.id), bg = r.bg || {};
+  const exBtns = gs.length > 1 ? gs.map(([g, name]) => `<button class="btn ${bg[g] == null ? 'pri' : ''}" data-act="gex" data-id="${esc(it.id)}" data-g="${g}">${name}${bg[g] != null ? ` ${bg[g]}%` : ` (${gQs(it.id, g).length})`}</button>`).join('')
+    : ex.length ? `<button class="btn pri" data-act="gex" data-id="${esc(it.id)}">Упражнения${r.best != null ? ` ${r.best}%` : ` (${ex.length})`}</button>` : '';
+  const tools = `<div class="ltools">${exBtns}${words.length ? `<button class="btn" data-act="gWords">Слова урока в карточки (${words.length})</button>` : ''}</div>`;
+  return `<section class="band"><div class="wrap gwrap lesson">${back}
+  <h2>${it.n ? `${esc(gNum(it))}. ` : ''}${esc(gT(it.t))}</h2>
+  ${P.toc && P.toc.length > 1 ? `<nav class="ltoc">${P.toc.map((t, i) => `<button data-act="gSec" data-s="s${i + 1}">${esc(t.replace(/^\d+\s*\.\s*/, '').replace(/:$/, ''))}</button>`).join('')}${ex.length ? '<button class="pri" data-act="gSec" data-s="lend">Упражнения</button>' : ''}</nav>` : tools}
+  <article class="ltext" lang="ru">${html}</article>
+  <div class="lend" id="lend">${P.toc && P.toc.length > 1 && gs.length > 1 ? `<h3 class="lexh">Упражнения</h3><p class="sm mut">Сначала грамматика, потом слова и ситуации. Ошибки вернутся на повтор.</p>` : ''}${ex.length ? (() => { const nx = gs.length > 1 ? (gs.find(([g]) => bg[g] == null) || gs[0]) : null; return `<button class="btn pri big-go" data-act="gex" data-id="${esc(it.id)}"${nx ? ` data-g="${nx[0]}"` : ''}>${nx ? (bg[nx[0]] == null ? 'Упражнения: ' + nx[1].toLowerCase() : 'Ещё раз упражнения') : r.best != null ? 'Ещё раз упражнения' : 'К упражнениям'}</button>`; })() : `<button class="btn ${r.read ? '' : 'pri'}" data-act="gRead">${r.read ? 'Урок прочитан ✓' : 'Отметить урок прочитанным'}</button>`}${P.toc && P.toc.length > 1 ? tools.replace(/btn pri/g, 'btn') : ''}
+  <div class="row sp">${prev ? `<button class="link" data-act="lesson" data-id="${esc(prev.id)}">← ${prev.n ? esc(gNum(prev)) : esc(gT(prev.t))}</button>` : '<span></span>'}${nxt ? `<button class="link" data-act="lesson" data-id="${esc(nxt.id)}">${nxt.n ? esc(gNum(nxt)) : esc(gT(nxt.t))} →</button>` : ''}</div></div></div></section>`;
+}
+function gHTML(h, P) {
+  return h.replace(/<img data-src="([^"]*)"([^>]*)>/g, (m, s, rest) => { const d = P.img && P.img[s.replace(/&amp;/g, '&')]; return d ? `<img src="${d}"${rest} loading="lazy">` : ''; })
+    .replace(/<button class="aud" data-aud="([^"]*)">([\s\S]*?)<\/button>/g, (m, s, l) => P.aud && P.aud[s.replace(/&amp;/g, '&')] ? `<button class="aud" data-act="gAud" data-aud="${s}">${SPK}<span>${l}</span></button>` : `<span>${l}</span>`)
+    .replace(/<a data-lesson="([^"]*)">/g, (m, id) => gItem(id) ? `<a href="#" data-act="lesson" data-id="${id}">` : '<a>');
+}
+// пары «турецкое слово – перевод» из урока
+function gWords(P) {
+  if (P._w) return P._w;
+  const out = [], seen = new Set(), d = document.createElement('div');
+  d.innerHTML = P.html.replace(/<img[^>]*>/g, '').replace(/<details[\s\S]*?<\/details>/g, '');
+  d.querySelectorAll('p,li,td').forEach(p => {
+    const lines = []; let cur = ''; p.childNodes.forEach(n => { if (n.nodeName === 'BR') { lines.push(cur); cur = ''; } else cur += n.textContent; }); lines.push(cur);
+    lines.forEach(t => {
+      t = t.replace(/\s+/g, ' ').trim(); const m = t.match(/^([A-Za-zÇĞİIÖŞÜçğıöşüâîû'’ ()\-]{2,40}?)\s+[–—-]\s+([^A-Za-z]{2,60})$/);
+      if (!m || !/[а-яё]/i.test(m[2]) || /[а-яё]/i.test(m[1])) return;
+      const term = m[1].replace(/\s+/g, ' ').trim(), tr = m[2].replace(/[.;]$/, '').trim(), k = term.toLocaleLowerCase('tr');
+      if (term.split(' ').length > 4 || seen.has(k)) return; seen.add(k); out.push([term, tr]);
+    });
+  });
+  return (P._w = out);
+}
+function gWordsModal() {
+  const it = gItem(view.id), P = GR.pages[it.id], ws = gWords(P);
+  const have = new Set(Object.values(S.card).filter(c => langOf(c) === 'tr').flatMap(c => [c.term, c.tr]).map(x => norm(fw({ term: x }), 'tr')));
+  modal(`<h3>Слова урока ${esc(it.n || '')}</h3><p class="sm mut">Отмеченные слова попадут в колоду «${esc(it.n ? 'Урок ' + it.n : it.t)}» класса «${esc(gFolder(it.id))}». Слова, которые у вас уже есть, не отмечены.</p>
+  <div class="gwl">${ws.map(([t, r], i) => `<label class="chk"><input type="checkbox" data-gw="${i}" ${have.has(norm(t, 'tr')) ? '' : 'checked'}><span><b>${esc(t)}</b> — ${esc(r)}</span></label>`).join('')}</div>
+  <div class="row" style="justify-content:flex-end"><button class="btn" data-act="close">Отмена</button><button class="btn pri" data-act="gWordsAdd">Добавить</button></div>`);
+}
+
+/* упражнения */
+// подходы урока: грамматика, слова, ситуации — по 10–20 заданий вместо одного длинного списка
+const GNAME = { gr: 'Грамматика', w: 'Слова', p: 'Ситуации' };
+const gGrp = q => q.g || 'gr';
+// длинные подходы в сборке уже разрезаны на части: gr, gr2, gr3…; порядок: грамматика, слова, ситуации
+const gGroups = id => { const ks = [...new Set(gEx(id).map(gGrp))], base = k => k.replace(/\d+$/, ''), num = k => +(k.match(/\d+$/) || [1])[0];
+  return ks.sort((a, b) => Object.keys(GNAME).indexOf(base(a)) - Object.keys(GNAME).indexOf(base(b)) || num(a) - num(b))
+    .map(k => [k, (GNAME[base(k)] || 'Упражнения') + (ks.includes(base(k) + '2') ? ' ' + num(k) : '')]); };
+function gQs(id, g) {
+  if (id === 'review') return gDue().map(([lid, qi]) => ({ ...gEx(lid)[qi], lid, qi }));
+  return gEx(id).map((q, qi) => ({ ...q, lid: id, qi })).filter(q => !g || gGrp(q) === g);
+}
+function gStart(id, g) {
+  const qs = gQs(id, g).map(q => q.t === 'order' ? { ...q, pool: gTiles(q) } : q.t === 'pick' ? { ...q, opts: shuffle(q.o) } : q);
+  if (!qs.length) { toast('Заданий нет'); return; }
+  go('gex', { id, grp: g || '', qs: id === 'review' || /^w/.test(g || '') ? shuffle(qs) : qs, i: 0, ans: null, res: [], picked: [] });
+}
+const gTok = s => String(s).trim().split(/\s+/);
+function gTiles(q) { const a = gTok(Array.isArray(q.a) ? q.a[0] : q.a); return shuffle([...a, ...(q.x || [])].map((w, k) => ({ w, k }))); }
+const gN = s => String(s || '').toLocaleLowerCase('tr').replace(/̇/g, '').replace(/[’`]/g, "'").replace(/[.!?;:"«»…,]/g, ' ').replace(/\s+/g, ' ').trim();
+const gFlat = s => gN(s).normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/ı/g, 'i');
+// грамматика строгая: ı/i, ü/u, ö/o — это и есть гармония гласных, поэтому «почти» не засчитываем
+function gGrade(v, ans) {
+  const A2 = (Array.isArray(ans) ? ans : [ans]), x = gN(v);
+  if (!x) return { ok: false };
+  if (A2.some(a => gN(a) === x)) return { ok: true };
+  if (A2.some(a => gFlat(a) === gFlat(v))) return { ok: false, note: 'Почти: проверьте буквы с точками и хвостиками (ı/i, ü/u, ö/o, ş, ç, ğ)' };
+  const long = A2.find(a => gN(a).length >= 14 && lev(gFlat(a), gFlat(v)) <= 1);
+  if (long) return { ok: true, note: 'Опечатка, засчитано. Правильно: ' + long };
+  return { ok: false };
+}
+const gAns0 = q => Array.isArray(q.a) ? q.a[0] : q.t === 'pick' ? q.o[q.a || 0] : q.a;
+function vGEx() {
+  const E = view;
+  if (!gOn()) return vGram();
+  if (!GR.idx) { if (!GR.err) gNeed(gIndex); return gWait(); }
+  if (!E.qs) { view = { name: 'lesson', id: E.id }; return vLesson(); }
+  const it = gItem(E.id), title = E.id === 'review' ? 'Повтор ошибок' : it ? (gNum(it) || gT(it.t)) : '';
+  const back = `<button class="link" ${E.id === 'review' ? 'data-act="gram"' : `data-act="lesson" data-id="${esc(E.id)}"`}>← ${esc(title)}</button>`;
+  if (E.i >= E.qs.length) {
+    const ok = E.res.filter(r => r.ok).length, bad = E.res.filter(r => !r.ok), pc = Math.round(ok / E.res.length * 100);
+    return `<section class="band"><div class="study">${back}<h2>${pc >= 90 ? 'Отлично!' : pc >= 70 ? 'Хорошо' : 'Есть над чем поработать'}</h2>
+    <div class="row" style="gap:24px;align-items:flex-end"><div class="big-res">${pc}%</div><p class="mut">${ok} из ${E.res.length} верно${bad.length ? '. Ошибки вернутся на повтор завтра' : ''}</p></div>
+    ${bad.length ? `<div><h3>Ошибки</h3><div class="mist">${bad.map(r => `<div><b>${esc(r.q)}</b><span>${esc(r.a)}${r.given ? `<br><span class="sm mut">ваш ответ: ${esc(r.given)}</span>` : ''}</span></div>`).join('')}</div></div>` : ''}
+    <div class="row">${bad.length ? `<button class="btn pri" data-act="gBad">Сразу ещё раз ошибки</button>` : ''}${(() => { if (!E.grp) return ''; const bg = gRec(E.id).bg || {}, nx = gGroups(E.id).find(([g]) => g !== E.grp && bg[g] == null); return nx ? `<button class="btn pri" data-act="gex" data-id="${esc(E.id)}" data-g="${nx[0]}">Дальше: ${nx[1].toLowerCase()}</button>` : ''; })()}${E.id !== 'review' ? `<button class="btn" data-act="lesson" data-id="${esc(E.id)}">К уроку</button>` : ''}<button class="btn" data-act="gram">Все уроки</button></div></div></section>`;
+  }
+  const q = E.qs[E.i], A = E.ans;
+  const prog = `<div class="prog"><span>${E.i + 1} / ${E.qs.length}</span><div class="bar"><span style="width:${E.i / E.qs.length * 100}%;background:var(--co)"></span></div></div>`;
+  const ask = gAsk(q);
+  let body = '';
+  if (q.t === 'pick') body = `<div class="opts g1">${q.opts.map((o, k) => { const cls = A ? (o === q.o[q.a || 0] ? ' ok' : k === E.pick ? ' no' : '') : ''; return `<button class="opt${cls}" data-act="gPick" data-i="${k}" ${A ? 'disabled' : ''}>${esc(o)}</button>`; }).join('')}</div>`;
+  else if (q.t === 'order') {
+    const used = new Set(E.picked);
+    body = `<div class="gline${A ? (A.ok ? ' ok' : ' no') : ''}">${E.picked.length ? E.picked.map(k => `<button class="tile" data-act="gUntile" data-k="${k}" ${A ? 'disabled' : ''}>${esc(q.pool[k].w)}</button>`).join('') : '<span class="sm mut">Нажимайте на слова по порядку</span>'}</div>
+    <div class="gpool">${q.pool.map((t, k) => `<button class="tile${used.has(k) ? ' gone' : ''}" data-act="gTile" data-k="${k}" ${A || used.has(k) ? 'disabled' : ''}>${esc(t.w)}</button>`).join('')}</div>
+    ${A ? '' : `<div class="row"><button class="btn pri" data-act="gOrder" ${E.picked.length ? '' : 'disabled'}>Проверить</button><button class="btn" data-act="gGive">Не знаю</button></div>`}`;
+  } else {
+    body = A ? `<div class="gans ${A.ok ? 'ok' : 'no'}">${esc(A.given || '—')}</div>` : `<form id="gf" class="wf"><input type="text" id="gans" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" lang="tr" placeholder="${q.t === 'tr' ? 'Перевод на турецкий' : 'Ответ'}">${accKeys('tr')}<div class="row"><button class="btn pri">Проверить</button><button type="button" class="btn" data-act="gGive">Не знаю</button></div></form>`;
+  }
+  const fb = A ? `<div class="fb ${A.ok ? 'ok' : 'no'}">${A.ok ? (A.note ? esc(A.note) : hi()[1 + (E.i % 3)] || 'Верно!') : `Правильно: <b>${esc(gAns0(q))}</b>${A.note ? `<br><span class="sm">${esc(A.note)}</span>` : ''}`}${q.e ? `<br><span class="sm">${esc(q.e)}</span>` : ''}</div>
+    <div class="row"><button class="btn pri" id="gnext" data-act="gNext">${E.i + 1 < E.qs.length ? 'Дальше' : 'Результат'}</button>${canSpeak ? `<button class="btn" data-act="gSay">${SPK} Послушать</button>` : ''}${!A.ok && q.t !== 'pick' ? '<button class="link sm" data-act="gMine">Я ответила верно</button>' : ''}</div>` : '';
+  post = () => { const i = $('#gans'); if (i) i.focus(); else { const n = $('#gnext'); if (n) n.focus(); } };
+  return `<section class="band"><div class="study gex">${back}${prog}<div class="panel gq">${ask}${body}</div>${fb}</div></section>`;
+}
+// «ev___»: можно вписать только окончание — приклеим его к началу слова
+const gStem = q => { const m = String(q.q || '').match(/([A-Za-zÇĞİÖŞÜçğıöşüâ']+)_{2,}/); return m ? m[1] : ''; };
+function gAsk(q) {
+  const t = { pick: 'Выберите правильный вариант', type: gStem(q) ? 'Впишите окончание или всё слово' : 'Впишите форму', order: 'Соберите предложение', tr: 'Переведите на турецкий' }[q.t] || '';
+  const blank = s => esc(s).replace(/_{2,}/g, '<span class="gbl">___</span>');
+  return `<p class="sm mut">${esc(q.h || t)}</p>${q.q ? `<p class="gqq" lang="tr">${blank(q.q)}</p>` : ''}${q.ru ? `<p class="gru">${esc(q.ru)}</p>` : ''}`;
+}
+function gAnswer(ok, given, note) {
+  const E = view, q = E.qs[E.i];
+  E.ans = { ok, given, note }; E.res.push({ ok, q: q.q || q.ru, a: gAns0(q), given: ok ? '' : given, lid: q.lid, qi: q.qi });
+  gMark(q.lid, q.qi, ok, E.id === 'review'); logDay(ok); render();
+}
+// ошибки: коробки 0→1→2→3 с интервалами 1, 3, 7 дней; после трёх верных подряд задание уходит из повтора
+const GBOX = [1, 3, 7];
+function gMark(lid, qi, ok, rev) {
+  const r = gRec(lid), miss = { ...(r.miss || {}) }, m = miss[qi];
+  if (!ok) miss[qi] = { b: 0, due: dayStartMs() + DAY };
+  else if (m && (rev || m.due <= now())) { if (m.b + 1 >= GBOX.length) delete miss[qi]; else miss[qi] = { b: m.b + 1, due: dayStartMs() + GBOX[m.b + 1] * DAY }; }
+  put('gram', { ...r, miss });
+}
+function gDue() { const t = now(), out = []; Object.values(S.gram).forEach(r => Object.entries(r.miss || {}).forEach(([qi, m]) => { if (m.due <= t && gEx(r.id)[+qi]) out.push([r.id, +qi]); })); return out; }
+function gFinish() {
+  const E = view; if (E.id === 'review' || E.saved) return; E.saved = true;
+  const ok = E.res.filter(r => r.ok).length, pc = Math.round(ok / E.res.length * 100), r = gRec(E.id);
+  if (E.grp) {   // урок считается пройденным по среднему всех подходов; не пройденный подход — 0
+    const bg = { ...(r.bg || {}), [E.grp]: Math.max(pc, (r.bg || {})[E.grp] || 0) }, gs = gGroups(E.id);
+    const best = Math.round(gs.reduce((t, [g]) => t + (bg[g] || 0), 0) / gs.length);
+    put('gram', { ...r, bg, read: r.read || now(), last: pc, best: Math.max(best, r.best || 0), runs: (r.runs || 0) + 1, at: now() }); return;
+  }
+  put('gram', { ...r, read: r.read || now(), last: pc, best: Math.max(pc, r.best || 0), runs: (r.runs || 0) + 1, at: now() });
+}
+let gAudio = null;
+const GA = {
+  gram: () => { modal(''); go('gram'); },
+  gRetry: () => { GR.err = ''; render(); },
+  lesson: (b, e) => { if (e) e.preventDefault(); modal(''); const id = b.dataset.id; if (!GR.idx || !gItem(id)) { go('lesson', { id }); return; } const r = gRec(id); if (!r.seen) put('gram', { ...r, seen: now() }); go('lesson', { id }); },
+  gZoom: b => {   // страница книги во весь экран: можно листать и приближать пальцами
+    const z = document.createElement('div'); z.className = 'gzoom'; z.setAttribute('role', 'dialog');
+    z.innerHTML = `<button class="gzx" aria-label="Закрыть">✕</button><div class="gzs"><img src="${b.src}" alt=""></div>`;
+    const close = () => { z.remove(); document.removeEventListener('keydown', esc1); };
+    const esc1 = e => { if (e.key === 'Escape') close(); };
+    z.querySelector('.gzx').onclick = close; document.addEventListener('keydown', esc1); document.body.appendChild(z);
+  },
+  gSec: b => { const h = document.getElementById(b.dataset.s); if (h) h.scrollIntoView({ behavior: 'smooth' }); },
+  gRead: () => { const r = gRec(view.id); put('gram', { ...r, read: r.read ? 0 : now() }); render(); },
+  gex: b => { const r = gRec(b.dataset.id); if (!r.read) put('gram', { ...r, read: now() }); gStart(b.dataset.id, b.dataset.g || ''); },
+  gReview: () => gStart('review'),
+  gBad: () => { const E = view, bad = E.res.filter(r => !r.ok).map(r => ({ ...gEx(r.lid)[r.qi], lid: r.lid, qi: r.qi })); go('gex', { id: E.id, qs: bad.map(q => q.t === 'order' ? { ...q, pool: gTiles(q) } : q.t === 'pick' ? { ...q, opts: shuffle(q.o) } : q), i: 0, ans: null, res: [], picked: [], saved: true }); },
+  gPick: b => { const E = view, q = E.qs[E.i]; E.pick = +b.dataset.i; const v = q.opts[E.pick]; gAnswer(v === q.o[q.a || 0], v); },
+  gTile: b => { view.picked.push(+b.dataset.k); render(); },
+  gUntile: b => { const k = +b.dataset.k; view.picked = view.picked.filter(x => x !== k); render(); },
+  gOrder: () => { const E = view, q = E.qs[E.i], v = E.picked.map(k => q.pool[k].w).join(' '); gAnswer((Array.isArray(q.a) ? q.a : [q.a]).some(a => gN(a) === gN(v)), v); },
+  gGive: () => gAnswer(false, ''),
+  gMine: () => { const E = view, last = E.res[E.res.length - 1]; if (!last || last.ok) return; last.ok = true; E.ans.ok = true; E.ans.note = 'Засчитано по вашему слову'; const r = gRec(last.lid), miss = { ...(r.miss || {}) }; delete miss[last.qi]; put('gram', { ...r, miss }); render(); },
+  gNext: () => { const E = view; E.i++; E.ans = null; E.pick = null; E.picked = []; if (E.i >= E.qs.length) gFinish(); render(); window.scrollTo(0, 0); },
+  gSay: () => { const q = view.qs[view.i]; speak(String(gAns0(q)).replace(/_+/g, ' '), 'tr'); },
+  gAud: async b => { const P = GR.pages[view.id], f = P && P.aud && P.aud[b.dataset.aud]; if (!f) return; try { if (gAudio) gAudio.pause(); b.disabled = true; const blob = await gOpenBin(f); gAudio = new Audio(URL.createObjectURL(blob)); gAudio.play(); } catch (e) { toast(navigator.onLine ? 'Запись не открылась' : 'Нужен интернет для записи'); } b.disabled = false; },
+  gWords: () => gWordsModal(),
+  gWordsAdd: () => {
+    const it = gItem(view.id), ws = gWords(GR.pages[it.id]), pick = $$('[data-gw]:checked').map(x => ws[+x.dataset.gw]);
+    if (!pick.length) { modal(''); return; }
+    const name = it.n ? 'Урок ' + it.n : it.t, F = gFolder(it.id);
+    let d = decks().find(x => x.folder === F && x.name === name); if (!d) d = put('deck', { id: uid(), name, lang: 'tr', dir: 'rev', both: 'auto', folder: F, created: now(), used: now(), best: 0 });
+    const t0 = now(); pick.forEach(([term, tr], j) => put('card', newCard(d.id, { term, tr, created: t0 + j })));
+    modal(''); toast(`Добавлено в колоду «${name}»: ${cards(pick.length)}`); render();
+  },
+};
+async function gOpenBin(name) {   // аудио: зашифрованный mp3 без сжатия
+  const buf = await gBuf(name), pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: buf.slice(0, 12) }, GR.key, buf.slice(12));
+  return new Blob([pt], { type: 'audio/mpeg' });
+}
+async function gSubmitKey() {
+  const v = $('#gk').value, msg = $('#gk-msg'); if (!v.trim()) return;
+  msg.textContent = 'Проверяю…';
+  try { await gUnlock(v); toast('Курс открыт'); render(); }
+  catch (e) { msg.textContent = e.message === 'net' || !navigator.onLine ? 'Нет интернета. Попробуйте позже' : 'Код не подходит'; }
+}
+Object.assign(A, GA);
+
 /* ---------- events ---------- */
 document.addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (!b || b.disabled) return; const f = A[b.dataset.act]; if (f) { if (b.dataset.act !== 'ovClose') e.stopPropagation(); f(b, e); } });
 document.addEventListener('submit', e => {
   e.preventDefault();
   if (e.target.id === 'authf') { auth(false); return; }
   if (e.target.id === 'rpf') { setNewPassword(); return; }
+  if (e.target.id === 'gkf') { gSubmitKey(); return; }
+  if (e.target.id === 'gf') { const v = $('#gans').value; if (!v.trim()) return; const q = view.qs[view.i], st = gStem(q); let g = gGrade(v, q.a); if (!g.ok && st) { const g2 = gGrade(st + v.trim().replace(/^[-‑]/, ''), q.a); if (g2.ok || (g2.note && !g.note)) g = g2; } gAnswer(g.ok, v, g.note); return; }
   if (e.target.id === 'sf') { const v = $('#ans').value; if (v.trim()) studyCheck(v); return; }
   if (e.target.id === 'wf') {
     const v = $('#ans').value; if (!v.trim()) return;
