@@ -1587,7 +1587,7 @@ function vLesson() {
   <h2>${it.n ? `${esc(gNum(it))}. ` : ''}${esc(gT(it.t))}</h2>
   ${P.toc && P.toc.length > 1 ? `<nav class="ltoc">${P.toc.map((t, i) => `<button data-act="gSec" data-s="s${i + 1}">${esc(t.replace(/^\d+\s*\.\s*/, '').replace(/:$/, ''))}</button>`).join('')}${ex.length ? '<button class="pri" data-act="gSec" data-s="lend">Упражнения</button>' : ''}</nav>` : tools}
   <article class="ltext" lang="ru">${html}</article>
-  <div class="lend" id="lend">${P.toc && P.toc.length > 1 && gs.length > 1 ? `<h3 class="lexh">Упражнения</h3><p class="sm mut">Сначала грамматика, потом слова и ситуации. Ошибки вернутся на повтор.</p>` : ''}${ex.length ? (() => { const nx = gs.length > 1 ? (gs.find(([g]) => bg[g] == null) || gs[0]) : null; return `<button class="btn pri big-go" data-act="gex" data-id="${esc(it.id)}"${nx ? ` data-g="${nx[0]}"` : ''}>${nx ? (bg[nx[0]] == null ? 'Упражнения: ' + nx[1].toLowerCase() : 'Ещё раз упражнения') : r.best != null ? 'Ещё раз упражнения' : 'К упражнениям'}</button>`; })() : `<button class="btn ${r.read ? '' : 'pri'}" data-act="gRead">${r.read ? 'Урок прочитан ✓' : 'Отметить урок прочитанным'}</button>`}${P.toc && P.toc.length > 1 ? tools.replace(/btn pri/g, 'btn') : ''}
+  <div class="lend" id="lend">${P.toc && P.toc.length > 1 && gs.length > 1 ? `<h3 class="lexh">Упражнения</h3><p class="sm mut">Сначала грамматика, потом слова, лексика, диалоги и&nbsp;чтение. Ошибки вернутся на повтор.</p>` : ''}${ex.length ? (() => { const nx = gs.length > 1 ? (gs.find(([g]) => bg[g] == null) || gs[0]) : null; return `<button class="btn pri big-go" data-act="gex" data-id="${esc(it.id)}"${nx ? ` data-g="${nx[0]}"` : ''}>${nx ? (bg[nx[0]] == null ? 'Упражнения: ' + nx[1].toLowerCase() : 'Ещё раз упражнения') : r.best != null ? 'Ещё раз упражнения' : 'К упражнениям'}</button>`; })() : `<button class="btn ${r.read ? '' : 'pri'}" data-act="gRead">${r.read ? 'Урок прочитан ✓' : 'Отметить урок прочитанным'}</button>`}${P.toc && P.toc.length > 1 ? tools.replace(/btn pri/g, 'btn') : ''}
   <div class="row sp">${prev ? `<button class="link" data-act="lesson" data-id="${esc(prev.id)}">← ${prev.n ? esc(gNum(prev)) : esc(gT(prev.t))}</button>` : '<span></span>'}${nxt ? `<button class="link" data-act="lesson" data-id="${esc(nxt.id)}">${nxt.n ? esc(gNum(nxt)) : esc(gT(nxt.t))} →</button>` : ''}</div></div></div></section>`;
 }
 function gHTML(h, P) {
@@ -1620,8 +1620,8 @@ function gWordsModal() {
 }
 
 /* упражнения */
-// подходы урока: грамматика, слова, ситуации — по 10–20 заданий вместо одного длинного списка
-const GNAME = { gr: 'Грамматика', w: 'Слова', p: 'Ситуации' };
+// подходы урока: грамматика, слова, лексика, диалоги, чтение — по 10–20 заданий вместо одного длинного списка
+const GNAME = { gr: 'Грамматика', w: 'Слова', l: 'Лексика', d: 'Диалоги', p: 'Ситуации', r: 'Чтение' };
 const gGrp = q => q.g || 'gr';
 // длинные подходы в сборке уже разрезаны на части: gr, gr2, gr3…; порядок: грамматика, слова, ситуации
 const gGroups = id => { const ks = [...new Set(gEx(id).map(gGrp))], base = k => k.replace(/\d+$/, ''), num = k => +(k.match(/\d+$/) || [1])[0];
@@ -1634,7 +1634,7 @@ function gQs(id, g) {
 function gStart(id, g) {
   const qs = gQs(id, g).map(q => q.t === 'order' ? { ...q, pool: gTiles(q) } : q.t === 'pick' ? { ...q, opts: shuffle(q.o) } : q);
   if (!qs.length) { toast('Заданий нет'); return; }
-  go('gex', { id, grp: g || '', qs: id === 'review' || /^w/.test(g || '') ? shuffle(qs) : qs, i: 0, ans: null, res: [], picked: [] });
+  go('gex', { id, grp: g || '', qs: id === 'review' || /^[wl]/.test(g || '') ? shuffle(qs) : qs, i: 0, ans: null, res: [], picked: [] });
 }
 const gTok = s => String(s).trim().split(/\s+/);
 function gTiles(q) { const a = gTok(Array.isArray(q.a) ? q.a[0] : q.a); return shuffle([...a, ...(q.x || [])].map((w, k) => ({ w, k }))); }
@@ -1688,7 +1688,7 @@ const gStem = q => { const m = String(q.q || '').match(/([A-Za-zÇĞİÖŞÜçğ
 function gAsk(q) {
   const t = { pick: 'Выберите правильный вариант', type: gStem(q) ? 'Впишите окончание или всё слово' : 'Впишите форму', order: 'Соберите предложение', tr: 'Переведите на турецкий' }[q.t] || '';
   const blank = s => esc(s).replace(/_{2,}/g, '<span class="gbl">___</span>');
-  return `<p class="sm mut">${esc(q.h || t)}</p>${q.q ? `<p class="gqq" lang="tr">${blank(q.q)}</p>` : ''}${q.ru ? `<p class="gru">${esc(q.ru)}</p>` : ''}`;
+  return `<p class="sm mut">${esc(q.h || t)}</p>${q.s ? `<p class="gsrc" lang="tr">${esc(q.s)}</p>` : ''}${q.q ? `<p class="gqq" lang="tr">${blank(q.q)}</p>` : ''}${q.ru ? `<p class="gru">${esc(q.ru)}</p>` : ''}`;
 }
 function gAnswer(ok, given, note) {
   const E = view, q = E.qs[E.i];

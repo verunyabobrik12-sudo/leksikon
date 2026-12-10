@@ -655,7 +655,11 @@ body.focus{--mut:#6f5a47}
 .ltext .aud svg{width:18px;height:18px;color:var(--co)}
 .lend{display:grid;gap:10px;margin-top:4px}
 .gex .gq{background:var(--card);border:1.5px solid var(--line)}
-.gqq{font-size:clamp(20px,3vw,24px);font-weight:700;line-height:1.35}
+.wf{display:flex;flex-direction:column;gap:16px}
+.wf input{width:100%}
+.wf .acc{margin:0}
+.gqq{font-size:clamp(20px,3vw,24px);font-weight:700;line-height:1.35;white-space:pre-line}
+.gsrc{white-space:pre-line;font-size:16px;line-height:1.55;background:var(--card);border:1.5px solid var(--line);border-radius:12px;padding:12px 14px;margin:0 0 4px}
 .gru{font-size:18px;line-height:1.4}
 .gbl{display:inline-block;min-width:3em;border-bottom:2.5px solid var(--co);color:transparent}
 .opts.g1{grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr))}
