@@ -1489,13 +1489,17 @@ async function gOpen(buf, key) {
   const st = new Blob([pt]).stream().pipeThrough(new DecompressionStream('gzip'));
   return JSON.parse(await new Response(st).text());
 }
-// файл курса: сначала свой кэш (курс не меняется, пока не сменилось имя файла), потом сеть
+// файл курса: сначала свой кэш (имя файла меняется вместе с содержимым), потом сеть.
+// index.bin — исключение: имя постоянное, поэтому сначала сеть, а кэш только без интернета
 async function gBuf(name) {
-  const url = new URL(GDIR + name, location.href).href;
-  let c = null; try { c = await caches.open(GCACHE); const hit = await c.match(url); if (hit) return await hit.arrayBuffer(); } catch (e) {}
-  const r = await fetch(url, { cache: 'no-cache' }); if (!r.ok) throw new Error('net');
-  const b = await r.arrayBuffer(); if (c) c.put(url, new Response(b.slice(0))).catch(() => {});
-  return b;
+  const url = new URL(GDIR + name, location.href).href, fresh = name === 'index.bin';
+  let c = null, hit = null; try { c = await caches.open(GCACHE); hit = await c.match(url); } catch (e) {}
+  if (hit && !fresh) return hit.arrayBuffer();
+  try {
+    const r = await fetch(url, { cache: 'no-cache', signal: hit && AbortSignal.timeout ? AbortSignal.timeout(5000) : undefined }); if (!r.ok) throw new Error('net');
+    const b = await r.arrayBuffer(); if (c) c.put(url, new Response(b.slice(0))).catch(() => {});
+    return b;
+  } catch (e) { if (hit) return hit.arrayBuffer(); throw new Error('net'); }
 }
 async function gIndex() {
   if (GR.idx) return GR.idx;
