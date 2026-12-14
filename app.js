@@ -1766,8 +1766,12 @@ const GA = {
     if (!pick.length) { modal(''); return; }
     const name = it.n ? 'Урок ' + it.n : it.t, F = gFolder(it.id);
     let d = decks().find(x => x.folder === F && x.name === name); if (!d) d = put('deck', { id: uid(), name, lang: GL(), dir: 'rev', both: 'auto', folder: F, created: now(), used: now(), best: 0 });
-    const t0 = now(); pick.forEach(([term, tr], j) => put('card', newCard(d.id, { term, tr, created: t0 + j })));
-    modal(''); toast(`Добавлено в колоду «${name}»: ${cards(pick.length)}`); render();
+    // в колоде урока дублей не делаем; то же слово из другой колоды добавить можно
+    const key = t => norm(fw({ term: t }), GL());
+    const inDeck = new Set(Object.values(S.card).filter(c => c.deck === d.id).flatMap(c => [c.term, c.tr]).map(key));
+    const add = pick.filter(([term]) => !inDeck.has(key(term))), skip = pick.length - add.length;
+    const t0 = now(); add.forEach(([term, tr], j) => put('card', newCard(d.id, { term, tr, created: t0 + j })));
+    modal(''); toast(`${add.length ? `Добавлено в колоду «${name}»: ${cards(add.length)}` : `В колоде «${name}» всё это уже есть`}${add.length && skip ? `. Уже были в ней: ${skip}` : ''}`); render();
   },
 };
 async function gOpenBin(name) {   // аудио: зашифрованный mp3 без сжатия
