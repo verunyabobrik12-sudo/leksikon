@@ -2,6 +2,13 @@
 (() => {
 const CFG = window.LEKSIKON_CONFIG || {};
 const SYNC_ON = !!(CFG.url && CFG.key);
+// Из одного кода собираются два приложения (build_castor.py): ЛингвоБобрик и LingvoCastor, только испанский.
+// Аккаунт и база общие. Колоды и карточки делятся по языку колоды; счётчики дня, настройки и прогресс грамматики у каждого свои.
+const CASTOR = CFG.app === 'castor';
+const APP = CASTOR ? 'LingvoCastor' : 'ЛингвоБобрик';
+const PRE = CASTOR ? 'lc.' : '';                                 // localStorage общий для всего домена github.io
+const OWN_KINDS = ['day', 'set', 'gram'];                       // у LingvoCastor в базе они лежат как «es.day» и т. п.
+const mineDeck = d => !!d && (d.lang === 'es') === CASTOR;
 
 /* ---------- utils ---------- */
 const $ = s => document.querySelector(s);
@@ -19,7 +26,7 @@ const DAYSHIFT = 4 * 3600e3;
 const dayDate = () => new Date(Date.now() - DAYSHIFT);
 const dayStartMs = () => { const d = dayDate(); d.setHours(0, 0, 0, 0); return d.getTime() + DAYSHIFT; };
 const today = () => ymd(dayDate());
-const LANGS = [['en','английский'],['de','немецкий'],['fr','французский'],['es','испанский'],['it','итальянский'],['pl','польский'],['pt','португальский'],['tr','турецкий'],['lt','литовский'],['zh','китайский'],['ja','японский'],['ko','корейский'],['xx','другой']];
+const LANGS = [['en','английский'],['de','немецкий'],['fr','французский'],['es','испанский'],['it','итальянский'],['pl','польский'],['pt','португальский'],['tr','турецкий'],['lt','литовский'],['zh','китайский'],['ja','японский'],['ko','корейский'],['xx','другой']].filter(([k]) => (k === 'es') === CASTOR);   // испанский живёт в LingvoCastor
 const langName = c => (LANGS.find(l => l[0] === c) || ['', 'другой'])[1];
 const RL = ['Новые', 'Не помню', 'Смутно', 'Средне', 'Почти', 'Знаю'];
 const SPK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>';
@@ -33,7 +40,7 @@ const kvGet = k => idb ? req(store('kv', 'readonly').get(k)) : Promise.resolve(n
 const kvSet = (k, v) => idb ? req(store('kv', 'readwrite').put(v, k)) : Promise.resolve();
 const itemPut = (k, v) => idb ? req(store('items', 'readwrite').put(v, k)).catch(storeErr) : Promise.resolve();
 function itemsAll() { return new Promise((res, rej) => { const out = []; const c = store('items', 'readonly').openCursor(); c.onsuccess = () => { const cur = c.result; if (cur) { out.push([cur.key, cur.value]); cur.continue(); } else res(out); }; c.onerror = () => rej(c.error); }); }
-function openIDB() { return new Promise((res, rej) => { const r = indexedDB.open('leksikon', 1); r.onupgradeneeded = () => { const d = r.result; d.createObjectStore('items'); d.createObjectStore('kv'); }; r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); }
+function openIDB() { return new Promise((res, rej) => { const r = indexedDB.open(CASTOR ? 'lingvocastor' : 'leksikon', 1); r.onupgradeneeded = () => { const d = r.result; d.createObjectStore('items'); d.createObjectStore('kv'); }; r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); }
 let storeWarned = false;
 function storeErr(e) { console.warn(e); if (!storeWarned) { storeWarned = true; toast('Память устройства переполнена или недоступна'); } }
 
@@ -125,9 +132,12 @@ async function sync() {
     await ensureToken();
     const since = (await kvGet('since')) || '1970-01-01T00:00:00Z';
     let cursor = new Date(Math.max(0, fixTs(since) - 300e3)).toISOString(), last = since;
+    let seed = null;
     for (let page = 0; page < 100; page++) {
       const rows = await call('/rest/v1/items?select=id,kind,data,mod,deleted,srv&srv=gt.' + encodeURIComponent(cursor) + '&order=srv.asc&limit=1000');
-      for (const r of rows) {
+      for (let r of rows) {
+        if (r.id.startsWith('es.')) { if (!CASTOR) continue; r = { ...r, id: r.id.slice(3) }; }
+        else if (CASTOR && OWN_KINDS.includes(splitKey(r.id)[0])) { if (r.id === 'set:main' && !r.deleted && r.data && r.data.gd === 'ges') seed = r.data; continue; }
         const [k, id] = splitKey(r.id); if (!S[k]) continue;
         const loc = getAny(r.id);
         if (loc && !loc.del && !r.deleted && dirty.has(r.id) && loc.mod !== r.mod && (k === 'card' || k === 'day')) {   // правили на двух устройствах: сливаем, а не выбираем одно
@@ -142,12 +152,14 @@ async function sync() {
       if (rows.length < 1000) break;
     }
     await kvSet('since', last);
+    // курс испанского, открытый раньше в ЛингвоБобрике, в LingvoCastor открывается без повторного ввода кода
+    if (seed && !setts().gk) { saveSet({ gk: seed.gk, gd: seed.gd, name: setts().name || seed.name || '' }); changed = true; }
     const keys = [...dirty];
     for (let i = 0; i < keys.length; i += 100) {
-      const rows = keys.slice(i, i + 100).map(key => { const o = getAny(key); return o ? { user_id: sess.user.id, id: key, kind: o.k, data: o.del ? null : noDirty(o), mod: o.mod, deleted: !!o.del } : null; }).filter(Boolean);
+      const rows = keys.slice(i, i + 100).map(key => { const o = getAny(key); const p = o && CASTOR && OWN_KINDS.includes(o.k) ? 'es.' : ''; return o ? { user_id: sess.user.id, id: p + key, kind: p + o.k, data: o.del ? null : noDirty(o), mod: o.mod, deleted: !!o.del } : null; }).filter(Boolean);
       if (!rows.length) continue;
       await call('/rest/v1/items?on_conflict=user_id,id', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' }, body: JSON.stringify(rows) });
-      rows.forEach(r => { const cur = getAny(r.id); if (cur && cur.mod === r.mod) { dirty.delete(r.id); itemPut(r.id, { ...cur }); } else if (!cur) dirty.delete(r.id); });
+      rows.forEach(r => { const id = r.id.replace(/^es\./, ''), cur = getAny(id); if (cur && cur.mod === r.mod) { dirty.delete(id); itemPut(id, { ...cur }); } else if (!cur) dirty.delete(id); });
     }
     setSync(dirty.size ? 'busy' : 'ok');
   } catch (e) {
@@ -195,7 +207,7 @@ async function signOut(force) {
 }
 
 /* ---------- model ---------- */
-const decks = () => Object.values(S.deck).sort((a, b) => (b.used || b.created) - (a.used || a.created));
+const decks = () => Object.values(S.deck).filter(mineDeck).sort((a, b) => (b.used || b.created) - (a.used || a.created));
 const cardsOf = id => Object.values(S.card).filter(c => c.deck === id).sort((a, b) => a.created - b.created);
 const folders = () => [...new Set(decks().map(d => d.folder || '').filter(Boolean))].sort((a, b) => a.localeCompare(b, 'ru'));
 function stats(cs) { const n = cs.length, by = [0, 0, 0, 0, 0, 0]; let sum = 0, due = 0; const t = now(); cs.forEach(c => { by[c.conf || 0]++; sum += c.conf || 0; if (isDue(c, t)) due++; }); return { n, by, m: n ? Math.round(sum / (5 * n) * 100) : 0, due, fresh: by[0] }; }
@@ -276,7 +288,7 @@ const revCap = s => s.revPerDay == null ? Math.max(100, 8 * s.newPerDay) : s.rev
 // сколько сторон карточек уже повторено сегодня (не считая первого знакомства)
 function reviewedToday() {
   const t0 = dayStartMs(); let n = 0;
-  Object.values(S.card).forEach(c => ['p', 'r'].forEach(d => { const st = c[d]; if (st && st.t >= t0 && st.n > 1) n++; }));
+  Object.values(S.card).filter(c => mineDeck(S.deck[c.deck])).forEach(c => ['p', 'r'].forEach(d => { const st = c[d]; if (st && st.t >= t0 && st.n > 1) n++; }));
   return n;
 }
 function todayPlan() {
@@ -289,7 +301,7 @@ function todayPlan() {
   return { rev: [...dueNow, ...q.side.slice(0, sLeft)], over: q.due.length - dueNow.length, due: dueNow.length, side: Math.min(q.side.length, sLeft), fresh: pool.slice(0, nLeft).map(c => c.id), pool: pool.length, nLeft, leech, leechNo: leech.filter(c => !c.mn).length };
 }
 function newCard(deck, o) { return { id: uid(), deck, term: '', tr: '', ex: '', note: '', mn: '', img: '', star: false, conf: 0, due: 0, reps: 0, streak: 0, created: now() + Math.random(), ...o }; }
-function newDeck(name, lang, folder) { return put('deck', { id: uid(), name: name || 'Новая колода', lang: lang || 'en', dir: 'fwd', folder: folder || '', created: now(), used: now(), best: 0 }); }
+function newDeck(name, lang, folder) { return put('deck', { id: uid(), name: name || 'Новая колода', lang: CASTOR ? 'es' : lang || 'en', dir: 'fwd', folder: folder || '', created: now(), used: now(), best: 0 }); }
 function touch(id) { const d = S.deck[id]; if (d) put('deck', { ...d, used: now() }); }
 function logDay(ok) { const d = today(); const o = S.day[d] || { id: d, n: 0, ok: 0 }; put('day', { ...o, n: (o.n || 0) + 1, ok: (o.ok || 0) + (ok ? 1 : 0) }); }
 // маскот: нарисованные позы в assets/bob; в спокойной позе моргает
@@ -325,8 +337,8 @@ const standalone = () => matchMedia('(display-mode: standalone)').matches || nav
 let instEv = null; window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); instEv = e; if (view.name === 'home') render(); });
 const isIOS = () => /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 function installTip() {
-  if (standalone() || localStorage.getItem('instHide')) return '';
-  return `<div class="inst">${beaver('', 'mini')}<div><b>ЛингвоБобрик как приложение</b><span>Значок на экране и работа во весь экран</span></div><button class="ico" data-act="instHide" aria-label="Скрыть">✕</button><button class="btn go" data-act="install">Установить как приложение</button></div>`;
+  if (standalone() || localStorage.getItem(PRE + 'instHide')) return '';
+  return `<div class="inst">${beaver('', 'mini')}<div><b>${APP} как приложение</b><span>Значок на экране и работа во весь экран</span></div><button class="ico" data-act="instHide" aria-label="Скрыть">✕</button><button class="btn go" data-act="install">Установить как приложение</button></div>`;
 }
 // где браузер умеет ставить сам — ставим по нажатию; на iPad и iPhone это можно только вручную, показываем шаги
 async function installApp() {
@@ -346,7 +358,7 @@ function streakDays() { const d = dayDate(); let s = 0; if (!(S.day[ymd(d)] && S
 function fmtDue(c) { if (isFresh(c)) return 'новая'; if (isDue(c)) return 'повторить сейчас'; const d = c.due - now(); if (d <= 0) return 'повторить сейчас'; if (d < 3600e3) return 'через ' + Math.max(1, Math.round(d / 60e3)) + ' мин'; if (d < DAY) return 'через ' + Math.round(d / 3600e3) + ' ч'; const n = Math.round(d / DAY); return 'через ' + n + ' ' + pl(n, 'день', 'дня', 'дней'); }
 function barHTML(st, big) { if (!st.n) return `<div class="bar${big ? ' big' : ''}"></div>`; return `<div class="bar${big ? ' big' : ''}">${[1, 2, 3, 4, 5, 0].map(k => st.by[k] ? `<span ${big ? `data-act="filt" data-k="${k}" title="${RL[k]}: ${st.by[k]}"` : ''} style="width:${st.by[k] / st.n * 100}%;background:var(--c${k})"></span>` : '').join('')}</div>`; }
 function srcCards(src) {
-  const live = Object.values(S.card).filter(c => S.deck[c.deck]); let cs;
+  const live = Object.values(S.card).filter(c => mineDeck(S.deck[c.deck])); let cs;
   if (src.t === 'deck') cs = live.filter(c => c.deck === src.id);
   else if (src.t === 'folder') { const ids = new Set(decks().filter(d => (d.folder || '') === src.f).map(d => d.id)); cs = live.filter(c => ids.has(c.deck)); }
   else if (src.t === 'due') { const t = now(); cs = live.filter(c => isDue(c, t)); }
@@ -437,7 +449,7 @@ function navSync() {
   if (!d.fx && cur.fx && sameD(cur, d)) { NS[NI] = d; history.replaceState({ i: NI }, '', hashOf(d)); return; }
   NS = NS.slice(0, NI + 1); NS.push(d); NI++; history.pushState({ i: NI }, '', hashOf(d));
 }
-function saveLast(d) { try { localStorage.setItem('lastPage', JSON.stringify({ h: hashOf(d), t: Date.now() })); } catch (e) {} }
+function saveLast(d) { try { localStorage.setItem(PRE + 'lastPage', JSON.stringify({ h: hashOf(d), t: Date.now() })); } catch (e) {} }
 function openDesc(d) { saveLast(d); if (timer) { clearInterval(timer); timer = null; } view = { name: d.name, id: d.id, f: d.f, ...(d.name === 'bulk' ? { blank: 5 } : {}) }; render(); window.scrollTo(0, 0); }
 window.addEventListener('popstate', e => {
   if (skipPop) { skipPop--; return; }
@@ -448,8 +460,8 @@ window.addEventListener('popstate', e => {
 });
 // без входа в аккаунт приложение — это только экран входа: ни карточек, ни прогресса, ни настроек
 function vLogin() {
-  const n = Object.keys(S.card).length;
-  return `<section class="band"><div class="login">${beaver('', 'big')}<h2>ЛингвоБобрик</h2>
+  const n = Object.values(S.card).filter(c => mineDeck(S.deck[c.deck])).length;
+  return `<section class="band"><div class="login">${beaver('', 'big')}<h2>${APP}</h2>
   <form id="authf"><label class="f">Почта<input type="email" id="au-email" autocomplete="username" required value="${esc(lastEmail)}"></label><label class="f">Пароль, не короче 6 символов<input type="password" id="au-pass" autocomplete="current-password" minlength="6" required></label><button class="btn go big-go">Войти</button><button type="button" class="btn" data-act="signUp">Создать аккаунт</button><button type="button" class="link sm" data-act="forgot">Забыли пароль?</button><p class="sm" id="au-msg" role="status"></p></form>
   ${n ? `<p class="sm mut">На этом устройстве остались карточки: ${n}. Они добавятся в тот аккаунт, в который вы войдёте.</p><button class="link sm" data-act="wipe">Стереть их</button>` : ''}
   ${standalone() ? '' : '<button class="link sm" data-act="install">Установить как приложение</button>'}</div></section>`;
@@ -547,7 +559,7 @@ function legend(st) { return `<div class="leg">${[1, 2, 3, 4, 5].map(k => `<butt
 const hasTR = () => decks().some(d => d.lang === 'tr');
 function emptyHome() {
   // до входа в аккаунт — только вход; создание колод, импорт и готовые наборы появляются после входа
-  const extra = sess ? `<button data-act="newDeck"><b>Создать колоду</b><span class="mut">Слово, перевод, картинка, пример. Удобнее всего в редакторе списком.</span></button><button data-act="import"><b>Загрузить CSV</b><span class="mut">Таблица из Excel, Numbers, Google Таблиц или экспорт Quizlet: слово, перевод, пример, заметка.</span></button><button data-act="settings"><b>Перенести из Claude</b><span class="mut">Колоды, которые Claude составил по фото, копируются кнопкой «В приложение» и вставляются сюда.</span></button><button data-act="demo"><b>Посмотреть на примере</b><span class="mut">12 английских слов о путешествиях, часть уже «выучена», чтобы было видно, как работает повторение.</span></button>` : '';
+  const extra = sess ? `<button data-act="newDeck"><b>Создать колоду</b><span class="mut">Слово, перевод, картинка, пример. Удобнее всего в редакторе списком.</span></button><button data-act="import"><b>Загрузить CSV</b><span class="mut">Таблица из Excel, Numbers, Google Таблиц или экспорт Quizlet: слово, перевод, пример, заметка.</span></button><button data-act="settings"><b>Перенести из Claude</b><span class="mut">Колоды, которые Claude составил по фото, копируются кнопкой «В приложение» и вставляются сюда.</span></button>${CASTOR ? '' : `<button data-act="demo"><b>Посмотреть на примере</b><span class="mut">12 английских слов о путешествиях, часть уже «выучена», чтобы было видно, как работает повторение.</span></button>`}` : '';
   return `<div class="empty">
   ${sess ? '' : '<button data-act="settings"><b>Войти в аккаунт</b><span class="mut">Или создать новый: колоды и прогресс будут на всех ваших устройствах.</span></button>'}
     ${extra}${standalone() ? '' : '<button data-act="install"><b>Установить как приложение</b><span class="mut">Значок на экране и работа во весь экран.</span></button>'}</div>`;
@@ -1137,7 +1149,7 @@ function vSettings() {
   </div></div></div></section>`;
 }
 function exportData(onlyDeck) {
-  const ds = onlyDeck ? [S.deck[onlyDeck]] : Object.values(S.deck);
+  const ds = onlyDeck ? [S.deck[onlyDeck]] : Object.values(S.deck).filter(mineDeck);
   const ids = new Set(ds.map(d => d.id));
   const strip = o => { const { k, mod, ...r } = o; return r; };
   return { app: 'leksikon', v: 1, at: new Date().toISOString(), decks: ds.map(strip), cards: Object.values(S.card).filter(c => ids.has(c.deck)).map(strip), imgs: Object.values(S.img).filter(m => S.card[m.id] && ids.has(S.card[m.id].deck)).map(strip), days: onlyDeck ? [] : Object.values(S.day).map(strip), set: onlyDeck || !S.set.main ? null : strip(S.set.main) };
@@ -1150,7 +1162,7 @@ const iImg = v => typeof v === 'string' && /^(data:image\/(jpeg|png|webp|gif);ba
 const iId = v => typeof v === 'string' && /^[\w.-]{1,64}$/.test(v) ? v : '';
 function cleanDeck(d) {
   const id = iId(d && d.id); if (!id) return null;
-  return { id, name: iStr(d.name, 200) || 'Колода', lang: iStr(d.lang, 10) || 'en', dir: ['fwd', 'rev', 'mix'].includes(d.dir) ? d.dir : 'fwd', folder: iStr(d.folder, 200), created: iNum(d.created) || now(), used: iNum(d.used) || now(), best: iNum(d.best) };
+  return { id, name: iStr(d.name, 200) || 'Колода', lang: iStr(d.lang, 10) || (CASTOR ? 'es' : 'en'), dir: ['fwd', 'rev', 'mix'].includes(d.dir) ? d.dir : 'fwd', folder: iStr(d.folder, 200), created: iNum(d.created) || now(), used: iNum(d.used) || now(), best: iNum(d.best) };
 }
 function cleanCard(c) {
   const id = iId(c && c.id), deck = iId(c && c.deck); if (!id || !deck) return null;
@@ -1175,7 +1187,7 @@ function importData(txt) {
   putMany(items);
   return [nd, nc];
 }
-function backup() { saveFile(new Blob([JSON.stringify(exportData())], { type: 'application/json' }), 'lingvobobrik-' + today() + '.json'); }
+function backup() { saveFile(new Blob([JSON.stringify(exportData())], { type: 'application/json' }), APP.toLowerCase().replace('лингвобобрик', 'lingvobobrik') + '-' + today() + '.json'); }
 
 
 /* ---------- готовая папка: турецкий для переговоров ---------- */
@@ -1320,7 +1332,7 @@ const deckSrc = b => ({ t: 'deck', id: b.dataset.id, star: !!b.dataset.star });
 const A = {
   home: () => { modal(''); go('home'); }, stats: () => go('stats'), settings: () => { modal(''); go('settings'); },
   open: b => go('deck', { id: b.dataset.id }),
-  newDeck: () => modal(`<h3>Новая колода</h3><label class="f">Название<input type="text" id="nd-name" placeholder="Unit 5: Travel" autofocus></label><label class="f">Язык слов<select id="nd-lang">${LANGS.map(([c, n]) => `<option value="${c}">${n}</option>`).join('')}</select></label><label class="f">Класс (необязательно)<input type="text" id="nd-folder" list="fl" placeholder="Например, Английский B2"></label><datalist id="fl">${folders().map(f => `<option value="${esc(f)}">`).join('')}</datalist><div class="row" style="justify-content:flex-end"><button class="btn" data-act="close">Отмена</button><button class="btn pri" data-act="mkDeck">Создать</button></div><div class="preset">${hasTR() ? `<p class="sm mut">Или готовый класс</p><button class="btn" data-act="preset">Турецкий для переговоров: отели, трансфер, цены, договор, переписка (${TR_WORK.reduce((n, x) => n + x[1].length, 0)} фраз)</button>` : ''}</div>`),
+  newDeck: () => modal(`<h3>Новая колода</h3><label class="f">Название<input type="text" id="nd-name" placeholder="${CASTOR ? 'Unidad 5: viajes' : 'Unit 5: Travel'}" autofocus></label><label class="f">Язык слов<select id="nd-lang">${LANGS.map(([c, n]) => `<option value="${c}">${n}</option>`).join('')}</select></label><label class="f">Класс (необязательно)<input type="text" id="nd-folder" list="fl" placeholder="Например, Английский B2"></label><datalist id="fl">${folders().map(f => `<option value="${esc(f)}">`).join('')}</datalist><div class="row" style="justify-content:flex-end"><button class="btn" data-act="close">Отмена</button><button class="btn pri" data-act="mkDeck">Создать</button></div><div class="preset">${hasTR() ? `<p class="sm mut">Или готовый класс</p><button class="btn" data-act="preset">Турецкий для переговоров: отели, трансфер, цены, договор, переписка (${TR_WORK.reduce((n, x) => n + x[1].length, 0)} фраз)</button>` : ''}</div>`),
   mkDeck: () => { const d = newDeck($('#nd-name').value.trim(), $('#nd-lang').value, $('#nd-folder').value.trim()); modal(''); go('deck', { id: d.id, focus: true }); },
   demo, close: () => modal(''), ovClose: (b, e) => { if (e.target === b) modal(''); },
   undo: () => { if (undoFn) undoFn(); $('#toast').innerHTML = ''; },
@@ -1332,7 +1344,7 @@ const A = {
   learnNew: () => { const P = todayPlan(); if (!P.fresh.length) { toast('Новых слов на сегодня нет'); return; } startLearn({ t: 'ids', ids: P.fresh, title: 'Новые слова' }); },
   leech: () => go('leech'),
   install: () => installApp(),
-  instHide: () => { localStorage.setItem('instHide', '1'); render(); },
+  instHide: () => { localStorage.setItem(PRE + 'instHide', '1'); render(); },
   loadTR: async b => { b.disabled = true; try { const r = await fetch('data/turkce-a1.json', { cache: 'no-store' }); if (!r.ok) throw new Error(); const [, nc] = importData(await r.text()); modal(''); toast('Добавлен класс Türkçe A1: ' + cards(nc)); go('folder', { f: 'Türkçe A1' }); } catch (e) { b.disabled = false; toast(navigator.onLine ? 'Не получилось загрузить, попробуйте ещё раз' : 'Нужен интернет, чтобы загрузить класс'); } },
   openF: b => { modal(''); go('folder', { f: b.dataset.f || '' }); },
   newDeckIn: b => { A.newDeck(); const f = $('#nd-folder'); if (f) f.value = b.dataset.f || ''; },
@@ -1477,12 +1489,14 @@ async function auth(up) {
 /* ---------- грамматика: уроки курса турецкого (de-fa.ru, по учебнику Hitit) ----------
    Тексты уроков лежат зашифрованными (data/g/*.bin): курс чужой, в открытом репозитории его не публикуем.
    Ключ вводится один раз кодом доступа и хранится в настройках аккаунта (set.main.gk), поэтому на других устройствах открывается сам. */
-const GDIR = 'data/g/', GCACHE = 'lb-gram';
+const GDIRS = CASTOR ? ['ges'] : ['g'], GCACHE = CASTOR ? 'lc-gram' : 'lb-gram';   // у каждого курса своя папка и свой код: турецкий — g, испанский — ges
+const gDir = () => 'data/' + GDIRS[0] + '/';
+const GL = () => (GR.idx && GR.idx.lang) || (CASTOR ? 'es' : 'tr');   // язык курса: проверка ответов, озвучка, подписи
 const GR = { idx: null, key: null, pages: {}, busy: null, err: '', pre: false };
 const b64e = u => { let s = ''; const a = new Uint8Array(u); for (let i = 0; i < a.length; i += 0x8000) s += String.fromCharCode.apply(null, a.subarray(i, i + 0x8000)); return btoa(s); };
 const b64d = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
-const gOn = () => !!setts().gk;
-const gShow = () => gOn() || hasTR();
+const gOn = () => !!setts().gk && GDIRS.includes(setts().gd || 'g');
+const gShow = () => CASTOR || gOn() || hasTR();
 async function gKeyOf(raw) { return crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['decrypt']); }
 async function gOpen(buf, key) {
   const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: buf.slice(0, 12) }, key, buf.slice(12));
@@ -1491,8 +1505,8 @@ async function gOpen(buf, key) {
 }
 // файл курса: сначала свой кэш (имя файла меняется вместе с содержимым), потом сеть.
 // index.bin — исключение: имя постоянное, поэтому сначала сеть, а кэш только без интернета
-async function gBuf(name) {
-  const url = new URL(GDIR + name, location.href).href, fresh = name === 'index.bin';
+async function gBuf(name, dir) {
+  const url = new URL((dir || gDir()) + name, location.href).href, fresh = name === 'index.bin';
   let c = null, hit = null; try { c = await caches.open(GCACHE); hit = await c.match(url); } catch (e) {}
   if (hit && !fresh) return hit.arrayBuffer();
   try {
@@ -1517,7 +1531,7 @@ async function gPage(id) {
 async function gPrefetch() {
   if (GR.pre || !GR.idx || !navigator.onLine) return; GR.pre = true;
   try {
-    const u2 = n => new URL(GDIR + n, location.href).href;
+    const u2 = n => new URL(gDir() + n, location.href).href;
     const c = await caches.open(GCACHE), want = new Set(['index.bin', ...gAll().map(x => x.f)].map(u2));
     for (const k of await c.keys()) if (!want.has(k.url)) await c.delete(k);
     // курсы со страницами книг большие: они скачиваются по урокам, когда урок открывают
@@ -1531,21 +1545,23 @@ const gAll = () => GR.idx ? GR.idx.courses.flatMap(c => c.items) : [];
 const gItem = id => gAll().find(x => x.id === id);
 const gCourse = id => GR.idx ? GR.idx.courses.find(c => c.items.some(x => x.id === id)) : null;
 const gNum = it => !it || !it.n ? '' : /^§/.test(it.n) ? it.n : 'Урок ' + it.n;    // «Урок 1A», а у Штанова просто «§ 5»
-const gFolder = id => { const c = gCourse(id); return c && /^(c1|c2|ref)$/.test(c.id) ? 'Грамматика Hitit' : c && /^k/.test(c.id) ? 'Курс турецкого' : 'Грамматика ' + (c ? c.name.replace(/\..*$/, '') : ''); };
-const GOPEN = 'lb-gopen';
+const gFolder = id => { const c = gCourse(id); return c && /^(c1|c2|ref)$/.test(c.id) ? 'Грамматика Hitit' : c && /^e/.test(c.id) ? 'Курс испанского' : c && /^k/.test(c.id) ? 'Курс турецкого' : 'Грамматика ' + (c ? c.name.replace(/\..*$/, '') : ''); };
+const GOPEN = PRE + 'lb-gopen';
 document.addEventListener('toggle', e => {   // какие курсы раскрыты в списке — помним на этом устройстве
   const d = e.target; if (!d.classList || !d.classList.contains('gcourse')) return;
   const op = gOpenSet(); d.open ? op.add(d.dataset.c) : op.delete(d.dataset.c);
   try { localStorage.setItem(GOPEN, JSON.stringify([...op])); } catch (er) {}
 }, true);
-const gOpenSet = () => { try { return new Set(JSON.parse(localStorage.getItem(GOPEN) || 'null') || ['ka1']); } catch (e) { return new Set(['ka1']); } };
+const gOpenSet = () => { const d = [GR.idx && GR.idx.courses[0] ? GR.idx.courses[0].id : 'ka1']; try { return new Set(JSON.parse(localStorage.getItem(GOPEN) || 'null') || d); } catch (e) { return new Set(d); } };
 const gEx = id => (GR.idx && GR.idx.ex && GR.idx.ex[id]) || [];
 const gRec = id => S.gram[id] || { id };
 async function gUnlock(code) {
   const enc = new TextEncoder(), base = await crypto.subtle.importKey('raw', enc.encode(code.trim().toLowerCase().replace(/\s+/g, '')), 'PBKDF2', false, ['deriveBits']);
   const raw = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: enc.encode('lingvobobrik-gram-1'), iterations: 150000 }, base, 256);
-  const key = await gKeyOf(raw), idx = await gOpen(await gBuf('index.bin'), key);   // неверный код → ошибка расшифровки
-  GR.key = key; GR.idx = idx; saveSet({ gk: b64e(raw) }); setTimeout(gPrefetch, 1000);
+  const key = await gKeyOf(raw); let idx = null, gd = '';
+  for (const d of GDIRS) { try { idx = await gOpen(await gBuf('index.bin', 'data/' + d + '/'), key); gd = d; break; } catch (e) { if (e.message === 'net') throw e; } }   // код подходит только к своему курсу
+  if (!idx) throw new Error('code');
+  GR.key = key; GR.idx = idx; saveSet({ gk: b64e(raw), gd }); setTimeout(gPrefetch, 1000);
 }
 // загрузка нужного перед показом экрана: показываем «загружаю», потом перерисовываем
 function gNeed(fn) {
@@ -1557,7 +1573,7 @@ const gWait = (back) => `<section class="band"><div class="wrap gwrap">${back ||
 
 /* общий экран раздела */
 function vGram() {
-  if (!gOn()) return `<section class="band"><div class="wrap gwrap"><h2>Грамматика</h2><div class="panel glock"><p>Уроки турецкого по учебникам: правила, слова, полезные фразы, упражнения с проверкой.</p><p class="sm mut">Курс личный, поэтому открывается по коду доступа. Код нужно ввести один раз: потом курс откроется на всех ваших устройствах.</p>
+  if (!gOn()) return `<section class="band"><div class="wrap gwrap"><h2>Грамматика</h2><div class="panel glock"><p>Уроки грамматики по учебникам: правила с примерами и упражнения с проверкой.</p><p class="sm mut">Курс личный, поэтому открывается по коду доступа. Код нужно ввести один раз: потом курс откроется на всех ваших устройствах.</p>
     <form id="gkf" class="row"><input type="text" id="gk" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Код доступа" style="flex:1 1 200px"><button class="btn pri">Открыть</button></form><p class="sm" id="gk-msg" role="status"></p></div></div></section>`;
   if (!GR.idx) { if (!GR.err) gNeed(gIndex); return gWait('<h2>Грамматика</h2>'); }
   const due = gDue(), next = gNext();
@@ -1568,9 +1584,9 @@ function vGram() {
   ${due.length ? `<button class="gbig err" data-act="gReview"><span class="sm">Повторить ошибки</span><b>${due.length} ${pl(due.length, 'задание', 'задания', 'заданий')} ждут</b></button>` : ''}</div>
   ${(() => { const op = gOpenSet(); return GR.idx.courses.map(c => { const done = c.items.filter(it => { const r = gRec(it.id); return r.read || r.best != null; }).length;
     return `<details class="gcourse" data-c="${esc(c.id)}"${op.has(c.id) ? ' open' : ''}><summary><span class="gct"><b>${esc(c.name)}</b>${c.note ? `<span class="sm mut">${esc(c.note)}</span>` : ''}</span><span class="sm mut">${done ? `${done} из ${c.items.length}` : c.items.length + ' ' + pl(c.items.length, 'урок', 'урока', 'уроков')}</span></summary><div class="llist">${c.items.map(row).join('')}</div></details>`; }).join(''); })()}
-  <p class="sm mut gsrc">Курс A1–B1 составлен по материалам: «İstanbul. Yabancılar için Türkçe A1» (учебник и рабочая тетрадь), курс de-fa.ru по учебнику Hitit, А. В. Штанов «Турецкий язык. Базовый курс» (МГИМО). В конце списка уроки de-fa целиком, для справки.</p></div></section>`;
+  ${GR.idx.src ? `<p class="sm mut gsrc">${esc(GR.idx.src)}</p>` : `<p class="sm mut gsrc">Курс A1–B1 составлен по материалам: «İstanbul. Yabancılar için Türkçe A1» (учебник и рабочая тетрадь), курс de-fa.ru по учебнику Hitit, А. В. Штанов «Турецкий язык. Базовый курс» (МГИМО). В конце списка уроки de-fa целиком, для справки.</p>`}</div></section>`;
 }
-function gNext() { const c = GR.idx.courses[0]; return c.items.find(it => { const r = gRec(it.id); return !(r.best != null && r.best >= 70) && !(r.read && !gEx(it.id).length); }) || null; }
+function gNext() { return gAll().find(it => { const r = gRec(it.id); return !(r.best != null && r.best >= 70) && !(r.read && !gEx(it.id).length); }) || null; }
 
 /* урок */
 function vLesson() {
@@ -1607,9 +1623,9 @@ function gWords(P) {
   d.querySelectorAll('p,li,td').forEach(p => {
     const lines = []; let cur = ''; p.childNodes.forEach(n => { if (n.nodeName === 'BR') { lines.push(cur); cur = ''; } else cur += n.textContent; }); lines.push(cur);
     lines.forEach(t => {
-      t = t.replace(/\s+/g, ' ').trim(); const m = t.match(/^([A-Za-zÇĞİIÖŞÜçğıöşüâîû'’ ()\-]{2,40}?)\s+[–—-]\s+([^A-Za-z]{2,60})$/);
+      t = t.replace(/\s+/g, ' ').trim(); const m = t.match(/^([\p{Script=Latin}'’ ()\-]{2,40}?)\s+[–—-]\s+([^\p{Script=Latin}]{2,60})$/u);
       if (!m || !/[а-яё]/i.test(m[2]) || /[а-яё]/i.test(m[1])) return;
-      const term = m[1].replace(/\s+/g, ' ').trim(), tr = m[2].replace(/[.;]$/, '').trim(), k = term.toLocaleLowerCase('tr');
+      const term = m[1].replace(/\s+/g, ' ').trim(), tr = m[2].replace(/[.;]$/, '').trim(), k = term.toLocaleLowerCase(GL());
       if (term.split(' ').length > 4 || seen.has(k)) return; seen.add(k); out.push([term, tr]);
     });
   });
@@ -1617,15 +1633,15 @@ function gWords(P) {
 }
 function gWordsModal() {
   const it = gItem(view.id), P = GR.pages[it.id], ws = gWords(P);
-  const have = new Set(Object.values(S.card).filter(c => langOf(c) === 'tr').flatMap(c => [c.term, c.tr]).map(x => norm(fw({ term: x }), 'tr')));
+  const have = new Set(Object.values(S.card).filter(c => langOf(c) === GL()).flatMap(c => [c.term, c.tr]).map(x => norm(fw({ term: x }), GL())));
   modal(`<h3>Слова урока ${esc(it.n || '')}</h3><p class="sm mut">Отмеченные слова попадут в колоду «${esc(it.n ? 'Урок ' + it.n : it.t)}» класса «${esc(gFolder(it.id))}». Слова, которые у вас уже есть, не отмечены.</p>
-  <div class="gwl">${ws.map(([t, r], i) => `<label class="chk"><input type="checkbox" data-gw="${i}" ${have.has(norm(t, 'tr')) ? '' : 'checked'}><span><b>${esc(t)}</b> — ${esc(r)}</span></label>`).join('')}</div>
+  <div class="gwl">${ws.map(([t, r], i) => `<label class="chk"><input type="checkbox" data-gw="${i}" ${have.has(norm(t, GL())) ? '' : 'checked'}><span><b>${esc(t)}</b> — ${esc(r)}</span></label>`).join('')}</div>
   <div class="row" style="justify-content:flex-end"><button class="btn" data-act="close">Отмена</button><button class="btn pri" data-act="gWordsAdd">Добавить</button></div>`);
 }
 
 /* упражнения */
 // подходы урока: грамматика, слова, лексика, диалоги, чтение — по 10–20 заданий вместо одного длинного списка
-const GNAME = { gr: 'Грамматика', w: 'Слова', l: 'Лексика', d: 'Диалоги', p: 'Ситуации', r: 'Чтение' };
+const GNAME = { gr: 'Грамматика', dy: 'По учебнику', w: 'Слова', l: 'Лексика', d: 'Диалоги', p: 'Ситуации', r: 'Чтение' };
 const gGrp = q => q.g || 'gr';
 // длинные подходы в сборке уже разрезаны на части: gr, gr2, gr3…; порядок: грамматика, слова, ситуации
 const gGroups = id => { const ks = [...new Set(gEx(id).map(gGrp))], base = k => k.replace(/\d+$/, ''), num = k => +(k.match(/\d+$/) || [1])[0];
@@ -1642,14 +1658,14 @@ function gStart(id, g) {
 }
 const gTok = s => String(s).trim().split(/\s+/);
 function gTiles(q) { const a = gTok(Array.isArray(q.a) ? q.a[0] : q.a); return shuffle([...a, ...(q.x || [])].map((w, k) => ({ w, k }))); }
-const gN = s => String(s || '').toLocaleLowerCase('tr').replace(/̇/g, '').replace(/[’`]/g, "'").replace(/[.!?;:"«»…,]/g, ' ').replace(/\s+/g, ' ').trim();
+const gN = s => String(s || '').toLocaleLowerCase(GL()).replace(/̇/g, '').replace(/[’`]/g, "'").replace(/[.!?¡¿;:"«»…,]/g, ' ').replace(/\s+/g, ' ').trim();
 const gFlat = s => gN(s).normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/ı/g, 'i');
 // грамматика строгая: ı/i, ü/u, ö/o — это и есть гармония гласных, поэтому «почти» не засчитываем
 function gGrade(v, ans) {
   const A2 = (Array.isArray(ans) ? ans : [ans]), x = gN(v);
   if (!x) return { ok: false };
   if (A2.some(a => gN(a) === x)) return { ok: true };
-  if (A2.some(a => gFlat(a) === gFlat(v))) return { ok: false, note: 'Почти: проверьте буквы с точками и хвостиками (ı/i, ü/u, ö/o, ş, ç, ğ)' };
+  if (A2.some(a => gFlat(a) === gFlat(v))) return { ok: false, note: (GL() === 'es' ? 'Почти: проверьте ударения (á, é, í, ó, ú) и ñ' : 'Почти: проверьте буквы с точками и хвостиками (ı/i, ü/u, ö/o, ş, ç, ğ)') };
   const long = A2.find(a => gN(a).length >= 14 && lev(gFlat(a), gFlat(v)) <= 1);
   if (long) return { ok: true, note: 'Опечатка, засчитано. Правильно: ' + long };
   return { ok: false };
@@ -1680,19 +1696,19 @@ function vGEx() {
     <div class="gpool">${q.pool.map((t, k) => `<button class="tile${used.has(k) ? ' gone' : ''}" data-act="gTile" data-k="${k}" ${A || used.has(k) ? 'disabled' : ''}>${esc(t.w)}</button>`).join('')}</div>
     ${A ? '' : `<div class="row"><button class="btn pri" data-act="gOrder" ${E.picked.length ? '' : 'disabled'}>Проверить</button><button class="btn" data-act="gGive">Не знаю</button></div>`}`;
   } else {
-    body = A ? `<div class="gans ${A.ok ? 'ok' : 'no'}">${esc(A.given || '—')}</div>` : `<form id="gf" class="wf"><input type="text" id="gans" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" lang="tr" placeholder="${q.t === 'tr' ? 'Перевод на турецкий' : 'Ответ'}">${accKeys('tr')}<div class="row"><button class="btn pri">Проверить</button><button type="button" class="btn" data-act="gGive">Не знаю</button></div></form>`;
+    body = A ? `<div class="gans ${A.ok ? 'ok' : 'no'}">${esc(A.given || '—')}</div>` : `<form id="gf" class="wf"><input type="text" id="gans" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" lang="${GL()}" placeholder="${q.t === 'tr' ? (GL() === 'es' ? 'Перевод на испанский' : 'Перевод на турецкий') : 'Ответ'}">${accKeys(GL())}<div class="row"><button class="btn pri">Проверить</button><button type="button" class="btn" data-act="gGive">Не знаю</button></div></form>`;
   }
   const fb = A ? `<div class="fb ${A.ok ? 'ok' : 'no'}">${A.ok ? (A.note ? esc(A.note) : hi()[1 + (E.i % 3)] || 'Верно!') : `Правильно: <b>${esc(gAns0(q))}</b>${A.note ? `<br><span class="sm">${esc(A.note)}</span>` : ''}`}${q.e ? `<br><span class="sm">${esc(q.e)}</span>` : ''}</div>
-    <div class="row"><button class="btn pri" id="gnext" data-act="gNext">${E.i + 1 < E.qs.length ? 'Дальше' : 'Результат'}</button>${canSpeak ? `<button class="btn" data-act="gSay">${SPK} Послушать</button>` : ''}${!A.ok && q.t !== 'pick' ? '<button class="link sm" data-act="gMine">Я ответила верно</button>' : ''}</div>` : '';
+    <div class="row"><button class="btn pri" id="gnext" data-act="gNext">${E.i + 1 < E.qs.length ? 'Дальше' : 'Результат'}</button>${canSpeak && !/[а-яё]/i.test(String(gAns0(q))) ? `<button class="btn" data-act="gSay">${SPK} Послушать</button>` : ''}${!A.ok && q.t !== 'pick' ? '<button class="link sm" data-act="gMine">Я ответила верно</button>' : ''}</div>` : '';
   post = () => { const i = $('#gans'); if (i) i.focus(); else { const n = $('#gnext'); if (n) n.focus(); } };
   return `<section class="band"><div class="study gex">${back}${prog}<div class="panel gq">${ask}${body}</div>${fb}</div></section>`;
 }
 // «ev___»: можно вписать только окончание — приклеим его к началу слова
-const gStem = q => { const m = String(q.q || '').match(/([A-Za-zÇĞİÖŞÜçğıöşüâ']+)_{2,}/); return m ? m[1] : ''; };
+const gStem = q => { const m = String(q.q || '').match(/([A-Za-zÇĞİÖŞÜçğıöşüâáéíóúñü']+)_{2,}/); return m ? m[1] : ''; };
 function gAsk(q) {
-  const t = { pick: 'Выберите правильный вариант', type: gStem(q) ? 'Впишите окончание или всё слово' : 'Впишите форму', order: 'Соберите предложение', tr: 'Переведите на турецкий' }[q.t] || '';
+  const t = { pick: 'Выберите правильный вариант', type: gStem(q) ? 'Впишите окончание или всё слово' : 'Впишите форму', order: 'Соберите предложение', tr: GL() === 'es' ? 'Переведите на испанский' : 'Переведите на турецкий' }[q.t] || '';
   const blank = s => esc(s).replace(/_{2,}/g, '<span class="gbl">___</span>');
-  return `<p class="sm mut">${esc(q.h || t)}</p>${q.s ? `<p class="gsrc" lang="tr">${esc(q.s)}</p>` : ''}${q.q ? `<p class="gqq" lang="tr">${blank(q.q)}</p>` : ''}${q.ru ? `<p class="gru">${esc(q.ru)}</p>` : ''}`;
+  return `<p class="sm mut">${esc(q.h || t)}</p>${q.s ? `<p class="gsrc" lang="${GL()}">${esc(q.s)}</p>` : ''}${q.q ? `<p class="gqq" lang="${GL()}">${blank(q.q)}</p>` : ''}${q.ru ? `<p class="gru">${esc(q.ru)}</p>` : ''}`;
 }
 function gAnswer(ok, given, note) {
   const E = view, q = E.qs[E.i];
@@ -1742,14 +1758,14 @@ const GA = {
   gGive: () => gAnswer(false, ''),
   gMine: () => { const E = view, last = E.res[E.res.length - 1]; if (!last || last.ok) return; last.ok = true; E.ans.ok = true; E.ans.note = 'Засчитано по вашему слову'; const r = gRec(last.lid), miss = { ...(r.miss || {}) }; delete miss[last.qi]; put('gram', { ...r, miss }); render(); },
   gNext: () => { const E = view; E.i++; E.ans = null; E.pick = null; E.picked = []; if (E.i >= E.qs.length) gFinish(); render(); window.scrollTo(0, 0); },
-  gSay: () => { const q = view.qs[view.i]; speak(String(gAns0(q)).replace(/_+/g, ' '), 'tr'); },
+  gSay: () => { const q = view.qs[view.i]; speak(String(gAns0(q)).replace(/_+/g, ' '), GL()); },
   gAud: async b => { const P = GR.pages[view.id], f = P && P.aud && P.aud[b.dataset.aud]; if (!f) return; try { if (gAudio) gAudio.pause(); b.disabled = true; const blob = await gOpenBin(f); gAudio = new Audio(URL.createObjectURL(blob)); gAudio.play(); } catch (e) { toast(navigator.onLine ? 'Запись не открылась' : 'Нужен интернет для записи'); } b.disabled = false; },
   gWords: () => gWordsModal(),
   gWordsAdd: () => {
     const it = gItem(view.id), ws = gWords(GR.pages[it.id]), pick = $$('[data-gw]:checked').map(x => ws[+x.dataset.gw]);
     if (!pick.length) { modal(''); return; }
     const name = it.n ? 'Урок ' + it.n : it.t, F = gFolder(it.id);
-    let d = decks().find(x => x.folder === F && x.name === name); if (!d) d = put('deck', { id: uid(), name, lang: 'tr', dir: 'rev', both: 'auto', folder: F, created: now(), used: now(), best: 0 });
+    let d = decks().find(x => x.folder === F && x.name === name); if (!d) d = put('deck', { id: uid(), name, lang: GL(), dir: 'rev', both: 'auto', folder: F, created: now(), used: now(), best: 0 });
     const t0 = now(); pick.forEach(([term, tr], j) => put('card', newCard(d.id, { term, tr, created: t0 + j })));
     modal(''); toast(`Добавлено в колоду «${name}»: ${cards(pick.length)}`); render();
   },
@@ -1867,7 +1883,7 @@ new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(typo))).observe(
   } catch (e) { console.warn(e); toast('Память устройства недоступна: изменения не сохранятся'); }
   setSync(sess ? 'busy' : 'local');
   { const h = new URLSearchParams(location.hash.replace(/^#\/?/, '')); if (h.get('type') === 'recovery' && h.get('access_token')) { recTok = h.get('access_token'); history.replaceState(null, '', location.pathname); } }
-  if (!location.hash || location.hash === '#/') { try { const lp = JSON.parse(localStorage.getItem('lastPage') || 'null'); if (lp && Date.now() - lp.t < 3600e3) history.replaceState(null, '', lp.h); } catch (e) {} }
+  if (!location.hash || location.hash === '#/') { try { const lp = JSON.parse(localStorage.getItem(PRE + 'lastPage') || 'null'); if (lp && Date.now() - lp.t < 3600e3) history.replaceState(null, '', lp.h); } catch (e) {} }
   const hd = hashDesc();
   NS = [{ name: 'home' }]; NI = 0; history.replaceState({ i: 0 }, '', '#/');
   if (hd.name !== 'home') { NS.push(hd); NI = 1; history.pushState({ i: 1 }, '', hashOf(hd)); view = { name: hd.name, id: hd.id, f: hd.f, ...(hd.name === 'bulk' ? { blank: 5 } : {}) }; }
