@@ -1584,7 +1584,7 @@ function vGram() {
   ${due.length ? `<button class="gbig err" data-act="gReview"><span class="sm">Повторить ошибки</span><b>${due.length} ${pl(due.length, 'задание', 'задания', 'заданий')} ждут</b></button>` : ''}</div>
   ${(() => { const op = gOpenSet(); return GR.idx.courses.map(c => { const done = c.items.filter(it => { const r = gRec(it.id); return r.read || r.best != null; }).length;
     return `<details class="gcourse" data-c="${esc(c.id)}"${op.has(c.id) ? ' open' : ''}><summary><span class="gct"><b>${esc(c.name)}</b>${c.note ? `<span class="sm mut">${esc(c.note)}</span>` : ''}</span><span class="sm mut">${done ? `${done} из ${c.items.length}` : c.items.length + ' ' + pl(c.items.length, 'урок', 'урока', 'уроков')}</span></summary><div class="llist">${c.items.map(row).join('')}</div></details>`; }).join(''); })()}
-  ${GR.idx.src ? `<p class="sm mut gsrc">${esc(GR.idx.src)}</p>` : `<p class="sm mut gsrc">Курс A1–B1 составлен по материалам: «İstanbul. Yabancılar için Türkçe A1» (учебник и рабочая тетрадь), курс de-fa.ru по учебнику Hitit, А. В. Штанов «Турецкий язык. Базовый курс» (МГИМО). В конце списка уроки de-fa целиком, для справки.</p>`}</div></section>`;
+  ${GR.idx.src ? `<p class="sm mut gsrc">${esc(GR.idx.src)}</p>` : CASTOR ? '' : `<p class="sm mut gsrc">Курс A1–B1 составлен по материалам: «İstanbul. Yabancılar için Türkçe A1» (учебник и рабочая тетрадь), курс de-fa.ru по учебнику Hitit, А. В. Штанов «Турецкий язык. Базовый курс» (МГИМО). В конце списка уроки de-fa целиком, для справки.</p>`}</div></section>`;
 }
 function gNext() { return gAll().find(it => { const r = gRec(it.id); return !(r.best != null && r.best >= 70) && !(r.read && !gEx(it.id).length); }) || null; }
 
