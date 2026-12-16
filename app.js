@@ -1641,7 +1641,7 @@ function gWordsModal() {
 
 /* упражнения */
 // подходы урока: грамматика, слова, лексика, диалоги, чтение — по 10–20 заданий вместо одного длинного списка
-const GNAME = { gr: 'Грамматика', dy: 'По учебнику', w: 'Слова', l: 'Лексика', d: 'Диалоги', p: 'Ситуации', r: 'Чтение' };
+const GNAME = { gr: 'Грамматика', dy: 'По учебнику', bk: 'Учебник', wb: 'Рабочая тетрадь', w: 'Слова', l: 'Лексика', d: 'Диалоги', p: 'Ситуации', r: 'Чтение' };
 const gGrp = q => q.g || 'gr';
 // длинные подходы в сборке уже разрезаны на части: gr, gr2, gr3…; порядок: грамматика, слова, ситуации
 const gGroups = id => { const ks = [...new Set(gEx(id).map(gGrp))], base = k => k.replace(/\d+$/, ''), num = k => +(k.match(/\d+$/) || [1])[0];
@@ -1654,7 +1654,7 @@ function gQs(id, g) {
 function gStart(id, g) {
   const qs = gQs(id, g).map(q => q.t === 'order' ? { ...q, pool: gTiles(q) } : q.t === 'pick' ? { ...q, opts: shuffle(q.o) } : q);
   if (!qs.length) { toast('Заданий нет'); return; }
-  go('gex', { id, grp: g || '', qs: id === 'review' || /^[wl]/.test(g || '') ? shuffle(qs) : qs, i: 0, ans: null, res: [], picked: [] });
+  go('gex', { id, grp: g || '', qs: id === 'review' || /^[wl]\d*$/.test(g || '') ? shuffle(qs) : qs, i: 0, ans: null, res: [], picked: [] });
 }
 const gTok = s => String(s).trim().split(/\s+/);
 function gTiles(q) { const a = gTok(Array.isArray(q.a) ? q.a[0] : q.a); return shuffle([...a, ...(q.x || [])].map((w, k) => ({ w, k }))); }
