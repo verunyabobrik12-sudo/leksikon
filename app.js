@@ -162,6 +162,7 @@ async function sync() {
       rows.forEach(r => { const id = r.id.replace(/^es\./, ''), cur = getAny(id); if (cur && cur.mod === r.mod) { dirty.delete(id); itemPut(id, { ...cur }); } else if (!cur) dirty.delete(id); });
     }
     setSync(dirty.size ? 'busy' : 'ok');
+    if (!dirty.size && !setts().trfx) setTimeout(trFix, 500);
   } catch (e) {
     console.warn(e);
     if (!sess) {} else if (!navigator.onLine || e instanceof TypeError) setSync('off');
@@ -1307,13 +1308,36 @@ const TR_WORK = [
   ]],
 ];
 const TR_FOLDER = 'Türkçe · работа';
+// русская сторона карточки с большой буквы (правило Hanna 17.12.2026)
+const capRu = s => String(s || '').replace(/^([(«"']*)([а-яё])/, (m, a, b) => a + b.toUpperCase());
+// разовая правка уже загруженных турецких карточек: фразы с большой буквы, «?» у вопросов, русская сторона с большой.
+// Пары «было → стало» в data/tr-fix-1.json; карточки, которые правили руками, не совпадут и останутся как есть
+let trFixing = false;
+async function trFix() {
+  if (CASTOR || trFixing || setts().trfx >= 1 || !navigator.onLine) return;
+  const trd = new Set(decks().filter(d => d.lang === 'tr').map(d => d.id)); if (!trd.size) return;
+  trFixing = true;
+  try {
+    const r = await fetch('data/tr-fix-1.json', { cache: 'no-store' }); if (!r.ok) return;
+    const map = new Map((await r.json()).map(([a, b, c, d]) => [a + '\u0001' + b, [c, d]]));
+    const items = [];
+    Object.values(S.card).forEach(c => {
+      if (!trd.has(c.deck)) return;
+      const f = map.get(c.term + '\u0001' + c.tr), term = f ? f[0] : c.term, tr = capRu(f ? f[1] : c.tr);
+      if (term !== c.term || tr !== c.tr) items.push(['card', { ...c, term, tr }]);
+    });
+    if (items.length) putMany(items);
+    saveSet({ trfx: 1 });
+    if (items.length && !busyView()) render();
+  } catch (e) { console.warn(e); } finally { trFixing = false; }
+}
 function presetTR() {
   const have = decks().find(d => d.folder === TR_FOLDER); if (have) return have.id;
   let first = null; const t0 = now();
   TR_WORK.forEach(([name, rows], i) => {
     const d = put('deck', { id: uid(), name, lang: 'tr', dir: 'rev', both: 'auto', folder: TR_FOLDER, created: t0 + i, used: t0, best: 0 });
     if (!first) first = d.id;
-    rows.forEach(([term, tr, ex], j) => put('card', newCard(d.id, { term, tr, ex: ex || '', created: t0 + i * 1000 + j })));
+    rows.forEach(([term, tr, ex], j) => put('card', newCard(d.id, { term, tr: capRu(tr), ex: ex || '', created: t0 + i * 1000 + j })));
   });
   return first;
 }
@@ -1653,7 +1677,9 @@ function gQs(id, g) {
   if (id === 'review') return gDue().map(([lid, qi]) => ({ ...gEx(lid)[qi], lid, qi }));
   return gEx(id).map((q, qi) => ({ ...q, lid: id, qi })).filter(q => !g || gGrp(q) === g);
 }
-function gStart(id, g) {
+async function gStart(id, g) {
+  const lids = [...new Set(gQs(id, g).filter(q => q.im).map(q => q.lid))];
+  try { await Promise.all(lids.map(gPage)); } catch (e) { toast(navigator.onLine ? 'Картинки к заданиям не открылись' : 'Нужен интернет, чтобы открыть картинки'); }
   const qs = gQs(id, g).map(q => q.t === 'order' ? { ...q, pool: gTiles(q) } : q.t === 'pick' ? { ...q, opts: shuffle(q.o) } : q);
   if (!qs.length) { toast('Заданий нет'); return; }
   go('gex', { id, grp: g || '', qs: id === 'review' || /^[wl]\d*$/.test(g || '') ? shuffle(qs) : qs, i: 0, ans: null, res: [], picked: [] });
@@ -1691,7 +1717,7 @@ function vGEx() {
   const prog = `<div class="prog"><span>${E.i + 1} / ${E.qs.length}</span><div class="bar"><span style="width:${E.i / E.qs.length * 100}%;background:var(--co)"></span></div></div>`;
   const ask = gAsk(q);
   let body = '';
-  if (q.t === 'pick') body = `<div class="opts g1">${q.opts.map((o, k) => { const cls = A ? (o === q.o[q.a || 0] ? ' ok' : k === E.pick ? ' no' : '') : ''; return `<button class="opt${cls}" data-act="gPick" data-i="${k}" ${A ? 'disabled' : ''}>${esc(o)}</button>`; }).join('')}</div>`;
+  if (q.t === 'pick') body = `<div class="opts ${q.opts.every(o => String(o).length <= 3) ? 'gnum' : 'g1'}">${q.opts.map((o, k) => { const cls = A ? (o === q.o[q.a || 0] ? ' ok' : k === E.pick ? ' no' : '') : ''; return `<button class="opt${cls}" data-act="gPick" data-i="${k}" ${A ? 'disabled' : ''}>${esc(o)}</button>`; }).join('')}</div>`;
   else if (q.t === 'order') {
     const used = new Set(E.picked);
     body = `<div class="gline${A ? (A.ok ? ' ok' : ' no') : ''}">${E.picked.length ? E.picked.map(k => `<button class="tile" data-act="gUntile" data-k="${k}" ${A ? 'disabled' : ''}>${esc(q.pool[k].w)}</button>`).join('') : '<span class="sm mut">Нажимайте на слова по порядку</span>'}</div>
@@ -1701,16 +1727,26 @@ function vGEx() {
     body = A ? `<div class="gans ${A.ok ? 'ok' : 'no'}">${esc(A.given || '—')}</div>` : `<form id="gf" class="wf"><input type="text" id="gans" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" lang="${GL()}" placeholder="${q.t === 'tr' ? (GL() === 'es' ? 'Перевод на испанский' : 'Перевод на турецкий') : 'Ответ'}">${accKeys(GL())}<div class="row"><button class="btn pri">Проверить</button><button type="button" class="btn" data-act="gGive">Не знаю</button></div></form>`;
   }
   const fb = A ? `<div class="fb ${A.ok ? 'ok' : 'no'}">${A.ok ? (A.note ? esc(A.note) : hi()[1 + (E.i % 3)] || 'Верно!') : `Правильно: <b>${esc(gAns0(q))}</b>${A.note ? `<br><span class="sm">${esc(A.note)}</span>` : ''}`}${q.e ? `<br><span class="sm">${esc(q.e)}</span>` : ''}</div>
-    <div class="row"><button class="btn pri" id="gnext" data-act="gNext">${E.i + 1 < E.qs.length ? 'Дальше' : 'Результат'}</button>${canSpeak && !/[а-яё]/i.test(String(gAns0(q))) ? `<button class="btn" data-act="gSay">${SPK} Послушать</button>` : ''}${!A.ok && q.t !== 'pick' ? '<button class="link sm" data-act="gMine">Я ответила верно</button>' : ''}</div>` : '';
+    <div class="row"><button class="btn pri" id="gnext" data-act="gNext">${E.i + 1 < E.qs.length ? 'Дальше' : 'Результат'}</button>${canSpeak && !/[а-яё]/i.test(String(gAns0(q))) && !/^\d+$/.test(String(gAns0(q))) ? `<button class="btn" data-act="gSay">${SPK} Послушать</button>` : ''}${!A.ok && q.t !== 'pick' ? '<button class="link sm" data-act="gMine">Я ответила верно</button>' : ''}</div>` : '';
   post = () => { const i = $('#gans'); if (i) i.focus(); else { const n = $('#gnext'); if (n) n.focus(); } };
-  return `<section class="band"><div class="study gex">${back}${prog}<div class="panel gq">${ask}${body}</div>${fb}</div></section>`;
+  const side = gSide(q);
+  return `<section class="band"><div class="study gex${side ? ' gwide' : ''}">${back}${prog}${side ? `<div class="gsplit">${side}<div class="gmain"><div class="panel gq">${ask}${body}</div>${fb}</div></div>` : `<div class="panel gq">${ask}${body}</div>${fb}`}</div></section>`;
 }
 // «ev___»: можно вписать только окончание — приклеим его к началу слова
 const gStem = q => { const m = String(q.q || '').match(/([A-Za-zÇĞİÖŞÜçğıöşüâáéíóúñü']+)_{2,}/); return m ? m[1] : ''; };
 function gAsk(q) {
   const t = { pick: 'Выберите правильный вариант', type: gStem(q) ? 'Впишите окончание или всё слово' : 'Впишите форму', order: 'Соберите предложение', tr: GL() === 'es' ? 'Переведите на испанский' : 'Переведите на турецкий' }[q.t] || '';
   const blank = s => esc(s).replace(/_{2,}/g, '<span class="gbl">___</span>');
-  return `<p class="sm mut">${esc(q.h || t)}</p>${q.s ? `<p class="gsrc" lang="${GL()}">${esc(q.s)}</p>` : ''}${q.q ? `<p class="gqq" lang="${GL()}">${blank(q.q)}</p>` : ''}${q.ru ? `<p class="gru">${esc(q.ru)}</p>` : ''}`;
+  // условие: по-русски, под ним оригинал из книги; текст к заданию (чтение, запись) раскрывается кнопкой и остаётся открытым до конца подхода
+  const head = q.hr ? `<p class="sm mut">${esc(q.hr)}<br><span lang="${GL()}">${esc(String(q.h).replace(/^\d+\.\s*/, ''))}</span></p>` : `<p class="sm mut">${esc(q.h || t)}</p>`;
+  return `${head}${q.ctx ? `<p class="gsrc" lang="${GL()}">${esc(q.ctx)}</p>` : ''}${q.s ? `<p class="gsrc" lang="${GL()}">${esc(q.s)}</p>` : ''}${q.q ? `<p class="gqq" lang="${GL()}">${blank(q.q)}</p>` : ''}${q.ru ? `<p class="gru">${esc(q.ru)}</p>` : ''}`;
+}
+// картинка или текст к заданию: на широком экране слева от задания, на телефоне сверху; всё видно одновременно
+function gSide(q) {
+  const P = GR.pages[q.lid], src = q.im && P && P.img && P.img[q.im];
+  if (src) return `<div class="gside gpic"><button type="button" class="gimg" data-act="gZoom" aria-label="Открыть крупно"><img src="${src}" alt=""></button></div>`;
+  if (q.tx) { const [tt, ...b] = String(q.tx).split('\n'); return `<div class="gside"><div class="gtx" lang="${GL()}"><div class="row gtxh"><b>${esc(tt)}</b>${canSpeak && /Dinleme/.test(tt) ? `<button type="button" class="btn sm" data-act="gTxSay">${SPK} Послушать</button>` : ''}</div>${b.map(x => `<p>${esc(x)}</p>`).join('')}</div></div>`; }
+  return '';
 }
 function gAnswer(ok, given, note) {
   const E = view, q = E.qs[E.i];
@@ -1752,6 +1788,8 @@ const GA = {
   gRead: () => { const r = gRec(view.id); put('gram', { ...r, read: r.read ? 0 : now() }); render(); },
   gex: b => { const r = gRec(b.dataset.id); if (!r.read) put('gram', { ...r, read: now() }); gStart(b.dataset.id, b.dataset.g || ''); },
   gReview: () => gStart('review'),
+  gZoom: () => { const q = view.qs[view.i], P = GR.pages[q.lid], src = P && P.img && P.img[q.im]; if (src) modal(`<button type="button" class="gzoom" data-act="close" aria-label="Закрыть"><img src="${src}" alt=""></button>`); },
+  gTxSay: () => { const q = view.qs[view.i]; if (q && q.tx) speak(String(q.tx).split('\n').slice(1).join('\n'), GL()); },
   gBad: () => { const E = view, bad = E.res.filter(r => !r.ok).map(r => ({ ...gEx(r.lid)[r.qi], lid: r.lid, qi: r.qi })); go('gex', { id: E.id, qs: bad.map(q => q.t === 'order' ? { ...q, pool: gTiles(q) } : q.t === 'pick' ? { ...q, opts: shuffle(q.o) } : q), i: 0, ans: null, res: [], picked: [], saved: true }); },
   gPick: b => { const E = view, q = E.qs[E.i]; E.pick = +b.dataset.i; const v = q.opts[E.pick]; gAnswer(v === q.o[q.a || 0], v); },
   gTile: b => { view.picked.push(+b.dataset.k); render(); },
@@ -1772,7 +1810,7 @@ const GA = {
     const key = t => norm(fw({ term: t }), GL());
     const inDeck = new Set(Object.values(S.card).filter(c => c.deck === d.id).flatMap(c => [c.term, c.tr]).map(key));
     const add = pick.filter(([term]) => !inDeck.has(key(term))), skip = pick.length - add.length;
-    const t0 = now(); add.forEach(([term, tr], j) => put('card', newCard(d.id, { term, tr, created: t0 + j })));
+    const t0 = now(); add.forEach(([term, tr], j) => put('card', newCard(d.id, { term, tr: capRu(tr), created: t0 + j })));
     modal(''); toast(`${add.length ? `Добавлено в колоду «${name}»: ${cards(add.length)}` : `В колоде «${name}» всё это уже есть`}${add.length && skip ? `. Уже были в ней: ${skip}` : ''}`); render();
   },
 };

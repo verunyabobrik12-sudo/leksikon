@@ -760,3 +760,27 @@ body.focus{--mut:#6f5a47}
 .ltext ol.gnu ul.gx2{margin:4px 0 0}
 @media(max-width:480px){.ltext table.tw{font-size:14px}.ltext table.tw td,.ltext table.tw th{padding:5px 6px}}
 .ltext table.kt td:first-child{white-space:normal}
+/* задание с картинкой или текстом: на широком экране две колонки, на телефоне картинка сверху — видно одновременно */
+.gex.gwide{max-width:1180px}
+.gsplit{display:grid;gap:12px;align-items:start}
+.gmain{display:grid;gap:14px;align-content:start;min-width:0}
+.gimg{display:block;width:100%;padding:0;border:1.5px solid var(--line);border-radius:12px;background:#fff;overflow:hidden;cursor:zoom-in}
+.gimg img{display:block;max-width:100%;margin:0 auto;object-fit:contain}
+.gtx{overflow:auto;font-size:16px;line-height:1.55;background:var(--card);border:1.5px solid var(--line);border-radius:12px;padding:10px 14px}
+.gtx p{margin:6px 0 0}
+.gtxh{justify-content:space-between;align-items:center;gap:8px}
+@media (min-width:820px){
+  .gsplit{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}
+  .gside{position:sticky;top:10px}
+  .gimg img{max-height:calc(100dvh - 150px)}
+  .gside .gtx{max-height:calc(100dvh - 150px)}
+}
+@media (max-width:819px){
+  .gimg img{max-height:34dvh}
+  .gside .gtx{max-height:30dvh}
+}
+.dlg:has(.gzoom){max-width:98vw;width:auto;padding:6px}
+.gzoom{display:block;padding:0;border:0;background:none;cursor:zoom-out}
+.gzoom img{display:block;max-width:94vw;max-height:88dvh;object-fit:contain}
+.opts.gnum{grid-template-columns:repeat(4,minmax(0,1fr))}
+.opts.gnum .opt{justify-content:center;text-align:center}
