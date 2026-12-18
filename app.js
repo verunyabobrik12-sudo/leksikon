@@ -1736,9 +1736,9 @@ function vGEx() {
   if (q.t === 'pick') body = `<div class="opts ${q.opts.every(o => String(o).length <= 3) ? 'gnum' : 'g1'}">${q.opts.map((o, k) => { const cls = A ? (o === q.o[q.a || 0] ? ' ok' : k === E.pick ? ' no' : '') : ''; return `<button class="opt${cls}" data-act="gPick" data-i="${k}" ${A ? 'disabled' : ''}>${esc(o)}</button>`; }).join('')}</div>`;
   else if (q.t === 'dlg') body = A ? gDlg(q, A) : `<form id="gfd" class="wf">${gDlg(q)}${accKeys(GL())}<div class="row"><button class="btn pri">Проверить</button><button type="button" class="btn" data-act="gGive">Не знаю</button></div></form>`;
   else if (q.t === 'seq') {
-    const used = new Set(E.picked);
-    body = `<div class="gseq${A ? (A.ok ? ' ok' : ' no') : ''}" lang="${GL()}">${E.picked.length ? E.picked.map((k, n) => `<button class="tile" data-act="gUntile" data-k="${k}" ${A ? 'disabled' : ''}>${n + 1}. ${esc(q.pool[k].w)}</button>`).join('') : '<span class="sm mut">Нажимайте на реплики по порядку</span>'}</div>
-    ${A ? '' : `<div class="gseq pool" lang="${GL()}">${q.pool.map((t, k) => used.has(k) ? '' : `<button class="tile" data-act="gTile" data-k="${k}">${esc(t.w)}</button>`).join('')}</div><div class="row"><button class="btn pri" data-act="gOrder" ${E.picked.length === q.pool.length ? '' : 'disabled'}>Проверить</button><button class="btn" data-act="gGive">Не знаю</button></div>`}`;
+    const right = q.a.split('\n');
+    body = `<div class="gseq" lang="${GL()}">${q.pool.map((t, n) => `<div class="sq${A ? (t.w === right[n] ? ' ok' : ' no') : ''}" data-k="${t.k}"><span class="sqn">${n + 1}</span><span class="sqt">${esc(t.w)}</span>${A ? '' : '<button type="button" class="sqh" aria-label="Передвинуть реплику: потяните или нажимайте стрелки вверх и вниз">≡</button>'}</div>`).join('')}</div>
+    ${A ? '' : '<p class="sm mut">Перетащите реплики в нужном порядке: пальцем за значок ≡, мышью за любое место.</p><div class="row"><button class="btn pri" data-act="gOrder">Проверить</button><button class="btn" data-act="gGive">Не знаю</button></div>'}`;
   }
   else if (q.t === 'order') {
     const used = new Set(E.picked);
@@ -1818,7 +1818,7 @@ const GA = {
   gPick: b => { const E = view, q = E.qs[E.i]; E.pick = +b.dataset.i; const v = q.opts[E.pick]; gAnswer(v === q.o[q.a || 0], v); },
   gTile: b => { view.picked.push(+b.dataset.k); render(); },
   gUntile: b => { const k = +b.dataset.k; view.picked = view.picked.filter(x => x !== k); render(); },
-  gOrder: () => { const E = view, q = E.qs[E.i]; if (q.t === 'seq') { const s = E.picked.map(k => q.pool[k].w).join('\n'); gAnswer(s === q.a, s); return; } const v = E.picked.map(k => q.pool[k].w).join(' '); gAnswer((Array.isArray(q.a) ? q.a : [q.a]).some(a => gN(a) === gN(v)), v); },
+  gOrder: () => { const E = view, q = E.qs[E.i]; if (q.t === 'seq') { const s = q.pool.map(t => t.w).join('\n'); gAnswer(s === q.a, s); return; } const v = E.picked.map(k => q.pool[k].w).join(' '); gAnswer((Array.isArray(q.a) ? q.a : [q.a]).some(a => gN(a) === gN(v)), v); },
   gGive: () => gAnswer(false, ''),
   gMine: () => { const E = view, last = E.res[E.res.length - 1]; if (!last || last.ok) return; last.ok = true; E.ans.ok = true; E.ans.note = 'Засчитано по вашему слову'; const r = gRec(last.lid), miss = { ...(r.miss || {}) }; delete miss[last.qi]; put('gram', { ...r, miss }); render(); },
   gNext: () => { const E = view; E.i++; E.ans = null; E.pick = null; E.picked = []; if (E.i >= E.qs.length) gFinish(); render(); window.scrollTo(0, 0); },
@@ -1917,6 +1917,32 @@ document.addEventListener('keydown', e => {
   if (!ans && /^[1-4]$/.test(e.key)) { const b = $$('.opt')[+e.key - 1]; if (b) b.click(); }
 });
 document.addEventListener('pointerdown', e => { if (e.target.closest && e.target.closest('[data-act=acc]')) e.preventDefault(); });
+// расстановка реплик перетаскиванием; порядок на экране = порядок в q.pool
+function sqSave(box) {
+  const q = view.qs[view.i];
+  q.pool = [...box.children].map(el => q.pool.find(t => t.k === +el.dataset.k));
+  [...box.children].forEach((el, n) => { el.querySelector('.sqn').textContent = n + 1; });
+}
+document.addEventListener('pointerdown', e => {
+  const row = e.target.closest && e.target.closest('.sq');
+  if (!row || e.button || !row.querySelector('.sqh') || (e.pointerType !== 'mouse' && !e.target.closest('.sqh'))) return;
+  e.preventDefault();
+  const box = row.parentNode; row.classList.add('drag');
+  const move = ev => {
+    const next = [...box.children].find(el => { if (el === row) return false; const r = el.getBoundingClientRect(); return ev.clientY < r.top + r.height / 2; });
+    if (next !== row.nextElementSibling) box.insertBefore(row, next || null);
+    if (ev.clientY < 90) window.scrollBy(0, -12); else if (ev.clientY > innerHeight - 110) window.scrollBy(0, 12);
+  };
+  const up = () => { removeEventListener('pointermove', move); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); row.classList.remove('drag'); if (box.isConnected) sqSave(box); };
+  addEventListener('pointermove', move); addEventListener('pointerup', up); addEventListener('pointercancel', up);
+});
+document.addEventListener('keydown', e => {
+  const h = e.target.closest && e.target.closest('.sqh'); if (!h || (e.key !== 'ArrowUp' && e.key !== 'ArrowDown')) return;
+  e.preventDefault();
+  const row = h.parentNode, box = row.parentNode, to = e.key === 'ArrowUp' ? row.previousElementSibling : row.nextElementSibling;
+  if (!to) return;
+  box.insertBefore(row, e.key === 'ArrowUp' ? to : to.nextElementSibling); sqSave(box); h.focus();
+});
 let lastGap = null;
 document.addEventListener('focusin', e => { if (e.target.classList && e.target.classList.contains('dgi')) lastGap = e.target; const r = e.target.closest && e.target.closest('.br[data-row]'); if (r) lastRow = r.dataset.row; });
 document.addEventListener('paste', async e => {
