@@ -1428,7 +1428,7 @@ const A = {
   bmore: () => { view.blank = (view.blank || 5) + 5; render(); },
   bdel: b => { const c = S.card[b.dataset.id]; if (!c) return; del('card', c.id); render(); toast('Карточка удалена', () => { put('card', c); render(); }); },
   multi: () => modal(multiHTML()),
-  acc: b => { const i = $('#ans') || $('#gans'); if (!i) return; const st = i.selectionStart ?? i.value.length, en = i.selectionEnd ?? st; i.value = i.value.slice(0, st) + b.dataset.ch + i.value.slice(en); i.focus(); i.setSelectionRange(st + 1, st + 1); },
+  acc: b => { const i = $('#ans') || $('#gans') || (lastGap && lastGap.isConnected ? lastGap : $('.dgi')); if (!i) return; const st = i.selectionStart ?? i.value.length, en = i.selectionEnd ?? st; i.value = i.value.slice(0, st) + b.dataset.ch + i.value.slice(en); i.focus(); i.setSelectionRange(st + 1, st + 1); },
   mall: () => $$('[data-md]').forEach(x => x.checked = true),
   mgo: b => { const ids = $$('[data-md]:checked').map(x => x.dataset.md); if (!ids.length) { toast('Отметьте хотя бы одну колоду'); return; } modal(''); const src = { t: 'decks', ids }; if (b.dataset.m === 'study') { studySheet(src); return; } ({ learn: startLearn, test: startTest, flip: startFlip })[b.dataset.m](src); },
   pickCSV: () => { const f = $('#fileCSV'); f.value = ''; f.click(); },
@@ -1680,9 +1680,25 @@ function gQs(id, g) {
 async function gStart(id, g) {
   const lids = [...new Set(gQs(id, g).filter(q => q.im).map(q => q.lid))];
   try { await Promise.all(lids.map(gPage)); } catch (e) { toast(navigator.onLine ? 'Картинки к заданиям не открылись' : 'Нужен интернет, чтобы открыть картинки'); }
-  const qs = gQs(id, g).map(q => q.t === 'order' ? { ...q, pool: gTiles(q) } : q.t === 'pick' ? { ...q, opts: shuffle(q.o) } : q);
+  const qs = gQs(id, g).map(q => gPrep(q));
   if (!qs.length) { toast('Заданий нет'); return; }
   go('gex', { id, grp: g || '', qs: id === 'review' || /^[wl]\d*$/.test(g || '') ? shuffle(qs) : qs, i: 0, ans: null, res: [], picked: [] });
+}
+const gPrep = q => q.t === 'order' ? { ...q, pool: gTiles(q) } : q.t === 'seq' ? { ...q, pool: shuffle(q.o.map((w, k) => ({ w, k }))) } : q.t === 'pick' ? { ...q, opts: shuffle(q.o) } : q;
+// диалог целиком: все пропуски на одном экране, {0}, {1}… — их номера
+function gDlg(q, A) {
+  const lines = q.txt.split('\n').map(line => {
+    const who = line.match(/^([^:{}]{1,20}):\s*/), rest = who ? line.slice(who[0].length) : line;
+    const body = esc(rest).replace(/\{(\d+)\}/g, (_, k) => {
+      const size = Math.max(...q.a[k].map(x => x.length)), w = size > 18 ? 'l' : size > 8 ? 'm' : 's';
+      if (!A) return `<input type="text" class="dgi ${w}" data-k="${k}" placeholder="${esc((q.ph || [])[k] || '')}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" lang="${GL()}" aria-label="Пропуск ${+k + 1}">`;
+      const r = (A.parts || [])[k] || { ok: false, v: '' };
+      return r.ok ? `<span class="dga ok">${esc(r.v || q.a[k][0])}</span>` : `${r.v ? `<s class="dga no">${esc(r.v)}</s> ` : ''}<span class="dga fix">${esc(q.a[k][0])}</span>`;
+    });
+    const glued = body.replace(/(<input [^>]*>)\s*([.,?!…]+)/g, '<span class="nw">$1$2</span>');
+    return who ? `<p><b>${esc(who[1])}:</b> ${glued}</p>` : /\{\d/.test(rest) || /[.?!…:]/.test(rest) ? `<p>${glued}</p>` : `<h4>${body}</h4>`;
+  }).join('');
+  return `<div class="dlg-ex" lang="${GL()}">${lines}</div>`;
 }
 const gTok = s => String(s).trim().split(/\s+/);
 function gTiles(q) { const a = gTok(Array.isArray(q.a) ? q.a[0] : q.a); return shuffle([...a, ...(q.x || [])].map((w, k) => ({ w, k }))); }
@@ -1698,7 +1714,7 @@ function gGrade(v, ans) {
   if (long) return { ok: true, note: 'Опечатка, засчитано. Правильно: ' + long };
   return { ok: false };
 }
-const gAns0 = q => Array.isArray(q.a) ? q.a[0] : q.t === 'pick' ? q.o[q.a || 0] : q.a;
+const gAns0 = q => q.t === 'dlg' ? q.a.map(x => x[0]).join(' · ').replace(/ · /g, '; ') : Array.isArray(q.a) ? q.a[0] : q.t === 'pick' ? q.o[q.a || 0] : q.a;
 function vGEx() {
   const E = view;
   if (!gOn()) return vGram();
@@ -1718,6 +1734,12 @@ function vGEx() {
   const ask = gAsk(q);
   let body = '';
   if (q.t === 'pick') body = `<div class="opts ${q.opts.every(o => String(o).length <= 3) ? 'gnum' : 'g1'}">${q.opts.map((o, k) => { const cls = A ? (o === q.o[q.a || 0] ? ' ok' : k === E.pick ? ' no' : '') : ''; return `<button class="opt${cls}" data-act="gPick" data-i="${k}" ${A ? 'disabled' : ''}>${esc(o)}</button>`; }).join('')}</div>`;
+  else if (q.t === 'dlg') body = A ? gDlg(q, A) : `<form id="gfd" class="wf">${gDlg(q)}${accKeys(GL())}<div class="row"><button class="btn pri">Проверить</button><button type="button" class="btn" data-act="gGive">Не знаю</button></div></form>`;
+  else if (q.t === 'seq') {
+    const used = new Set(E.picked);
+    body = `<div class="gseq${A ? (A.ok ? ' ok' : ' no') : ''}" lang="${GL()}">${E.picked.length ? E.picked.map((k, n) => `<button class="tile" data-act="gUntile" data-k="${k}" ${A ? 'disabled' : ''}>${n + 1}. ${esc(q.pool[k].w)}</button>`).join('') : '<span class="sm mut">Нажимайте на реплики по порядку</span>'}</div>
+    ${A ? '' : `<div class="gseq pool" lang="${GL()}">${q.pool.map((t, k) => used.has(k) ? '' : `<button class="tile" data-act="gTile" data-k="${k}">${esc(t.w)}</button>`).join('')}</div><div class="row"><button class="btn pri" data-act="gOrder" ${E.picked.length === q.pool.length ? '' : 'disabled'}>Проверить</button><button class="btn" data-act="gGive">Не знаю</button></div>`}`;
+  }
   else if (q.t === 'order') {
     const used = new Set(E.picked);
     body = `<div class="gline${A ? (A.ok ? ' ok' : ' no') : ''}">${E.picked.length ? E.picked.map(k => `<button class="tile" data-act="gUntile" data-k="${k}" ${A ? 'disabled' : ''}>${esc(q.pool[k].w)}</button>`).join('') : '<span class="sm mut">Нажимайте на слова по порядку</span>'}</div>
@@ -1726,9 +1748,9 @@ function vGEx() {
   } else {
     body = A ? `<div class="gans ${A.ok ? 'ok' : 'no'}">${esc(A.given || '—')}</div>` : `<form id="gf" class="wf"><input type="text" id="gans" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" lang="${GL()}" placeholder="${q.t === 'tr' ? (GL() === 'es' ? 'Перевод на испанский' : 'Перевод на турецкий') : 'Ответ'}">${accKeys(GL())}<div class="row"><button class="btn pri">Проверить</button><button type="button" class="btn" data-act="gGive">Не знаю</button></div></form>`;
   }
-  const fb = A ? `<div class="fb ${A.ok ? 'ok' : 'no'}">${A.ok ? (A.note ? esc(A.note) : hi()[1 + (E.i % 3)] || 'Верно!') : `Правильно: <b>${esc(gAns0(q))}</b>${A.note ? `<br><span class="sm">${esc(A.note)}</span>` : ''}`}${q.e ? `<br><span class="sm">${esc(q.e)}</span>` : ''}</div>
+  const fb = A ? `<div class="fb ${A.ok ? 'ok' : 'no'}">${A.ok ? (A.note ? esc(A.note) : hi()[1 + (E.i % 3)] || 'Верно!') : `${q.t === 'dlg' ? 'Правильные ответы — в тексте' : q.t === 'seq' ? `Правильный порядок:<br><b>${esc(q.a).replace(/\n/g, '<br>')}</b>` : q.self ? `Образец ответа: <b>${esc(gAns0(q))}</b><br><span class="sm">Если у вас то же по смыслу, нажмите «Я ответила верно».</span>` : `Правильно: <b>${esc(gAns0(q))}</b>`}${A.note ? `<br><span class="sm">${esc(A.note)}</span>` : ''}`}${q.e ? `<br><span class="sm">${esc(q.e)}</span>` : ''}</div>
     <div class="row"><button class="btn pri" id="gnext" data-act="gNext">${E.i + 1 < E.qs.length ? 'Дальше' : 'Результат'}</button>${canSpeak && !/[а-яё]/i.test(String(gAns0(q))) && !/^\d+$/.test(String(gAns0(q))) ? `<button class="btn" data-act="gSay">${SPK} Послушать</button>` : ''}${!A.ok && q.t !== 'pick' ? '<button class="link sm" data-act="gMine">Я ответила верно</button>' : ''}</div>` : '';
-  post = () => { const i = $('#gans'); if (i) i.focus(); else { const n = $('#gnext'); if (n) n.focus(); } };
+  post = () => { const i = $('#gans') || $('.dgi'); if (i) i.focus({ preventScroll: true }); else { const n = $('#gnext'); if (n) n.focus(); } };
   const side = gSide(q);
   return `<section class="band"><div class="study gex${side ? ' gwide' : ''}">${back}${prog}${side ? `<div class="gsplit">${side}<div class="gmain"><div class="panel gq">${ask}${body}</div>${fb}</div></div>` : `<div class="panel gq">${ask}${body}</div>${fb}`}</div></section>`;
 }
@@ -1739,7 +1761,8 @@ function gAsk(q) {
   const blank = s => esc(s).replace(/_{2,}/g, '<span class="gbl">___</span>');
   // условие: по-русски, под ним оригинал из книги; текст к заданию (чтение, запись) раскрывается кнопкой и остаётся открытым до конца подхода
   const head = q.hr ? `<p class="sm mut">${esc(q.hr)}<br><span lang="${GL()}">${esc(String(q.h).replace(/^\d+\.\s*/, ''))}</span></p>` : `<p class="sm mut">${esc(q.h || t)}</p>`;
-  return `${head}${q.ctx ? `<p class="gsrc" lang="${GL()}">${esc(q.ctx)}</p>` : ''}${q.s ? `<p class="gsrc" lang="${GL()}">${esc(q.s)}</p>` : ''}${q.q ? `<p class="gqq" lang="${GL()}">${blank(q.q)}</p>` : ''}${q.ru ? `<p class="gru">${esc(q.ru)}</p>` : ''}`;
+  if (q.listen && canSpeak) return `${head}<div class="row"><button type="button" class="btn sm" data-act="gListen">${SPK} Послушать запись</button></div>`;
+  return `${head}${q.ctx ? `<p class="gsrc" lang="${GL()}">${esc(q.ctx)}</p>` : ''}${q.s ? `<p class="gsrc" lang="${GL()}">${esc(q.s)}</p>` : ''}${q.q ? `<p class="gqq" lang="${GL()}">${blank(q.q)}</p>` : ''}${q.self ? '<p class="sm mut">Ответьте своими словами, после проверки сверьте с образцом.</p>' : ''}${q.ru ? `<p class="gru">${esc(q.ru)}</p>` : ''}`;
 }
 // картинка или текст к заданию: на широком экране слева от задания, на телефоне сверху; всё видно одновременно
 function gSide(q) {
@@ -1750,7 +1773,7 @@ function gSide(q) {
 }
 function gAnswer(ok, given, note) {
   const E = view, q = E.qs[E.i];
-  E.ans = { ok, given, note }; E.res.push({ ok, q: q.q || q.ru, a: gAns0(q), given: ok ? '' : given, lid: q.lid, qi: q.qi });
+  E.ans = { ok, given, note, parts: E.parts }; E.parts = null; E.res.push({ ok, q: q.q || q.ru || (q.txt && q.txt.length < 140 && q.txt.replace(/\{\d+\}/g, '___')) || String(q.h).replace(/^\d+\.\s*/, ''), a: gAns0(q), given: ok ? '' : given, lid: q.lid, qi: q.qi });
   gMark(q.lid, q.qi, ok, E.id === 'review'); logDay(ok); render();
 }
 // ошибки: коробки 0→1→2→3 с интервалами 1, 3, 7 дней; после трёх верных подряд задание уходит из повтора
@@ -1789,12 +1812,13 @@ const GA = {
   gex: b => { const r = gRec(b.dataset.id); if (!r.read) put('gram', { ...r, read: now() }); gStart(b.dataset.id, b.dataset.g || ''); },
   gReview: () => gStart('review'),
   gZoom: () => { const q = view.qs[view.i], P = GR.pages[q.lid], src = P && P.img && P.img[q.im]; if (src) modal(`<button type="button" class="gzoom" data-act="close" aria-label="Закрыть"><img src="${src}" alt=""></button>`); },
+  gListen: () => { const q = view.qs[view.i]; if (q && q.listen) speak(q.listen, GL()); },
   gTxSay: () => { const q = view.qs[view.i]; if (q && q.tx) speak(String(q.tx).split('\n').slice(1).join('\n'), GL()); },
-  gBad: () => { const E = view, bad = E.res.filter(r => !r.ok).map(r => ({ ...gEx(r.lid)[r.qi], lid: r.lid, qi: r.qi })); go('gex', { id: E.id, qs: bad.map(q => q.t === 'order' ? { ...q, pool: gTiles(q) } : q.t === 'pick' ? { ...q, opts: shuffle(q.o) } : q), i: 0, ans: null, res: [], picked: [], saved: true }); },
+  gBad: () => { const E = view, bad = E.res.filter(r => !r.ok).map(r => ({ ...gEx(r.lid)[r.qi], lid: r.lid, qi: r.qi })); go('gex', { id: E.id, qs: bad.map(gPrep), i: 0, ans: null, res: [], picked: [], saved: true }); },
   gPick: b => { const E = view, q = E.qs[E.i]; E.pick = +b.dataset.i; const v = q.opts[E.pick]; gAnswer(v === q.o[q.a || 0], v); },
   gTile: b => { view.picked.push(+b.dataset.k); render(); },
   gUntile: b => { const k = +b.dataset.k; view.picked = view.picked.filter(x => x !== k); render(); },
-  gOrder: () => { const E = view, q = E.qs[E.i], v = E.picked.map(k => q.pool[k].w).join(' '); gAnswer((Array.isArray(q.a) ? q.a : [q.a]).some(a => gN(a) === gN(v)), v); },
+  gOrder: () => { const E = view, q = E.qs[E.i]; if (q.t === 'seq') { const s = E.picked.map(k => q.pool[k].w).join('\n'); gAnswer(s === q.a, s); return; } const v = E.picked.map(k => q.pool[k].w).join(' '); gAnswer((Array.isArray(q.a) ? q.a : [q.a]).some(a => gN(a) === gN(v)), v); },
   gGive: () => gAnswer(false, ''),
   gMine: () => { const E = view, last = E.res[E.res.length - 1]; if (!last || last.ok) return; last.ok = true; E.ans.ok = true; E.ans.note = 'Засчитано по вашему слову'; const r = gRec(last.lid), miss = { ...(r.miss || {}) }; delete miss[last.qi]; put('gram', { ...r, miss }); render(); },
   gNext: () => { const E = view; E.i++; E.ans = null; E.pick = null; E.picked = []; if (E.i >= E.qs.length) gFinish(); render(); window.scrollTo(0, 0); },
@@ -1833,6 +1857,13 @@ document.addEventListener('submit', e => {
   if (e.target.id === 'authf') { auth(false); return; }
   if (e.target.id === 'rpf') { setNewPassword(); return; }
   if (e.target.id === 'gkf') { gSubmitKey(); return; }
+  if (e.target.id === 'gfd') {
+    const q = view.qs[view.i], vals = [...document.querySelectorAll('.dgi')].map(i => i.value);
+    if (!vals.some(v => v.trim())) return;
+    const parts = q.a.map((alts, k) => ({ v: vals[k].trim(), ok: gGrade(vals[k], alts).ok }));
+    const n = parts.filter(p => p.ok).length;
+    view.parts = parts; gAnswer(n === parts.length, vals.join('; '), n === parts.length ? '' : `Верно ${n} из ${parts.length}`); return;
+  }
   if (e.target.id === 'gf') { const v = $('#gans').value; if (!v.trim()) return; const q = view.qs[view.i], st = gStem(q); let g = gGrade(v, q.a); if (!g.ok && st) { const g2 = gGrade(st + v.trim().replace(/^[-‑]/, ''), q.a); if (g2.ok || (g2.note && !g.note)) g = g2; } gAnswer(g.ok, v, g.note); return; }
   if (e.target.id === 'sf') { const v = $('#ans').value; if (v.trim()) studyCheck(v); return; }
   if (e.target.id === 'wf') {
@@ -1886,7 +1917,8 @@ document.addEventListener('keydown', e => {
   if (!ans && /^[1-4]$/.test(e.key)) { const b = $$('.opt')[+e.key - 1]; if (b) b.click(); }
 });
 document.addEventListener('pointerdown', e => { if (e.target.closest && e.target.closest('[data-act=acc]')) e.preventDefault(); });
-document.addEventListener('focusin', e => { const r = e.target.closest && e.target.closest('.br[data-row]'); if (r) lastRow = r.dataset.row; });
+let lastGap = null;
+document.addEventListener('focusin', e => { if (e.target.classList && e.target.classList.contains('dgi')) lastGap = e.target; const r = e.target.closest && e.target.closest('.br[data-row]'); if (r) lastRow = r.dataset.row; });
 document.addEventListener('paste', async e => {
   const it = [...((e.clipboardData && e.clipboardData.items) || [])].find(i => i.kind === 'file' && i.type.startsWith('image/')); if (!it) return;
   const file = it.getAsFile(); if (!file) return; e.preventDefault();
