@@ -847,5 +847,6 @@ body.focus{--mut:#6f5a47}
 .lgt th,.lgt td:nth-child(2){white-space:nowrap}
 .home>.kseg{margin-bottom:14px}
 .lt .kd{display:block;font-size:15px;color:var(--mut);margin-top:2px}p.kd{font-size:20px;font-weight:700;margin:0}
-.lcard{min-height:240px;cursor:pointer}.lback{border-top:1.5px solid var(--line);margin-top:14px;padding-top:14px;width:100%}.lback p{margin:6px 0 0}.lback p[lang]{font-size:19px}
 body.focus .acc.dkb button{min-width:0}
+body.focus .study:has(.dkb)>.flash{min-height:130px}
+.rbtn .big-go{white-space:normal;line-height:1.25}

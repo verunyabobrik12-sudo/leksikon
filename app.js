@@ -302,7 +302,7 @@ function reviewedToday() {
 function todayPlan() {
   const s = setts(), day = S.day[today()] || {}, all = srcCards({ t: 'all' });
   const q = queueOf(all), nf = s[NF()], from = nf && nf.length ? new Set(nf) : null;
-  const pool = q.freshCards.filter(c => !from || from.has(c.deck));
+  const pool = q.freshCards.filter(c => c.term && c.tr && (!from || from.has(c.deck)));   // карточку без ответа учить нельзя
   const nLeft = Math.max(0, s.newPerDay - dayNew(day, 'nw')), sLeft = Math.max(0, s.newPerDay - dayNew(day, 'nr'));
   const leech = all.filter(c => isLeech(c));
   const cap = revCap(s), room = cap ? Math.max(0, cap - reviewedToday()) : Infinity, dueNow = q.due.slice(0, room);   // самые забытые первыми, остальные ждут до завтра
@@ -661,6 +661,7 @@ function readEdit() { ['term', 'tr', 'ex', 'note', 'mn', 'deck', 'imgOn'].forEac
 function pickRound(cs, src, o) {
   o = o || {};
   if (src.t === 'today') return { ids: todayPlan().rev, extra: false };
+  if (src.k || src.lo) return { ids: src.ids.map(i => S.card[i]).filter(Boolean).map(c => ikey(c.id, src.lo ? prim(c)[0] : swapped(c) ? 'r' : 'p')), extra: false };   // слова курса всегда с русского, новые слова дня — как задано в колоде
   const q = queueOf(cs, o);
   let all = [...q.due, ...q.side, ...q.fresh, ...q.later];
   if (o.order === 'seq' || o.order === 'rand') {
@@ -698,13 +699,14 @@ function vStudy() {
   const src = view.src, cs = src.t === 'today' ? srcCards({ t: 'all' }) : srcCards(src), cont = view.o && view.o.cont;
   if (!view.q.length && cont && !view.stopped && cs.length) { const r = pickRound(cs, src, view.o); if (r.ids.length) { view.q = r.ids; view.lap++; view.total += r.ids.length; } }
   if (!view.q.length) {
+    if (src.k || src.lo) return reward({ title: `Выучено: ${cards(src.ids.length)}`, xp: view.xp, acc: view.cnt ? Math.round(view.ok / view.cnt * 100) : 0, best: view.best, cs, k0: view.k0, btns: src.k ? kAfterCards(src.k) : `<button class="btn go big-go" ${backAct(src)}>Готово</button>` });
     const pl2 = src.t === 'today' ? todayPlan() : null;
     const btns = `${pl2 && pl2.fresh.length ? `<button class="btn go big-go" data-act="learnNew">Дальше: новые слова (${pl2.fresh.length})</button>` : src.t !== 'ids' && src.t !== 'today' && cs.length ? `<button class="btn go big-go" data-act="nextRound">${cont ? 'Продолжить' : 'Ещё раунд'}</button>` : ''}<button class="btn ghost big-go" ${backAct(src)}>Готово</button>`;
     return reward({ title: src.t === 'today' ? 'Повторение готово' : cont ? `Пройдено: ${cards(view.done)}` : 'Раунд пройден', xp: view.xp, acc: view.cnt ? Math.round(view.ok / view.cnt * 100) : 0, best: view.best, cs, k0: view.k0, btns });
   }
   const [id, dir] = unkey(view.q[0]), c = S.card[id]; if (!c || !S.deck[c.deck]) { view.q.shift(); view.total = Math.max(view.done, view.total - 1); return vStudy(); }
   const rev = dir === 'p', front = rev ? c.tr : c.term, backT = rev ? c.term : c.tr, k = c.conf || 0, multi = src.t !== 'deck', st = stOf(c, dir);
-  const typing = typeFor(dir) && !view.flip, T = view.typed, lock = T && !T.ok && !T.over;
+  const typing = typeFor(dir) && !view.flip && !((src.k || src.lo) && isFresh(c)), T = view.typed, lock = T && !T.ok && !T.over;
   const sug = sugOf(k, T);
   post = () => { const a = $('#ans'); if (a) a.focus(); else { const f = $('#flash'); if (f) f.focus({ preventScroll: true }); } if (setts().auto && view.spoke !== view.q[0] + view.flip && (rev === swapped(c) || view.flip)) { view.spoke = view.q[0] + view.flip; speak(fw(c), langOf(c)); } };
   const say = canSpeak ? `<button class="spk" data-act="say" data-id="${esc(c.id)}" aria-label="Произнести">${SPK}</button>` : '';
@@ -713,8 +715,9 @@ function vStudy() {
   const mnBox = view.mnEdit || (isLeech(c) && !c.mn) ? `<div class="mnbox"><label class="f sm">${c.mn ? 'Ассоциация' : 'Слово не держится. Придумайте ассоциацию: созвучие, картинку, похожее русское слово'}<input type="text" id="mn" data-id="${esc(c.id)}" value="${esc(c.mn || '')}" placeholder="С чем это созвучно или что напоминает" autocomplete="off"></label></div>` : '';
   return `<section class="band"><div class="study"><div class="row sp"><button class="link" ${backAct(src)}>← ${esc(srcName(src))}</button><span class="row"><span class="sm mut">${view.extra ? 'Дополнительный раунд: срочных нет' : ''}</span>${cont ? '<button class="btn sm" data-act="stopStudy">Стоп</button>' : ''}</span></div>
   <div class="prog"><span>${cont ? `${view.done}${view.lap > 1 ? ', круг ' + view.lap : ''}` : view.done + ' / ' + view.total}</span><div class="bar"><span style="width:${cont ? Math.min(100, view.done % 20 / 20 * 100) : view.done / view.total * 100}%"></span></div><button type="button" class="xpp" data-act="xpHelp" title="XP за сегодня">${xpToday()} XP</button><button class="star${c.star ? ' on' : ''}" data-act="star" data-id="${esc(c.id)}" aria-label="Избранное">${STAR}</button><button class="ico pen" data-act="edit" data-id="${esc(c.id)}" aria-label="Изменить карточку">${PEN}</button></div>
+  ${src.k || src.lo ? `${barHTML(stats(cs), true).replace(/ data-act="filt" data-k="\d"/g, '')}${view.cnt ? '' : '<p class="sm mut">Слово возвращается, пока не поставите ему 4 или 5.</p>'}` : ''}
   <div class="combo"><span>${view.combo >= 3 ? `${view.combo} ${pl(view.combo, 'ответ', 'ответа', 'ответов')} подряд!` : ''}</span></div>
-  <div class="flash${view.flip ? ' flipped' : ''}" id="flash" tabindex="0" role="button" aria-label="Перевернуть карточку" data-act="flip"${kAttr(k)}>${multi ? `<span class="src">${esc(deckOf(c).name || '')}</span>` : ''}${tag ? `<span class="tag">${tag}</span>` : ''}
+  <div class="flash${view.flip ? ' flipped' : ''}" id="flash" tabindex="0" role="button" aria-label="Перевернуть карточку" data-act="flip"${kAttr(k)}>${multi && !src.k ? `<span class="src">${esc(deckOf(c).name || '')}</span>` : ''}${tag ? `<span class="tag">${tag}</span>` : ''}
     ${imgWith(c, !rev) ? `<img src="${esc(imgWith(c, !rev))}" alt="">` : ''}
     <div class="row" style="justify-content:center"><div>${big(front, 'w')}</div>${rev === swapped(c) ? say : ''}</div>
     ${view.flip ? `<hr><div class="back">${imgWith(c, rev) ? `<img src="${esc(imgWith(c, rev))}" alt="" style="margin-bottom:10px">` : ''}<div class="row" style="justify-content:center"><div>${big(backT, 'a')}</div>${rev !== swapped(c) ? say : ''}</div>${c.note ? `<p class="note">${esc(c.note)}</p>` : ''}${c.ex ? `<p class="ex" style="margin-top:10px">${esc(c.ex)}</p>` : ''}${mn}</div>` : ''}
@@ -750,7 +753,9 @@ function rate(r) {
   const g = (good ? 10 : 3) + (first && wasNew && fresh ? 5 : 0); view.xp += g; view.cnt++; if (good) { view.ok++; view.combo++; view.best = Math.max(view.best, view.combo); } else view.combo = 0;
   pop('+' + g + ' XP');
   view.seen[key] = 1; view.q.shift();
-  if (r <= 2 || wrong) view.q.splice(Math.min(r === 1 ? 3 : 6, view.q.length), 0, key); else view.done++;
+  const K = view.src.k, back = r <= 2 || wrong || ((K || view.src.lo) && r === 3);   // новое слово уходит только с оценкой 4 или 5
+  if (back) view.q.splice(Math.min(r === 1 ? 3 : r === 3 && !wrong ? 10 : 6, view.q.length), 0, key); else view.done++;
+  if (K && !view.q.length) { const R = kRec(K.id); put('gram', { ...R, st: { ...R.st, [K.l + '.' + K.s]: 100 }, at: now() }); }
   view.flip = false; view.typed = null; view.mnEdit = false; render();
 }
 function studyCheck(v) {
@@ -761,7 +766,7 @@ function studyCheck(v) {
 
 /* ---------- learn: Quizlet-style adaptive rounds ---------- */
 function startLearn(src) {
-  const cs = srcCards(src); if (cs.length < (src.k ? 1 : 2)) { toast('Нужно хотя бы 2 карточки'); return; }
+  const cs = srcCards(src); if (cs.length < 2) { toast('Нужно хотя бы 2 карточки'); return; }
   const order = cs.slice().sort((a, b) => (a.conf || 0) - (b.conf || 0) || a.created - b.created);
   const st = {}; order.forEach(c => st[c.id] = { s: 0, miss: 0 });
   if (src.t === 'deck') touch(src.id);
@@ -770,7 +775,7 @@ function startLearn(src) {
 }
 function learnRound() {
   const L = view, left = L.ids.filter(id => L.st[id].s < 2 && S.card[id]);
-  if (!left.length) { L.stage = 'done'; learnFinish(); const K = L.src.k; if (K) { const m = L.ids.reduce((a, id) => a + (L.st[id].miss || 0), 0), t = L.ids.length * 2 + m, r = kRec(K.id), key = K.l + '.' + K.s; put('gram', { ...r, st: { ...r.st, [key]: Math.max(Math.round((t - m) / t * 100), r.st[key] || 0) }, at: now() }); } render(); return; }
+  if (!left.length) { L.stage = 'done'; learnFinish(); render(); return; }
   const prog = left.filter(id => L.st[id].s === 1), fresh = left.filter(id => L.st[id].s === 0);
   L.round = shuffle([...prog, ...fresh].slice(0, 7)); L.ri = 0; L.rn++; L.stage = 'run'; L.rdone = 0; L.rsize = L.round.length; learnQ(); render();
 }
@@ -785,7 +790,6 @@ function learnQ() {
   const type = L.st[c.id].s === 0 && others.length >= 3 ? 'mc' : 'write';
   L.st[c.id].dir = rev ? 'p' : 'r';
   L.q = { id: c.id, type, p, a, img: imgWith(c, !rev), rev, ansTerm: rev, lang: langOf(c), opts: type === 'mc' ? shuffle([a, ...others.slice(0, 3)]) : null };
-  if (L.src.k && !L.st[c.id].seen && isFresh(c)) { L.q.type = 'card'; L.q.opts = null; L.open = false; }
   L.ans = null; L.pick = null;
 }
 function learnAnswer(ok, given, note) {
@@ -819,19 +823,13 @@ function vLearn() {
   if (L.stage === 'done') {
     const hard = L.ids.filter(id => L.st[id].miss > 0), miss = L.ids.reduce((s, id) => s + (L.st[id].miss || 0), 0), tot = L.ids.length * 2 + miss;
     const hardH = hard.length ? `<div class="rcard"><b>Труднее всего</b><div class="mist">${hard.sort((a, b) => L.st[b].miss - L.st[a].miss).slice(0, 8).map(id => { const c = S.card[id]; return c ? `<div><b>${esc(c.term)}</b><span>${esc(c.tr)} <span class="sm mut">ошибок: ${L.st[id].miss}</span></span></div>` : ''; }).join('')}</div></div>` : '';
-    return reward({ title: `Освоено: ${cards(n)}`, xp: L.xp, acc: tot ? Math.round((tot - miss) / tot * 100) : 100, best: 0, cs: srcCards(src), k0: L.k0 == null ? known(srcCards(src)) : L.k0, btns: src.k ? kAfterCards(src.k) : `<button class="btn go big-go" data-act="learnAgain">Пройти ещё раз</button><button class="btn ghost big-go" ${backAct(src)}>Готово</button>` }).replace('<div class="rbtn">', hardH + '<div class="rbtn">');
+    return reward({ title: `Освоено: ${cards(n)}`, xp: L.xp, acc: tot ? Math.round((tot - miss) / tot * 100) : 100, best: 0, cs: srcCards(src), k0: L.k0 == null ? known(srcCards(src)) : L.k0, btns: `<button class="btn go big-go" data-act="learnAgain">Пройти ещё раз</button><button class="btn ghost big-go" ${backAct(src)}>Готово</button>` }).replace('<div class="rbtn">', hardH + '<div class="rbtn">');
   }
   if (L.stage === 'between') {
     return `<section class="band"><div class="study">${head}<h2>Раунд ${L.rn} пройден</h2><div class="bar big"><span style="width:${cnt[2] / n * 100}%;background:var(--c5)"></span><span style="width:${cnt[1] / n * 100}%;background:var(--c3)"></span></div>${stages}
     <button class="btn pri" id="lnext" data-act="learnCont">Дальше</button></div></section>`;
   }
   const q = L.q, c = S.card[q.id];
-  if (q.type === 'card') {
-    post = () => { const b = $('#tnext'); if (b) b.focus({ preventScroll: true }); };
-    return `<section class="band"><div class="study">${head}<p class="sm mut">Новое слово. ${L.open ? 'Произнесите вслух и представьте.' : 'Вспомните или угадайте, потом переверните.'}</p>
-    <div class="flash lcard" data-act="${L.open ? 'lseen' : 'lflip'}"${kAttr(0)}>${big(c.tr, 'w')}${L.open ? `<div class="lback"><div class="row" style="justify-content:center">${big(c.term, 'w')}${canSpeak ? `<button class="spk" data-act="say" data-id="${esc(c.id)}" aria-label="Произнести">${SPK}</button>` : ''}</div>${c.ex ? `<p lang="${langOf(c)}">${esc(c.ex)}</p>` : ''}${c.note ? `<p class="sm mut">${esc(c.note)}</p>` : ''}</div>` : ''}</div>
-    <button class="btn pri big-go" id="tnext" data-act="${L.open ? 'lseen' : 'lflip'}">${L.open ? 'Дальше' : 'Перевернуть'}</button>${stages}</div></section>`;
-  }
   post = () => { const e = $('#ans'); if (e) e.focus(); else { const b = $('#tnext'); if (b) b.focus(); } };
   return `<section class="band"><div class="study">${head}
   <div class="prog"><span>${L.rdone} / ${L.rsize}</span><div class="bar"><span style="width:${L.rdone / L.rsize * 100}%;background:var(--co)"></span></div></div>
@@ -1401,12 +1399,18 @@ const A = {
   soGo: () => { const src = { ...view.sheetSrc }, st = $('#so-star'), typ = $('#so-type'); if (st) src.star = st.checked; const s = setts(); if (typ && typ.checked && s.type === 'off') saveSet({ type: 'p' }); if (typ && !typ.checked) saveSet({ type: 'off' }); modal(''); startStudy(src, studyOpts()); },
   stopStudy: () => { view.q = []; view.stopped = true; render(); },
   today: () => startStudy({ t: 'today' }),
-  learnNew: () => { const P = todayPlan(); if (!P.fresh.length) { toast('Новых слов на сегодня нет'); return; } startLearn({ t: 'ids', ids: P.fresh, title: 'Новые слова' }); },
+  learnNew: () => { const P = todayPlan(); if (!P.fresh.length) { toast('Новых слов на сегодня нет'); return; } startStudy({ t: 'ids', ids: P.fresh, title: 'Новые слова', lo: true }); },
   leech: () => go('leech'),
   install: () => installApp(),
   instHide: () => { localStorage.setItem(PRE + 'instHide', '1'); render(); },
   loadIST: async b => { b.disabled = true; try { const r = await fetch('data/istanbul-a1.json', { cache: 'no-store' }); if (!r.ok) throw new Error(); const [, nc] = importData(await r.text()); modal(''); toast('Добавлен класс İstanbul A1: ' + cards(nc)); go('folder', { f: 'İstanbul A1' }); } catch (e) { b.disabled = false; toast(navigator.onLine ? 'Не получилось загрузить, попробуйте ещё раз' : 'Нужен интернет, чтобы загрузить класс'); } },
   loadHI: async b => { b.disabled = true; try { const r = await fetch('data/hindi-1.json', { cache: 'no-store' }); if (!r.ok) throw new Error(); const [, nc] = importData(await r.text()); modal(''); toast('Добавлена колода хинди: ' + cards(nc)); go('folder', { f: 'Хинди' }); } catch (e) { b.disabled = false; toast(navigator.onLine ? 'Не получилось загрузить, попробуйте ещё раз' : 'Нужен интернет, чтобы загрузить колоду'); } },
+  loadHI2: async b => { b.disabled = true; try {
+    const r = await fetch('data/hindi-2.json', { cache: 'no-store' }); if (!r.ok) throw new Error(); const j = await r.json();
+    const have = new Set(Object.values(S.card).filter(c => S.deck[c.deck] && S.deck[c.deck].lang === 'hi').map(c => kWKey(c.term))), all = j.cards.length;   // слова, которые уже учатся, второй раз не заводим
+    j.cards = j.cards.filter(c => !have.has(kWKey(c.term))); const ds = new Set(j.cards.map(c => c.deck)); j.decks = j.decks.filter(d => ds.has(d.id));
+    const [, nc] = importData(j); modal(''); toast(`Добавлено: ${cards(nc)}${nc < all ? `. Ещё ${all - nc} у вас уже есть` : ''}`); go('folder', { f: 'Мои слова хинди' });
+  } catch (e) { b.disabled = false; toast(navigator.onLine ? 'Не получилось загрузить, попробуйте ещё раз' : 'Нужен интернет, чтобы загрузить класс'); } },
   loadTR: async b => { b.disabled = true; try { const r = await fetch('data/turkce-a1.json', { cache: 'no-store' }); if (!r.ok) throw new Error(); const [, nc] = importData(await r.text()); modal(''); toast('Добавлен класс Türkçe A1: ' + cards(nc)); go('folder', { f: 'Türkçe A1' }); } catch (e) { b.disabled = false; toast(navigator.onLine ? 'Не получилось загрузить, попробуйте ещё раз' : 'Нужен интернет, чтобы загрузить класс'); } },
   openF: b => { modal(''); go('folder', { f: b.dataset.f || '' }); },
   newDeckIn: b => { A.newDeck(); const f = $('#nd-folder'); if (f) f.value = b.dataset.f || ''; },
@@ -1427,6 +1431,7 @@ const A = {
     <button data-act="import"><b>Импорт CSV или списка</b><span class="sm mut">из Excel, Numbers, Google Таблиц, Quizlet</span></button>
     <button data-act="settings"><b>Колода из Claude или резервная копия</b><span class="sm mut">в Настройках, раздел «Данные»</span></button>
     ${S.deck.hi01 || !hasTR() || SP() !== 'hi' ? '' : `<button data-act="loadHI"><b>Хинди: вернуть забытое</b><span class="sm mut">30 карточек деванагари: слова, формы и фразы</span></button>`}
+    ${S.deck.bh01 || !hasTR() || SP() !== 'hi' ? '' : `<button data-act="loadHI2"><b>Мои слова хинди из Brainscape</b><span class="sm mut">45 колод, 1380 карточек: опечатки исправлены, у существительных указан род</span></button>`}
     ${S.deck.ist01a || !hasTR() || SP() === 'hi' ? '' : `<button data-act="loadIST"><b>Готовый набор: учебник İstanbul A1</b><span class="sm mut">50 колод по урокам 1A–6C, 2011 карточек: слова из текстов, диалогов и тетради</span></button>`}
     ${S.deck.bs19336738 || !hasTR() || SP() === 'hi' ? '' : `<button data-act="loadTR"><b>Готовый набор: турецкий A1</b><span class="sm mut">21 колода, 967 карточек: Hitit, İstanbul, Лингуст, Duolingo, «Еда»</span></button>`}
     ${decks().some(d => d.folder === TR_FOLDER) || !hasTR() || SP() === 'hi' ? '' : `<button data-act="preset"><b>Турецкий для переговоров</b><span class="sm mut">готовый класс: отели, трансфер, цены, договор, переписка</span></button>`}
@@ -1949,12 +1954,12 @@ function vTheme() {
   return `<section class="band"><div class="wrap gwrap">${kPath([kNum(T.id)])}<h2>${esc(T.t)}</h2>${T.d ? `<p class="kd" lang="${KL()}">${esc(T.d)}</p>` : ''}<p>${esc(T.can)}</p>
   ${nx ? `<button class="btn go big-go" ${kGo(T.id, nx)}>${nx.join() === '0,0' ? 'Начать' : 'Продолжить'}<small>${T.les[nx[0]].s.length > 1 ? `Занятие ${nx[0] + 1}, ` : ''}${esc(T.les[nx[0]].s[nx[1]].t.toLowerCase())}</small></button>` : `<p class="fb ok">Тема пройдена</p>${kNextTheme()}`}
   ${nx && nx.join() !== kTestAt(T.id).join() ? `<button class="link" ${kGo(T.id, kTestAt(T.id))}>Я это знаю, сразу к проверке</button>` : ''}
-  ${T.les.map((L, l) => `<div class="kles"><h3>${L.s.length > 1 ? `Занятие ${l + 1}. ` : ''}${esc(L.t)}</h3><div class="llist">${L.s.map((s, i) => { const v = kDone(T.id, l, i); return `<button class="lrow${v != null ? ' done' : ''}" ${kGo(T.id, [l, i])}><span class="ln">${v != null ? '✓' : i + 1}</span><span class="lt"><b>${esc(s.t)}</b></span><span class="ls">${v != null && !['rule', 'free'].includes(s.k) ? `<b class="${v >= 80 ? 'ok' : 'mid'}">${v}%</b>` : ''}</span></button>`; }).join('')}</div></div>`).join('')}
+  ${T.les.map((L, l) => `<div class="kles"><h3>${L.s.length > 1 ? `Занятие ${l + 1}. ` : ''}${esc(L.t)}</h3><div class="llist">${L.s.map((s, i) => { const v = kDone(T.id, l, i); return `<button class="lrow${v != null ? ' done' : ''}" ${kGo(T.id, [l, i])}><span class="ln">${v != null ? '✓' : i + 1}</span><span class="lt"><b>${esc(s.t)}</b></span><span class="ls">${v != null && !['rule', 'free', 'words'].includes(s.k) ? `<b class="${v >= 80 ? 'ok' : 'mid'}">${v}%</b>` : ''}</span></button>`; }).join('')}</div></div>`).join('')}
   <div class="row"><button class="btn" data-act="kWords">Слова темы в карточки</button>${gOn() && T.gram ? `<button class="btn" data-act="lesson" data-id="${T.gram}">Подробная грамматика</button>` : ''}</div></div></section>`;
 }
 const kPrep = q => q.t === 'order' ? { ...q, pool: gTiles(q) } : q.t === 'pick' ? { ...q, opts: q.o.slice() } : q;
 // новые слова группами по 3–5: сначала показать с переводом, потом узнать, потом написать. Неверные варианты — только из уже показанных
-// слова занятия учим карточками: сначала карточка, потом выбор, потом письмо. Карточки лежат в колоде темы и дальше повторяются как обычные
+// слова занятия учим обычными карточками: русское слово, вспомнить, оценить от 1 до 5. Лежат в колоде темы и дальше повторяются как все
 const kWKey = t => norm(String(t).replace(/\([^)]*\)/g, ''), KL());
 function kCards(T, list) {
   const have = new Map(); decks().filter(d => d.lang === KL()).forEach(d => cardsOf(d.id).forEach(c => { const k = kWKey(swapped(c) ? c.tr : c.term); if (!have.has(k) || !isFresh(c)) have.set(k, c.id); }));
@@ -1967,8 +1972,8 @@ function kCards(T, list) {
   return { ids: out, n };
 }
 function kLearn(id, l, s, all) {
-  const T = KURS.themes[id], ids = kCards(T, T.les[l].s[s].list).ids, todo = all ? ids : ids.filter(x => isFresh(S.card[x]));
-  if (todo.length) startLearn({ t: 'ids', ids: todo, title: T.t, k: { id, l, s } }); return todo.length;
+  const T = KURS.themes[id], ids = kCards(T, T.les[l].s[s].list).ids, todo = all ? ids : ids.filter(x => (S.card[x].conf || 0) < 4);
+  if (todo.length) startStudy({ t: 'ids', ids: todo, title: T.t, k: { id, l, s } }); return todo.length;
 }
 function kStart(id, l, s) {
   setKT(id);
@@ -2067,8 +2072,6 @@ Object.assign(A, {
   kGive: () => kAnswer({ ok: false }, ''),
   kWordSay: b => speak(view.step.list[+b.dataset.i][0], KL()),
   kLearnAll: () => kLearn(view.id, view.l, view.s, true),
-  lflip: () => { view.open = true; render(); const c = S.card[view.q.id]; if (setts().auto) speak(fw(c), langOf(c)); },
-  lseen: () => { const L = view; L.st[L.q.id].seen = true; L.round.push(L.q.id); L.ri++; learnQ(); render(); },
   kNext: () => { const E = view; E.i++; E.ans = null; E.picked = []; if (E.i >= E.qs.length) kSave(E.cnt ? Math.round(E.ok / E.cnt * 100) : 100); render(); window.scrollTo(0, 0); },
   kMine: () => { const E = view, q = E.qs[E.i]; if (!E.ans || E.ans.ok) return; E.ans = { ...E.ans, ok: true, note: 'Засчитано по вашему слову' }; if (!q.again) { E.ok++; E.miss = E.miss.filter(x => x !== q); } if (E.back) { E.qs.splice(Math.min(E.i + 4, E.qs.length - 1), 1); E.back = false; } put('gram', { ...kSk(), ...E.undo }); kLog(true, q, []); render(); },
   kSay: () => { const q = view.qs[view.i]; speak(q.a[0] + (q.end || ''), KL()); },
