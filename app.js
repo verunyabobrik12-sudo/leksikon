@@ -1952,7 +1952,7 @@ function vTheme() {
   setKT(view.id); const T = KURS && KURS.themes[view.id]; if (!T) return vKurs();
   const nx = kNext(T.id);
   return `<section class="band"><div class="wrap gwrap">${kPath([kNum(T.id)])}<h2>${esc(T.t)}</h2>${T.d ? `<p class="kd" lang="${KL()}">${esc(T.d)}</p>` : ''}<p>${esc(T.can)}</p>
-  ${nx ? `<button class="btn go big-go" ${kGo(T.id, nx)}>${nx.join() === '0,0' ? 'Начать' : 'Продолжить'}<small>${T.les[nx[0]].s.length > 1 ? `Занятие ${nx[0] + 1}, ` : ''}${esc(T.les[nx[0]].s[nx[1]].t.toLowerCase())}</small></button>` : `<p class="fb ok">Тема пройдена</p>${kNextTheme()}`}
+  ${nx ? `<button class="btn go big-go" ${kGo(T.id, nx)}>${nx.join() === '0,0' ? 'Начать' : 'Продолжить'}<small>${T.les[nx[0]].s.length > 1 ? `Занятие ${nx[0] + 1}, ` : ''}${esc(kLow(T.les[nx[0]].s[nx[1]].t))}</small></button>` : `<p class="fb ok">Тема пройдена</p>${kNextTheme()}`}
   ${nx && nx.join() !== kTestAt(T.id).join() ? `<button class="link" ${kGo(T.id, kTestAt(T.id))}>Я это знаю, сразу к проверке</button>` : ''}
   ${T.les.map((L, l) => `<div class="kles"><h3>${L.s.length > 1 ? `Занятие ${l + 1}. ` : ''}${esc(L.t)}</h3><div class="llist">${L.s.map((s, i) => { const v = kDone(T.id, l, i); return `<button class="lrow${v != null ? ' done' : ''}" ${kGo(T.id, [l, i])}><span class="ln">${v != null ? '✓' : i + 1}</span><span class="lt"><b>${esc(s.t)}</b></span><span class="ls">${v != null && !['rule', 'free', 'words'].includes(s.k) ? `<b class="${v >= 80 ? 'ok' : 'mid'}">${v}%</b>` : ''}</span></button>`; }).join('')}</div></div>`).join('')}
   <div class="row"><button class="btn" data-act="kWords">Слова темы в карточки</button>${gOn() && T.gram ? `<button class="btn" data-act="lesson" data-id="${T.gram}">Подробная грамматика</button>` : ''}</div></div></section>`;
@@ -2009,6 +2009,7 @@ function kAnswer(R, given) {
 function kSubmit() { const v = $('#kans').value; if (v.trim()) kAnswer(KURS.check(v, view.qs[view.i]), v.trim()); }
 // таблица форм, текст с пропусками, разбор по группам: поля в порядке показа
 const kGap = t => { const [o, lem] = t.slice(1, -1).split(':'), a = o.split('|'); return a.length > 1 ? { a: [a[0]], o: a.slice().sort() } : { a: a[0].split('/'), lem: lem || '' }; };
+const kLow = t => t.charAt(0).toLowerCase() + t.slice(1);   // «день Мурата»: имена внутри заголовка остаются с заглавной
 const kFields = st => st.form === 'tab' ? st.rows.flatMap(r => r.slice(1)).filter(c => c[0] === '?').map(c => ({ a: c.slice(1).split('/') })) : st.form === 'cloze' ? st.tx.flatMap(p => (p.match(/\{[^}]*\}/g) || []).map(kGap)) : st.items.map(([w, i]) => ({ a: [st.cols[i]], o: st.cols, w }));
 function kFormSubmit() {
   const E = view, F = kFields(E.step), vals = $$('.kfi').map(i => i.value.trim()); if (!vals.some(Boolean)) return;
@@ -2018,21 +2019,21 @@ function kForm(st, P) {
   const F = kFields(st), L = KL(); let n = -1;
   const f = () => { n++; const x = F[n], p = P && P[n], al = x.w || x.lem || 'пропуск ' + (n + 1); if (p) return p.ok ? `<b class="kok">${esc(p.v)}</b>` : `${p.v ? `<s>${esc(p.v)}</s> ` : ''}<b class="kno">${esc(x.a[0])}</b>`;
     return x.o ? `<select class="kfi" aria-label="${esc(al)}"><option value=""></option>${x.o.map(o => `<option>${esc(o)}</option>`).join('')}</select>` : `<span class="kgp"><input type="text" class="kdi kfi" lang="${L}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="${esc(al)}">${x.lem ? `<i class="klem">${esc(x.lem)}</i>` : ''}</span>`; };
-  if (st.form === 'tab') return `<div class="tw"><table class="ktab"><tr>${st.head.map(h => `<th>${esc(h)}</th>`).join('')}</tr>${st.rows.map(r => `<tr><th lang="${L}">${esc(r[0])}</th>${r.slice(1).map(c => `<td lang="${L}">${c[0] === '?' ? f() : esc(c)}</td>`).join('')}</tr>`).join('')}</table></div>`;
-  if (st.form === 'cloze') return `<div class="kcl" lang="${L}">${st.tx.map(p => `<p>${p.split(/(\{[^}]*\})/).map(t => t[0] === '{' ? f() : esc(t)).join('')}</p>`).join('')}</div>`;
+  if (st.form === 'tab') return `<div class="tw"><table class="ktab${st.head.length > 3 ? ' w4' : ''}"><tr>${st.head.map(h => `<th>${esc(h)}</th>`).join('')}</tr>${st.rows.map(r => `<tr><th lang="${L}">${esc(r[0])}</th>${r.slice(1).map((c, i) => `<td lang="${L}" data-h="${esc(st.head[i + 1])}">${c[0] === '?' ? f() : esc(c)}</td>`).join('')}</tr>`).join('')}</table></div>`;
+  if (st.form === 'cloze') return `<div class="kcl" lang="${L}">${st.tx.map(p => `<p>${p.split(/(\{[^}]*\}[.,;:?!।…»]*)/).map(t => { if (t[0] !== '{') return esc(t); const z = f() + esc(t.slice(t.indexOf('}') + 1)); return P ? z : `<span class="kgp">${z}</span>`; }).join('')}</p>`).join('')}</div>`;
   return `<ul class="ksort">${st.items.map(([w]) => `<li><b lang="${L}">${esc(w)}</b><span>${f()}</span></li>`).join('')}</ul>`;
 }
 function kDlgSubmit() {
   const E = view, me = E.step.lines.filter(x => !x[0]), vals = $$('.kdi').map(i => i.value.trim()); if (!vals.some(Boolean)) return;
   E.parts = me.map((x, i) => ({ v: vals[i], ...(vals[i] ? KURS.check(vals[i], { a: x[2], bk: 1 }) : { ok: false }) })); kSave(Math.round(E.parts.filter(p => p.ok).length / me.length * 100)); E.parts.forEach(p => logDay(p.ok)); render();
 }
-const kNextTheme = () => { const ids = Object.keys(KURS.themes), at = ids.indexOf(view.id), id = ids.slice(at + 1).find(x => kNext(x)) || kCur(); return id ? `<button class="btn pri" id="gnext" data-act="theme" data-id="${id}">Следующая тема: ${esc(KURS.themes[id].t.toLowerCase())}</button>` : ''; };
+const kNextTheme = () => { const ids = Object.keys(KURS.themes), at = ids.indexOf(view.id), id = ids.slice(at + 1).find(x => kNext(x)) || kCur(); return id ? `<button class="btn pri" id="gnext" data-act="theme" data-id="${id}">Следующая тема: ${esc(kLow(KURS.themes[id].t))}</button>` : ''; };
 // после карточек — к правилу и упражнениям этого же занятия
-function kAfterCards(K) { const nx = kNext(K.id); return `${nx ? `<button class="btn go big-go" ${kGo(K.id, nx)}>Дальше: ${esc(KURS.themes[K.id].les[nx[0]].s[nx[1]].t.toLowerCase())}</button>` : ''}<button class="btn ghost big-go" data-act="theme" data-id="${K.id}">К плану темы</button>`; }
+function kAfterCards(K) { const nx = kNext(K.id); return `${nx ? `<button class="btn go big-go" ${kGo(K.id, nx)}>Дальше: ${esc(kLow(KURS.themes[K.id].les[nx[0]].s[nx[1]].t))}</button>` : ''}<button class="btn ghost big-go" data-act="theme" data-id="${K.id}">К плану темы</button>`; }
 function kNextBtn() {
   const E = view; if (E.train) return '<button class="btn pri" id="gnext" data-act="kurs">Готово</button>';
   const nx = kNext(E.id), here = nx && nx[0] === E.l;
-  return `<div class="row">${nx ? `<button class="btn pri" id="gnext" ${kGo(E.id, nx)}>${here ? 'Дальше: ' : 'Следующее занятие: '}${esc(KURS.themes[E.id].les[nx[0]].s[nx[1]].t.toLowerCase())}</button>` : kNextTheme()}<button class="btn" data-act="theme" data-id="${E.id}">К плану темы</button></div>`;
+  return `<div class="row">${nx ? `<button class="btn pri" id="gnext" ${kGo(E.id, nx)}>${here ? 'Дальше: ' : 'Следующее занятие: '}${esc(kLow(KURS.themes[E.id].les[nx[0]].s[nx[1]].t))}</button>` : kNextTheme()}<button class="btn" data-act="theme" data-id="${E.id}">К плану темы</button></div>`;
 }
 // теория: сначала объяснение, под ним страницы учебника, если они загружены в аккаунт
 function kBook(st) {
@@ -2043,7 +2044,7 @@ function kBook(st) {
 function vKex() {
   const E = view, st = E.step; if (!st) { view = { name: 'theme', id: E.id }; return vTheme(); }
   const isQ = E.qs && E.i < E.qs.length, L0 = !E.train && KURS.themes[E.id].les[E.l];
-  const back = E.train ? kPath(['Тренировка']) : `<div class="kwhere">${kPath([kNum(E.id), `data-act="theme" data-id="${E.id}"`], [L0.s.length > 1 ? 'Занятие ' + (E.l + 1) : 'Проверка'])}${L0.s.length > 1 ? `<p class="sm mut">Шаг ${E.s + 1} из ${L0.s.length}, ${esc(st.t.toLowerCase())}</p>` : ''}</div>`;
+  const back = E.train ? kPath(['Тренировка']) : `<div class="kwhere">${kPath([kNum(E.id), `data-act="theme" data-id="${E.id}"`], [L0.s.length > 1 ? 'Занятие ' + (E.l + 1) : 'Проверка'])}${L0.s.length > 1 ? `<p class="sm mut">Шаг ${E.s + 1} из ${L0.s.length}, ${esc(kLow(st.t))}</p>` : ''}</div>`;
   const wrap = h => `<section class="band"><div class="study gex">${back}${h}</div></section>`;
   if (st.k === 'rule') return wrap(`<h2>${esc(st.t)}</h2>${kBook(st)}<div class="row"><button class="btn pri big-go" data-act="kRead">Понятно, к упражнениям</button></div>`);
   if (st.k === 'words') { if (kDone(E.id, E.l, E.s) == null) kSave(100); return wrap(`<h2>${esc(st.t)}</h2><p class="sm mut">Эти слова уже есть в ваших карточках и приходят на повторение.</p><ul class="kshow">${st.list.map(([w, ru, , , note], i) => `<li><b lang="${KL()}">${esc(w)}</b><span>${esc(ru)}${note ? `, ${esc(note)}` : ''}</span>${canSpeak ? `<button class="btn" data-act="kWordSay" data-i="${i}" aria-label="Послушать: ${esc(w)}">${SPK}</button>` : ''}</li>`).join('')}</ul><div class="row"><button class="btn" data-act="kLearnAll">Повторить карточками</button></div>${kNextBtn()}`); }

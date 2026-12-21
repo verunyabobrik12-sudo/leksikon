@@ -26,14 +26,14 @@ for f in ['app.js', 'styles.css']:
     shutil.copy(os.path.join(SRC, f), os.path.join(OUT, f))
 
 write('config.js', sub(read('config.js'), 'window.LEKSIKON_CONFIG = {', "window.LEKSIKON_CONFIG = {\n  app: 'castor',"))
-# курсы турецкого и хинди (kurs.js, kurs-hi.js) в испанское приложение не входят
-write('index.html', sub(sub(read('index.html'), 'ЛингвоБобрик', 'LingvoCastor'), '<script src="kurs.js"></script>\n<script src="kurs-hi.js"></script>\n', ''))
+# курсы турецкого и хинди (файлы kurs*.js) в испанское приложение не входят
+write('index.html', re.sub(r'<script src="kurs[^"]*"></script>\n', '', sub(read('index.html'), 'ЛингвоБобрик', 'LingvoCastor')))
 man = sub(read('manifest.webmanifest'), 'ЛингвоБобрик', 'LingvoCastor')
 write('manifest.webmanifest', sub(man, 'Карточки для иностранных слов', 'Испанский: карточки и грамматика'))
 sw = read('sw.js')
 sw = re.sub(r"'leksikon-v(\d+)'", r"'lingvocastor-v\1'", sw)
 sw = sub(sw, "k.startsWith('leksikon-')", "k.startsWith('lingvocastor-')")
-sw = sub(sw, " 'kurs.js', 'kurs-hi.js',", '')
+sw = re.sub(r" 'kurs[^']*\.js',", '', sw)
 write('sw.js', sw)
 write('README.md', '# LingvoCastor\n\nСобирается из репозитория leksikon командой `python3 build_castor.py`. Здесь руками ничего не править.\n')
 print('готово:', os.path.abspath(OUT))

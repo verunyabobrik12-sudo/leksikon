@@ -1,9 +1,9 @@
 'use strict';
-/* Хинди: банк фраз. Одна записанная фраза даёт много видов заданий; темы лежат в kurs-hi3.js … kurs-hi7.js.
+/* Общий для хинди и турецкого движок: банк фраз. Одна записанная фраза даёт много видов заданий; темы лежат в kurs-hi3.js … kurs-hi7.js.
    Запись фразы:  मैं रोज़ चाय {पीती|पीता|पीते:पीना} हूँ। = Я каждый день пью чай. // ещё один верный перевод
    в скобках: верное|неверные:словарная форма. */
-(() => {
-const K = window.KURSHI, X = K._, BANK = X.BANK = {};
+window.KENGINE = (K, C) => {
+const X = K._, BANK = X.BANK = {};
 const rnd = a => a[Math.floor(Math.random() * a.length)];
 const shuf = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const nfc = s => String(s).normalize('NFC').trim(), uniq = a => [...new Set(a)];
@@ -22,11 +22,12 @@ const parse = {
 const MK = {
   gap: x => { const n = x.g.findIndex(g => g.o.length > 1); if (n < 0) return null; const ks = x.g.map((g, i) => g.o.length > 1 ? i : -1).filter(i => i >= 0), i = rnd(ks), g = x.g[i]; return { t: 'pick', h: 'Вставьте подходящее', q: x.fill(i, '…'), ru: x.ru, a: [g.o[0]], o: shuf(uniq(g.o)), say: x.full }; },
   lem: x => { const ks = x.g.map((g, i) => g.lem ? i : -1).filter(i => i >= 0); if (!ks.length) return null; const i = rnd(ks), g = x.g[i]; return { t: 'type', h: `Поставьте в нужную форму: ${g.lem}`, q: x.fill(i, '…'), ru: x.ru, a: [g.o[0]], say: x.full }; },
-  tr: x => ({ t: 'type', h: 'Скажите на хинди', ru: x.ru, a: [x.full, ...x.alt] }),
+  tr: x => ({ t: 'type', h: 'Скажите ' + K.by2, ru: x.ru, a: [x.full, ...x.alt] }),
   ord: x => { const a = bare(x.full); return a.split(' ').length < 3 || a.split(' ').length > 10 ? null : { t: 'order', h: 'Соберите фразу', ru: x.ru, a: [a, ...x.alt.map(bare)], say: x.full }; },
   ear: x => ({ t: 'listen', h: 'Послушайте и запишите', ru: '', tr: x.ru, a: [x.full] }),
   spot: x => { const c = x.g.flatMap((g, i) => g.o.slice(1).map(w => x.fill(i, w))), R = x.full.split(' '), l = c.map(s => s.split(' ')).map(t => [t, t.length === R.length ? t.map((w, i) => w !== R[i] ? i : -1).filter(i => i >= 0) : []]).filter(([, d]) => d.length === 1); if (!l.length) return null;
     const [t, [bad]] = rnd(l); return { t: 'spot', h: 'В одном слове ошибка. Нажмите на него', toks: t, bad, ru: x.ru, a: [x.full], fix: `${bare(t[bad])} → ${bare(R[bad])}` }; },
+  fix: x => { const c = x.g.flatMap((g, i) => g.o.slice(1).map(w => x.fill(i, w))); return c.length ? { t: 'type', h: 'Найдите ошибку и напишите фразу верно', q: rnd(c), ru: x.ru, a: [x.full, ...x.alt], say: x.full } : null; },
   mean: (x, all) => { const e = s => s.slice(-1), o = shuf(all.filter(y => y.ru !== x.ru)).sort((p, q) => (e(q.ru) === e(x.ru)) - (e(p.ru) === e(x.ru))).slice(0, 3).map(y => y.ru); return { t: 'pick', h: 'Что это значит?', q: x.full, a: [x.ru], o: shuf([x.ru, ...uniq(o)]), eq: 1, say: x.full }; },
   T: x => ({ t: 'type', h: x.h, q: x.q, ru: x.ru, a: x.a }),
   R: x => ({ t: 'pick', h: x.h, q: x.q, a: [x.o[0]], o: shuf(x.o), eq: 1, say: x.o[0] }),
@@ -67,12 +68,10 @@ K.note = (st, o) => { if (st.copy) return [{ h: st.h, copy: 1, items: st.copy.ma
       used.add(x.key); items.push(it); }
     return { h: G.k === 'T' ? G.l[0].h : NH[kind || 'tr'], ear: kind === 'ear', items }; }).filter(p => p && p.items.length); };
 K.make = (gens, n, o) => { const b = gens.filter(isB), r = gens.filter(g => !isB(g)); if (!b.length) return make0(r, n, o); if (!r.length) return makeB(b, n, o); const k = Math.max(1, Math.round(n * Math.min(.75, b.length / gens.length))); return shuf([...makeB(b, k, o), ...make0(r, n - k, o)]); };
-/* равнозначные слова: принимаем любое из пары */
-const SYN = Object.entries({ पुस्तक: 'किताब', महिला: 'औरत', मित्र: 'दोस्त', वक़्त: 'समय', प्रतीक्षा: 'इंतज़ार', मुश्किल: 'कठिन', सहायता: 'मदद', कृपया: '', ज़रा: '', मुझको: 'मुझे', तुझको: 'तुझे', हमको: 'हमें', तुमको: 'तुम्हें', इसको: 'इसे', उसको: 'उसे', इनको: 'इन्हें', उनको: 'उन्हें', किसको: 'किसे', हिन्दी: 'हिंदी', गयी: 'गई', गयीं: 'गईं', गये: 'गए', आये: 'आए', आयी: 'आई', आयीं: 'आईं', छः: 'छह', छे: 'छह', रुपए: 'रुपये', चाहिये: 'चाहिए', लिये: 'लिए', कीजिये: 'कीजिए', दीजिये: 'दीजिए', लीजिये: 'लीजिए', सप्ताह: 'हफ़्ता', ट्रेन: 'गाड़ी', रेलगाड़ी: 'गाड़ी' }).map(([a, b]) => [nfc(a), nfc(b)]);
-const SY = new Map(SYN), nrm = s => K.clean(s).split(' ').map(w => SY.has(w) ? SY.get(w) : w).filter(Boolean).join(' ');
-const soft = s => nrm(s).normalize('NFD').replace(/\u093c/g, '').replace(/\u0901/g, '\u0902').replace(/[नमङञण]\u094d(?=[क-म])/g, '\u0902');
+const { nrm, soft } = C;
 K.check = (v, q) => {
   if (!q.bk) return check0(v, q);
+  if (C.check) return C.check(v, q, check0);
   const x = nrm(v); if (!x) return { ok: false, sk: [], note: '' };
   if (q.a.some(a => nrm(a) === x)) return { ok: true };
   if (q.t === 'pick' || q.t === 'order') return { ok: false, sk: [], note: q.t === 'order' ? 'Слова верные, порядок другой.' : q.hint || '' };
@@ -86,9 +85,8 @@ K.check = (v, q) => {
 };
 /* сборка темы */
 const E = X.E = {};
-E.ex = l => `<ul class="kx">${l.map(([t, r]) => `<li><b lang="hi">${t}</b><span>${r}</span></li>`).join('')}</ul>`;
-const lat = /([\u0900-\u097F\u200c\u200d](?:[\u0900-\u097F\u200c\u200d …,-]*[\u0900-\u097F\u200c\u200d])?[।?]?)/g;
-E.hi = s => s.replace(lat, '<b lang="hi">$1</b>');
+E.ex = l => `<ul class="kx">${l.map(([t, r]) => `<li><b lang="${K.L}">${t}</b><span>${r}</span></li>`).join('')}</ul>`;
+E.hi = C.mark;
 /* правило: абзацы простым текстом, # заголовок, - пункт, > хинди = перевод, | таблица, ! выноска; деванагари выделяется сама */
 E.md = s => { const out = []; let ul = [], ex = [], tb = [], box = [];
   const flush = () => { if (ul.length) out.push(`<ul>${ul.map(x => `<li>${E.hi(x)}</li>`).join('')}</ul>`); if (ex.length) out.push(E.ex(ex)); if (tb.length) out.push(`<div class="tw"><table>${tb.map((r, i) => `<tr>${r.map(c => i ? `<td>${E.hi(c)}</td>` : `<th>${E.hi(c)}</th>`).join('')}</tr>`).join('')}</table></div>`); if (box.length) out.push(`<div class="spr"><h3>${E.hi(box[0])}</h3>${box.slice(1).map(p => `<p>${E.hi(p)}</p>`).join('')}</div>`); ul = []; ex = []; tb = []; box = []; };
@@ -120,4 +118,13 @@ E.theme = o => {
 };
 /* добавить шаги в конец занятия готовой темы: отметки о пройденном не сдвигаются */
 E.more = (id, l, ...steps) => { const T = K.themes[id]; steps.forEach(s => { const x = typeof s.gens === 'string' ? { ...s, gens: E.gens(id, s.gens) } : s.note ? { ...s, gid: id } : s; T.les[l].s.push(x); if (x.list) T.words = T.words.concat(x.list); }); };
-})();
+};
+if (window.KURSHI) {
+const K = window.KURSHI, nfc = s => s.normalize('NFC').trim();
+/* равнозначные слова: принимаем любое из пары */
+const SYN = Object.entries({ पुस्तक: 'किताब', महिला: 'औरत', मित्र: 'दोस्त', वक़्त: 'समय', प्रतीक्षा: 'इंतज़ार', मुश्किल: 'कठिन', सहायता: 'मदद', कृपया: '', ज़रा: '', मुझको: 'मुझे', तुझको: 'तुझे', हमको: 'हमें', तुमको: 'तुम्हें', इसको: 'इसे', उसको: 'उसे', इनको: 'इन्हें', उनको: 'उन्हें', किसको: 'किसे', हिन्दी: 'हिंदी', गयी: 'गई', गयीं: 'गईं', गये: 'गए', आये: 'आए', आयी: 'आई', आयीं: 'आईं', छः: 'छह', छे: 'छह', रुपए: 'रुपये', चाहिये: 'चाहिए', लिये: 'लिए', कीजिये: 'कीजिए', दीजिये: 'दीजिए', लीजिये: 'लीजिए', सप्ताह: 'हफ़्ता', ट्रेन: 'गाड़ी', रेलगाड़ी: 'गाड़ी' }).map(([a, b]) => [nfc(a), nfc(b)]);
+const SY = new Map(SYN), nrm = s => K.clean(s).split(' ').map(w => SY.has(w) ? SY.get(w) : w).filter(Boolean).join(' ');
+const soft = s => nrm(s).normalize('NFD').replace(/\u093c/g, '').replace(/\u0901/g, '\u0902').replace(/[नमङञण]\u094d(?=[क-म])/g, '\u0902');
+const lat = /([\u0900-\u097F\u200c\u200d](?:[\u0900-\u097F\u200c\u200d …,-]*[\u0900-\u097F\u200c\u200d])?[।?]?)/g;
+window.KENGINE(K, { nrm, soft, mark: s => s.replace(lat, '<b lang="hi">$1</b>') });
+}
