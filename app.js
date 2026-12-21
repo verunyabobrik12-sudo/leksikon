@@ -5,6 +5,7 @@ const SYNC_ON = !!(CFG.url && CFG.key);
 // Из одного кода собираются два приложения (build_castor.py): ЛингвоБобрик и LingvoCastor, только испанский.
 // Аккаунт и база общие. Колоды и карточки делятся по языку колоды; счётчики дня, настройки и прогресс грамматики у каждого свои.
 const CASTOR = CFG.app === 'castor';
+const KURS = CASTOR ? null : window.KURS || null;                 // связный курс турецкого, kurs.js
 const APP = CASTOR ? 'LingvoCastor' : 'ЛингвоБобрик';
 const PRE = CASTOR ? 'lc.' : '';                                 // localStorage общий для всего домена github.io
 const OWN_KINDS = ['day', 'set', 'gram'];                       // у LingvoCastor в базе они лежат как «es.day» и т. п.
@@ -172,7 +173,7 @@ async function sync() {
   if (changed && !busyView()) render();
   if (again) { again = false; scheduleSync(300); }
 }
-const busyView = () => ['study', 'learn', 'test', 'match', 'flip', 'bulk', 'leech', 'gex'].includes(view.name) || !!$('#modal').innerHTML || (document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName));
+const busyView = () => ['study', 'learn', 'test', 'match', 'flip', 'bulk', 'leech', 'gex', 'kex'].includes(view.name) || !!$('#modal').innerHTML || (document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName));
 async function signIn(email, pass, signup) {
   let j;
   if (signup) {
@@ -247,10 +248,8 @@ function stOf(c, dir) {
   return null;
 }
 function active(c) {
-  const p = prim(c), sd = secOf(c), mode = deckOf(c).both || 'auto';
-  if (!sd || mode === 'off') return p;
-  if (mode === 'on' || c[sd] || p.some(d => { const s = stOf(c, d); return s && s.s >= 4; })) return [...p, sd];
-  return p;
+  const p = prim(c), sd = secOf(c), on = deckOf(c).both === 'on';   // вторая сторона только если её включили в настройках колоды (раньше появлялась сама, когда слово закреплялось)
+  return sd && on ? [...p, sd] : p;
 }
 const isFresh = c => !stOf(c, 'p') && !stOf(c, 'r');
 const isDue = (c, t) => active(c).some(d => { const s = stOf(c, d); return s && s.due <= (t || now()); });
@@ -435,10 +434,10 @@ function go(name, p) { if (timer) { clearInterval(timer); timer = null; } view =
 const FOCUSV = ['study', 'learn', 'test', 'match', 'flip'];
 let NS = [], NI = -1, skipPop = 0;
 const srcDesc = s => !s ? { name: 'home' } : s.t === 'deck' ? { name: 'deck', id: s.id } : s.t === 'folder' ? { name: 'folder', f: s.f } : s.t === 'loose' ? { name: 'folder', f: '' } : s.t === 'leech' ? { name: 'leech' } : { name: 'home' };
-function descOf(v) { if (FOCUSV.includes(v.name)) return { ...srcDesc(v.src), fx: 1 }; return v.name === 'deck' || v.name === 'bulk' || v.name === 'lesson' || v.name === 'gex' ? { name: v.name, id: v.id } : v.name === 'folder' ? { name: 'folder', f: v.f || '' } : { name: v.name }; }
+function descOf(v) { if (FOCUSV.includes(v.name)) return { ...srcDesc(v.src), fx: 1 }; return v.name === 'deck' || v.name === 'bulk' || v.name === 'lesson' || v.name === 'gex' || v.name === 'theme' || v.name === 'kex' ? { name: v.name, id: v.id } : v.name === 'folder' ? { name: 'folder', f: v.f || '' } : { name: v.name }; }
 const sameD = (a, b) => !!a && !!b && a.name === b.name && (a.id || '') === (b.id || '') && (a.f || '') === (b.f || '');
 const hashOf = d => '#/' + (d.name === 'home' ? '' : d.name + (d.id ? '/' + encodeURIComponent(d.id) : d.name === 'folder' ? '/' + encodeURIComponent(d.f || '') : ''));
-function hashDesc() { const p = location.hash.replace(/^#\/?/, '').split('/'), n = p[0] || 'home', x = p[1] != null ? decodeURIComponent(p[1]) : ''; if (n === 'deck' && S.deck[x]) return { name: 'deck', id: x }; if (n === 'bulk' && S.deck[x]) return { name: 'bulk', id: x }; if (n === 'folder' && decks().some(d => (d.folder || '') === x)) return { name: 'folder', f: x }; if (['stats', 'settings', 'leech', 'gram'].includes(n)) return { name: n }; if ((n === 'lesson' || n === 'gex') && x) return { name: 'lesson', id: x }; return { name: 'home' }; }
+function hashDesc() { const p = location.hash.replace(/^#\/?/, '').split('/'), n = p[0] || 'home', x = p[1] != null ? decodeURIComponent(p[1]) : ''; if (n === 'deck' && S.deck[x]) return { name: 'deck', id: x }; if (n === 'bulk' && S.deck[x]) return { name: 'bulk', id: x }; if (n === 'folder' && decks().some(d => (d.folder || '') === x)) return { name: 'folder', f: x }; if (['stats', 'settings', 'leech', 'gram', 'kurs'].includes(n)) return { name: n === 'kurs' && !KURS ? 'home' : n }; if ((n === 'theme' || n === 'kex') && KURS && KURS.themes[x]) return { name: 'theme', id: x }; if ((n === 'lesson' || n === 'gex') && x) return { name: 'lesson', id: x }; return { name: 'home' }; }
 function navSync() {
   const d = descOf(view);
   saveLast(d);
@@ -472,9 +471,10 @@ function render() {
   const guest = SYNC_ON && !sess;
   document.body.classList.toggle('guest', guest);
   if (guest) { if (timer) { clearInterval(timer); timer = null; } view = { name: 'login' }; document.body.classList.remove('focus'); modalKeep(); app.innerHTML = vLogin(); return; }
-  const f = { home: vHome, deck: vDeck, study: vStudy, learn: vLearn, test: vTest, match: vMatch, flip: vFlip, bulk: vBulk, stats: vStats, settings: vSettings, leech: vLeech, folder: vFolder, gram: vGram, lesson: vLesson, gex: vGEx }[view.name] || vHome;
+  const f = { home: vHome, deck: vDeck, study: vStudy, learn: vLearn, test: vTest, match: vMatch, flip: vFlip, bulk: vBulk, stats: vStats, settings: vSettings, leech: vLeech, folder: vFolder, gram: vGram, lesson: vLesson, gex: vGEx, kurs: vKurs, theme: vTheme, kex: vKex }[view.name] || vHome;
   app.innerHTML = f();
-  $$('.nav button').forEach(b => b.classList.toggle('on', b.dataset.act === view.name || (b.dataset.act === 'home' && ['deck', 'bulk', 'leech', 'folder'].includes(view.name)) || (b.dataset.act === 'gram' && ['lesson', 'gex'].includes(view.name))));
+  $$('.nav button').forEach(b => b.classList.toggle('on', b.dataset.act === view.name || (b.dataset.act === 'home' && ['deck', 'bulk', 'leech', 'folder'].includes(view.name)) || (b.dataset.act === 'gram' && ['lesson', 'gex'].includes(view.name)) || (b.dataset.act === 'kurs' && ['theme', 'kex'].includes(view.name))));
+  { const kb = $('.nav [data-act="kurs"]'); if (kb) kb.hidden = !kShow(); }
   { const gb = $('.nav [data-act="gram"]'); if (gb) gb.hidden = !gShow(); }
   document.body.classList.toggle('focus', ['study', 'learn', 'test', 'match', 'flip'].includes(view.name));
   const me = $('#me'); if (me) { const n = setts().name.trim(); me.innerHTML = n ? esc(n[0].toUpperCase()) : ME; }
@@ -511,7 +511,7 @@ function vHome() {
   const fl = folders(), loose = ds.filter(d => !d.folder);
   const tiles = [...fl.map((f, i) => classTile(f, ds.filter(d => d.folder === f), i)), loose.length ? classTile('', loose, fl.length) : ''].join('');
   const rec = ds.filter(d => d.used && d.used > (d.created || 0) + 1000).sort((a, b) => b.used - a.used).slice(0, 3);
-  return `<section class="band hband"><div class="wrap home">${installTip()}${planBar()}
+  return `<section class="band hband"><div class="wrap home">${installTip()}${planBar()}${kHome()}
   ${rec.length ? `<div class="lib-h"><h2>Недавние колоды</h2></div><div class="dlist">${rec.map(drow).join('')}</div>` : ''}${pathCard()}
   <div class="lib-h"><h2>Мои классы</h2><button class="btn" data-act="addMenu">+ Добавить</button></div>
   <div class="ctiles">${tiles}</div></div></section>`;
@@ -1335,7 +1335,7 @@ function presetTR() {
   const have = decks().find(d => d.folder === TR_FOLDER); if (have) return have.id;
   let first = null; const t0 = now();
   TR_WORK.forEach(([name, rows], i) => {
-    const d = put('deck', { id: uid(), name, lang: 'tr', dir: 'rev', both: 'auto', folder: TR_FOLDER, created: t0 + i, used: t0, best: 0 });
+    const d = put('deck', { id: uid(), name, lang: 'tr', dir: 'rev', both: 'off', folder: TR_FOLDER, created: t0 + i, used: t0, best: 0 });
     if (!first) first = d.id;
     rows.forEach(([term, tr, ex], j) => put('card', newCard(d.id, { term, tr: capRu(tr), ex: ex || '', created: t0 + i * 1000 + j })));
   });
@@ -1428,7 +1428,7 @@ const A = {
   bmore: () => { view.blank = (view.blank || 5) + 5; render(); },
   bdel: b => { const c = S.card[b.dataset.id]; if (!c) return; del('card', c.id); render(); toast('Карточка удалена', () => { put('card', c); render(); }); },
   multi: () => modal(multiHTML()),
-  acc: b => { const i = $('#ans') || $('#gans') || (lastGap && lastGap.isConnected ? lastGap : $('.dgi')); if (!i) return; const st = i.selectionStart ?? i.value.length, en = i.selectionEnd ?? st; i.value = i.value.slice(0, st) + b.dataset.ch + i.value.slice(en); i.focus(); i.setSelectionRange(st + 1, st + 1); },
+  acc: b => { const i = $('#ans') || $('#gans') || $('#kans') || (lastGap && lastGap.isConnected ? lastGap : $('.dgi') || $('.kdi')); if (!i) return; const st = i.selectionStart ?? i.value.length, en = i.selectionEnd ?? st; i.value = i.value.slice(0, st) + b.dataset.ch + i.value.slice(en); i.focus(); i.setSelectionRange(st + 1, st + 1); },
   mall: () => $$('[data-md]').forEach(x => x.checked = true),
   mgo: b => { const ids = $$('[data-md]:checked').map(x => x.dataset.md); if (!ids.length) { toast('Отметьте хотя бы одну колоду'); return; } modal(''); const src = { t: 'decks', ids }; if (b.dataset.m === 'study') { studySheet(src); return; } ({ learn: startLearn, test: startTest, flip: startFlip })[b.dataset.m](src); },
   pickCSV: () => { const f = $('#fileCSV'); f.value = ''; f.click(); },
@@ -1461,7 +1461,7 @@ const A = {
   edit: b => { edit = { ...S.card[b.dataset.id] }; modal(editHTML(edit, false)); },
   saveCard: () => { readEdit(); if (!edit.term) { $('#e-term').focus(); return; } commitEditImg(); put('card', edit); modal(''); if (view.name === 'learn' && view.q && view.q.id === edit.id && !view.ans) learnQ(); render(); toast('Карточка сохранена'); },
   delCard: () => { const c = S.card[edit.id]; modal(''); if (!c) return; del('card', c.id); if (view.name === 'learn') { const L = view; L.ids = L.ids.filter(x => x !== c.id); L.round = L.round.filter(x => x !== c.id); if (!L.ids.length) { go('home'); return; } if (L.ri >= L.round.length) L.stage = 'between'; else learnQ(); } render(); toast('Карточка удалена', () => { put('card', c); render(); }); },
-  deckSet: () => { const d = S.deck[view.id]; modal(`<h3>Колода</h3><label class="f">Название<input type="text" id="ds-name" value="${esc(d.name)}"></label><label class="f">Класс<input type="text" id="ds-folder" list="fl" value="${esc(d.folder || '')}" placeholder="Без класса"></label><datalist id="fl">${folders().map(f => `<option value="${esc(f)}">`).join('')}</datalist><label class="f">Язык слов, для озвучки<select id="ds-lang">${LANGS.map(([c, n]) => `<option value="${c}" ${d.lang === c ? 'selected' : ''}>${n}</option>`).join('')}</select></label><label class="f">Лицевая сторона карточки<select id="ds-dir"><option value="fwd" ${d.dir === 'fwd' ? 'selected' : ''}>Слово, вспоминать перевод</option><option value="rev" ${d.dir === 'rev' ? 'selected' : ''}>Перевод, вспоминать слово</option><option value="mix" ${d.dir === 'mix' ? 'selected' : ''}>Обе стороны сразу</option></select></label><label class="f">Вторая сторона<select id="ds-both"><option value="auto" ${(d.both || 'auto') === 'auto' ? 'selected' : ''}>Добавлять, когда слово закрепится (интервал от 4 дней)</option><option value="on" ${d.both === 'on' ? 'selected' : ''}>Спрашивать сразу</option><option value="off" ${d.both === 'off' ? 'selected' : ''}>Не спрашивать</option></select></label>
+  deckSet: () => { const d = S.deck[view.id]; modal(`<h3>Колода</h3><label class="f">Название<input type="text" id="ds-name" value="${esc(d.name)}"></label><label class="f">Класс<input type="text" id="ds-folder" list="fl" value="${esc(d.folder || '')}" placeholder="Без класса"></label><datalist id="fl">${folders().map(f => `<option value="${esc(f)}">`).join('')}</datalist><label class="f">Язык слов, для озвучки<select id="ds-lang">${LANGS.map(([c, n]) => `<option value="${c}" ${d.lang === c ? 'selected' : ''}>${n}</option>`).join('')}</select></label><label class="f">Лицевая сторона карточки<select id="ds-dir"><option value="fwd" ${d.dir === 'fwd' ? 'selected' : ''}>Слово, вспоминать перевод</option><option value="rev" ${d.dir === 'rev' ? 'selected' : ''}>Перевод, вспоминать слово</option><option value="mix" ${d.dir === 'mix' ? 'selected' : ''}>Обе стороны сразу</option></select></label><label class="f">Вторая сторона<select id="ds-both"><option value="off" ${d.both !== 'on' ? 'selected' : ''}>Не спрашивать</option><option value="on" ${d.both === 'on' ? 'selected' : ''}>Тоже спрашивать</option></select></label>
     <div class="row sp"><button class="btn dang" data-act="delDeck">Удалить колоду</button><div class="row"><button class="btn" data-act="close">Отмена</button><button class="btn pri" data-act="saveDeck">Сохранить</button></div></div><button class="link" data-act="resetDeck" style="justify-self:start">Сбросить прогресс колоды</button>`); },
   saveDeck: () => { const d = S.deck[view.id]; put('deck', { ...d, name: $('#ds-name').value.trim() || d.name, folder: $('#ds-folder').value.trim(), lang: $('#ds-lang').value, dir: $('#ds-dir').value, both: $('#ds-both').value }); modal(''); render(); },
   delDeck: b => { const n = cardsOf(view.id).length; if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = `Точно удалить вместе с ${n} ${pl(n, 'карточкой', 'карточками', 'карточками')}?`; return; }
@@ -1829,7 +1829,7 @@ const GA = {
     const it = gItem(view.id), ws = gWords(GR.pages[it.id]), pick = $$('[data-gw]:checked').map(x => ws[+x.dataset.gw]);
     if (!pick.length) { modal(''); return; }
     const name = it.n ? 'Урок ' + it.n : it.t, F = gFolder(it.id);
-    let d = decks().find(x => x.folder === F && x.name === name); if (!d) d = put('deck', { id: uid(), name, lang: GL(), dir: 'rev', both: 'auto', folder: F, created: now(), used: now(), best: 0 });
+    let d = decks().find(x => x.folder === F && x.name === name); if (!d) d = put('deck', { id: uid(), name, lang: GL(), dir: 'rev', both: 'off', folder: F, created: now(), used: now(), best: 0 });
     // в колоде урока дублей не делаем; то же слово из другой колоды добавить можно
     const key = t => norm(fw({ term: t }), GL());
     const inDeck = new Set(Object.values(S.card).filter(c => c.deck === d.id).flatMap(c => [c.term, c.tr]).map(key));
@@ -1850,6 +1850,141 @@ async function gSubmitKey() {
 }
 Object.assign(A, GA);
 
+/* ---------- курс турецкого: тема → занятия → шаги ---------- */
+// прогресс лежит в S.gram: «tk:<тема>» — шаги {«занятие.шаг»: процент}, «tk:sk» — последние ответы по навыкам и слова с ошибками
+const kShow = () => !!KURS && hasTR();
+const kRec = id => S.gram['tk:' + id] || { id: 'tk:' + id, st: {} };
+const kSk = () => S.gram['tk:sk'] || { id: 'tk:sk', h: {}, bad: {} };
+const kDone = (id, l, s) => { const v = kRec(id).st[l + '.' + s]; return v == null ? null : v; };
+function kNext(id) { const T = KURS.themes[id]; for (let l = 0; l < T.les.length; l++) for (let s = 0; s < T.les[l].s.length; s++) if (kDone(id, l, s) == null) return [l, s]; return null; }
+const kCur = () => Object.keys(KURS.themes).find(id => kNext(id)) || null;
+const kNum = id => 'Тема ' + (KURS.ROUTE.findIndex(x => x.id === id) + 1);
+const kGo = (id, x) => `data-act="kStep" data-id="${id}" data-l="${x[0]}" data-s="${x[1]}"`;
+// слова из карточек, которые уже учили: тренажёр берёт их чаще
+function kKnown() { const w = new Set(KURS.pool.map(x => norm(x, 'tr'))), out = new Set(); decks().filter(d => d.lang === 'tr').forEach(d => cardsOf(d.id).forEach(c => { const t = norm(fw(c), 'tr'); if (w.has(t) && !isFresh(c)) out.add(t); })); return out; }
+const kOpts = () => { const r = kSk(); return { h: r.h, bad: r.bad, known: kKnown(), ear: canSpeak && !!bestVoice(speechSynthesis.getVoices(), 'tr') }; };
+function kHome() {
+  if (!kShow()) return '';
+  const id = kCur(); if (!id) return `<button class="gbig khome" data-act="kTrain"><span class="sm">Курс турецкого</span><b>Тренировка по слабым местам</b></button>`;
+  const x = kNext(id), T = KURS.themes[id];
+  return `<button class="gbig khome" data-act="theme" data-id="${id}"><span class="sm">Курс турецкого, занятие ${x[0] + 1}</span><b>${esc(T.t)}: ${esc(T.les[x[0]].s[x[1]].t.toLowerCase())}</b></button>`;
+}
+function kSkills() {
+  const h = kSk().h, l = Object.keys(KURS.SK).filter(k => (h[k] || []).length >= 3).map(k => [k, Math.round(h[k].reduce((a, b) => a + b, 0) / h[k].length * 100)]).sort((a, b) => a[1] - b[1]);
+  if (!l.length) return '';
+  return `<div class="panel kskp"><h3>Что получается, а что нет</h3><p class="sm mut">По последним 12 ответам на каждое умение. Слабое тренажёр даёт чаще.</p>${l.map(([k, v]) => `<div class="ksk"><span>${esc(KURS.SK[k])}</span><b>${v}%</b><div class="bar"><span style="width:${v}%;background:var(--c${v >= 85 ? 5 : v >= 65 ? 3 : 1})"></span></div></div>`).join('')}</div>`;
+}
+function vKurs() {
+  if (!KURS) return vHome();
+  const id = kCur(), any = Object.keys(kSk().h).length;
+  return `<section class="band"><div class="wrap gwrap"><div class="ghead"><h2>Курс турецкого</h2>${beaver('think', 'gbob')}</div>
+  <div class="gact">${id ? `<button class="gbig" data-act="theme" data-id="${id}"><span class="sm">${kNext(id).join() === '0,0' ? 'Начать' : 'Продолжить'}</span><b>${esc(KURS.themes[id].t)}</b></button>` : ''}${any ? '<button class="gbig err" data-act="kTrain"><span class="sm">Около 7 минут</span><b>Тренировка по слабым местам</b></button>' : ''}</div>
+  ${kSkills()}<div><h3>Маршрут A1</h3><p class="sm mut">Темы открываются по мере готовности.</p></div><div class="llist">${KURS.ROUTE.map((T, i) => { if (typeof T === 'string') return `<div class="lrow ksoon"><span class="ln">${i + 1}</span><span class="lt"><b>${esc(T)}</b></span><span class="ls sm mut">скоро</span></div>`;
+    const n = T.les.reduce((a, l) => a + l.s.length, 0), d = T.les.reduce((a, l, li) => a + l.s.filter((_, si) => kDone(T.id, li, si) != null).length, 0);
+    return `<button class="lrow${d === n ? ' done' : ''}" data-act="theme" data-id="${T.id}"><span class="ln">${i + 1}</span><span class="lt"><b>${esc(T.t)}</b></span><span class="ls sm mut">${d ? `${d} из ${n}` : (m => `${m} ${pl(m, 'занятие', 'занятия', 'занятий')} и проверка`)(T.les.length - 1)}</span></button>`; }).join('')}</div></div></section>`;
+}
+function vTheme() {
+  const T = KURS && KURS.themes[view.id]; if (!T) return vKurs();
+  const nx = kNext(T.id);
+  return `<section class="band"><div class="wrap gwrap"><button class="back" data-act="kurs">← Курс</button><div><p class="sm mut">${kNum(T.id)}</p><h2>${esc(T.t)}</h2></div><p>${esc(T.can)}</p>
+  ${nx ? `<button class="btn go big-go" ${kGo(T.id, nx)}>${nx.join() === '0,0' ? 'Начать' : 'Продолжить'}<small>${T.les[nx[0]].s.length > 1 ? `Занятие ${nx[0] + 1}, ` : ''}${esc(T.les[nx[0]].s[nx[1]].t.toLowerCase())}</small></button>` : ''}
+  ${T.les.map((L, l) => `<div class="kles"><h3>${L.s.length > 1 ? `Занятие ${l + 1}. ` : ''}${esc(L.t)}</h3><div class="llist">${L.s.map((s, i) => { const v = kDone(T.id, l, i); return `<button class="lrow${v != null ? ' done' : ''}" ${kGo(T.id, [l, i])}><span class="ln">${v != null ? '✓' : i + 1}</span><span class="lt"><b>${esc(s.t)}</b></span><span class="ls">${v != null && !['rule', 'free'].includes(s.k) ? `<b class="${v >= 80 ? 'ok' : 'mid'}">${v}%</b>` : ''}</span></button>`; }).join('')}</div></div>`).join('')}
+  <div class="row"><button class="btn" data-act="kWords">Слова темы в карточки</button>${gOn() && T.gram ? `<button class="btn" data-act="lesson" data-id="${T.gram}">Подробная грамматика</button>` : ''}</div></div></section>`;
+}
+const kPrep = q => q.t === 'order' ? { ...q, pool: gTiles(q) } : q.t === 'pick' ? { ...q, opts: q.o.slice() } : q;
+function kStart(id, l, s) {
+  const S0 = KURS.themes[id].les[l].s[s], k = S0.k, T = KURS.themes[id], all = T.words, o = kOpts(); let qs = null;
+  o.skip = new Set(T.les.slice(l + 1).flatMap(L => L.s).flatMap(x => x.list || []).map(x => x[0]).filter(w => !o.known.has(norm(w, 'tr'))));   // слова следующих занятий, которых ещё нет среди выученных
+  if (k === 'words') qs = KURS.words(S0.list, T.les.slice(0, l + 1).flatMap(L => L.s).flatMap(x => x.list || []));   // неверные варианты только из уже введённых слов
+  else if (S0.split) qs = [...KURS.make([S0.gens[0]], S0.split, o), ...KURS.make([S0.gens[1]], S0.n - S0.split, o)];
+  else if (S0.gens) qs = KURS.make(S0.gens, S0.n, o);
+  else if (k === 'text') qs = S0.qs.map(([q, a]) => ({ t: 'type', h: 'Ответьте на вопрос по тексту', q, a, sk: [], ws: [], tx: S0.tx }));
+  if (k === 'warm') { const bad = Object.keys(o.bad), w = all.filter(x => bad.includes(x[0])).slice(0, 5); qs = [...w.map(([tr, ru]) => ({ t: 'type', h: 'Напишите по-турецки', ru, a: [tr], sk: ['w'], ws: [tr] })), ...qs]; }
+  go('kex', { id, l, s, step: S0, qs: qs && qs.map(kPrep), base: qs ? qs.length : 0, i: 0, ans: null, picked: [], ok: 0, cnt: 0, miss: [], test: k === 'test' });
+}
+function kTrainGo() { const id = Object.keys(KURS.themes)[0], qs = KURS.make(KURS.MIX, 15, kOpts()); go('kex', { id, train: true, step: { k: 'drill', t: 'Тренировка' }, qs: qs.map(kPrep), base: qs.length, i: 0, ans: null, picked: [], ok: 0, cnt: 0, miss: [] }); }
+function kSave(pc) { const E = view; if (E.train || E.saved) return; E.saved = true; const r = kRec(E.id), key = E.l + '.' + E.s; put('gram', { ...r, st: { ...r.st, [key]: Math.max(pc, r.st[key] || 0) }, at: now() }); }
+// ответ: верный засчитывается всем навыкам задания, ошибка — только тому, который подвёл
+function kLog(ok, q, bad) {
+  const r = kSk(), h = { ...r.h }, b = { ...r.bad }, add = (k, v) => { h[k] = [...(h[k] || []), v].slice(-12); };
+  if (ok) { q.sk.forEach(k => add(k, 1)); q.ws.forEach(w => { if (b[w]) { b[w]--; if (!b[w]) delete b[w]; } }); }
+  else { (bad.length ? bad : q.sk.slice(0, 1)).forEach(k => add(k, 0)); q.ws.slice(0, 1).forEach(w => { b[w] = 2; }); }
+  put('gram', { ...r, h, bad: b });
+}
+function kAnswer(R, given) {
+  const E = view, q = E.qs[E.i], prev = kSk();
+  E.undo = { h: prev.h, bad: prev.bad }; E.ans = { ok: R.ok, note: R.note || '', given }; if (!q.again) { E.cnt++; if (R.ok) E.ok++; else E.miss.push(q); }
+  kLog(R.ok, q, R.sk || []); logDay(R.ok);
+  E.back = !R.ok && !E.test && (q.again || 0) < 2; if (E.back) E.qs.splice(Math.min(E.i + 4, E.qs.length), 0, kPrep({ ...q, again: (q.again || 0) + 1 }));   // ошибка возвращается через три задания
+  render();
+}
+function kSubmit() { const v = $('#kans').value; if (v.trim()) kAnswer(KURS.check(v, view.qs[view.i]), v.trim()); }
+function kDlgSubmit() {
+  const E = view, me = E.step.lines.filter(x => !x[0]), vals = $$('.kdi').map(i => i.value.trim()); if (!vals.some(Boolean)) return;
+  E.parts = me.map((x, i) => ({ v: vals[i], ...(vals[i] ? KURS.check(vals[i], { a: x[2] }) : { ok: false }) })); kSave(Math.round(E.parts.filter(p => p.ok).length / me.length * 100)); E.parts.forEach(p => logDay(p.ok)); render();
+}
+function kNextBtn() {
+  const E = view; if (E.train) return '<button class="btn pri" id="gnext" data-act="kurs">Готово</button>';
+  const nx = kNext(E.id), here = nx && nx[0] === E.l;
+  return `<div class="row">${nx ? `<button class="btn pri" id="gnext" ${kGo(E.id, nx)}>${here ? 'Дальше: ' : 'Следующее занятие: '}${esc(KURS.themes[E.id].les[nx[0]].s[nx[1]].t.toLowerCase())}</button>` : ''}<button class="btn" data-act="theme" data-id="${E.id}">К теме</button></div>`;
+}
+function vKex() {
+  const E = view, st = E.step; if (!st) { view = { name: 'theme', id: E.id }; return vTheme(); }
+  const isQ = E.qs && E.i < E.qs.length, L0 = !E.train && KURS.themes[E.id].les[E.l];
+  const back = `<div class="row sp khead"><button class="link" ${E.train ? 'data-act="kurs"' : `data-act="theme" data-id="${E.id}"`}>← ${E.train ? 'Курс' : esc(KURS.themes[E.id].t)}</button><span class="sm mut">${E.train ? 'Тренировка' : L0.s.length > 1 ? `Занятие ${E.l + 1}${isQ ? ', ' + esc(st.t.split(':')[0].toLowerCase()) : ''}` : 'Проверка темы'}</span></div>`;
+  const wrap = h => `<section class="band"><div class="study gex">${back}${h}</div></section>`;
+  if (st.k === 'rule') return wrap(`<h2>${esc(st.t)}</h2><article class="ltext" lang="ru">${st.html}</article><div class="row"><button class="btn pri big-go" data-act="kRead">Понятно, к упражнениям</button></div>`);
+  if (st.k === 'free') return wrap(`<h2>${esc(st.t)}</h2><p>${esc(st.task)}</p><textarea id="kfree" rows="7" lang="tr" autocapitalize="sentences" autocorrect="off" spellcheck="false" placeholder="Odada…">${esc(kRec(E.id).free || '')}</textarea>
+    ${E.shown ? `<div class="fb ok">Образец<br><span lang="tr">${esc(st.sample)}</span></div><p class="sm mut">Сам по себе такой текст приложение не проверяет. Скопируйте его и пришлите Claude: он разберёт ошибки.</p><div class="row"><button class="btn" data-act="kCopy">Скопировать для проверки</button></div>${kNextBtn()}` : '<div class="row"><button class="btn pri" data-act="kFree">Сохранить и показать образец</button></div>'}`);
+  if (st.k === 'dlg') {
+    let n = -1; const P = E.parts, ok = P && P.filter(p => p.ok).length;
+    post = () => { const i = $('.kdi') || (P && $('#gnext')); if (i) i.focus({ preventScroll: true }); };
+    const body = st.lines.map(([who, t, a]) => { if (who) return `<div class="kl"><b>${esc(who)}</b><span lang="tr">${esc(t)}</span></div>`; n++; const p = P && P[n];
+      return `<div class="kl kme"><span class="sm">${esc(t)}</span>${p ? `${p.ok ? `<b lang="tr" class="kok">${esc(p.v)}</b>` : `${p.v ? `<s lang="tr">${esc(p.v)}</s>` : ''}<b lang="tr">${esc(a[0])}</b>${p.note ? `<span class="sm">${esc(p.note)}</span>` : ''}`}` : `<input type="text" class="kdi" lang="tr" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="${esc(t)}">`}</div>`; }).join('');
+    return wrap(`<h2>${esc(st.t)}</h2><p class="sm mut">Ваши реплики справа: напишите их по-турецки.</p><form id="kdf" class="kdlg">${body}${P ? '' : `${accKeys('tr')}<div class="row"><button class="btn pri">Проверить</button></div>`}</form>${P ? `<div class="fb ${ok === P.length ? 'ok' : 'no'}">Верно ${ok} из ${P.length}</div><div class="row">${canSpeak ? `<button class="btn" data-act="kDlgSay">${SPK} Послушать целиком</button>` : ''}<button class="btn" data-act="kDlgAgain">Ещё раз</button></div>${kNextBtn()}` : ''}`);
+  }
+  if (E.i >= E.qs.length) {
+    const pc = E.cnt ? Math.round(E.ok / E.cnt * 100) : 100;
+    post = () => { const b = $('#gnext'); if (b) b.focus({ preventScroll: true }); };
+    return wrap(`<h2>${E.test ? (pc >= 80 ? 'Тема пройдена' : 'Тему стоит повторить') : esc(st.t) + ': готово'}</h2><div class="row" style="gap:24px;align-items:flex-end"><div class="big-res">${pc}%</div><p class="mut">${E.ok} из ${E.cnt} с первого раза</p></div>
+    ${E.miss.length ? `<div class="mist">${E.miss.map(q => `<div><b>${esc(q.ru || q.tr || q.q)}</b><span lang="tr">${esc(q.a[0])}</span></div>`).join('')}</div>` : ''}${E.test || E.train ? kSkills() : ''}${E.test && pc < 80 ? '<div class="row"><button class="btn pri" data-act="kTrain">Тренировка по слабым местам</button></div>' : ''}${kNextBtn()}`);
+  }
+  const q = E.qs[E.i], A0 = E.ans, right = q.a[0] + (q.end || '');
+  let body;
+  if (q.t === 'pick') body = `<div class="opts">${q.opts.map((o, k) => `<button class="opt${A0 ? (o === q.a[0] ? ' ok' : o === A0.given ? ' no' : '') : ''}" data-act="kPick" data-i="${k}" lang="tr" ${A0 ? 'disabled' : ''}>${esc(o)}</button>`).join('')}</div>`;
+  else if (q.t === 'order') { const used = new Set(E.picked); body = `<div class="gline${A0 ? (A0.ok ? ' ok' : ' no') : ''}">${E.picked.length ? E.picked.map(k => `<button class="tile" data-act="gUntile" data-k="${k}" ${A0 ? 'disabled' : ''}>${esc(q.pool[k].w)}</button>`).join('') : '<span class="sm mut">Нажимайте на слова по порядку</span>'}</div><div class="gpool">${q.pool.map((t, k) => `<button class="tile${used.has(k) ? ' gone' : ''}" data-act="gTile" data-k="${k}" ${A0 || used.has(k) ? 'disabled' : ''}>${esc(t.w)}</button>`).join('')}</div>${A0 ? '' : `<div class="row"><button class="btn pri" data-act="kOrder" ${E.picked.length === q.pool.length ? '' : 'disabled'}>Проверить</button></div>`}`; }
+  else body = A0 ? `<div class="gans ${A0.ok ? 'ok' : 'no'}" lang="tr">${esc(A0.given || '—')}</div>` : `<form id="kf" class="wf"><input type="text" id="kans" lang="tr" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="По-турецки">${accKeys('tr')}<div class="row"><button class="btn pri">Проверить</button><button type="button" class="btn" data-act="kGive">Не знаю</button></div></form>`;
+  const fb = A0 ? `<div class="fb ${A0.ok ? 'ok' : 'no'}">${A0.ok ? esc(A0.note || 'Верно!') : `Правильно: <b lang="tr">${esc(right)}</b>${A0.note ? `<br><span class="sm">${esc(A0.note)}</span>` : ''}`}${q.tr ? `<br><span class="sm">${esc(q.tr)}</span>` : ''}</div><div class="row"><button class="btn pri" id="gnext" data-act="kNext">${E.i + 1 < E.qs.length ? 'Дальше' : 'Результат'}</button>${canSpeak ? `<button class="btn" data-act="kSay">${SPK} Послушать</button>` : ''}${!A0.ok && A0.given && q.t !== 'pick' ? '<button class="link sm" data-act="kMine">Засчитать мой ответ</button>' : ''}</div>` : '';
+  post = () => { const i = $('#kans') || $('#gnext'); if (i) i.focus({ preventScroll: true }); if (q.t === 'listen' && !A0 && E.said !== E.i) { E.said = E.i; speak(right, 'tr'); } };
+  return wrap(`<div class="prog"><span>${E.i + 1} / ${E.qs.length}</span><div class="bar"><span style="width:${E.i / E.qs.length * 100}%;background:var(--co)"></span></div></div>
+  ${q.tx ? `<div class="gtx" lang="tr">${q.tx.map(p => `<p>${esc(p)}</p>`).join('')}</div>` : ''}<div class="panel gq"><p class="sm mut">${esc(q.h)}</p>${q.t === 'listen' ? `<div class="row"><button type="button" class="btn" data-act="kSay">${SPK} Послушать ещё раз</button></div>` : ''}${q.q ? `<p class="gqq" lang="tr">${esc(q.q)}</p>` : ''}${q.ru ? `<p class="${q.q ? 'gru' : 'gqq'}">${esc(q.ru)}</p>` : ''}${body}</div>${fb}`);
+}
+// буквы ç, ğ, ı… держим под той репликой, которую сейчас пишут, а не в конце диалога
+document.addEventListener('focusin', e => { const t = e.target, a = t.classList && t.classList.contains('kdi') && $('#kdf .acc'); if (a) lastGap = t; if (a && t.nextElementSibling !== a) t.after(a); });
+Object.assign(A, {
+  kurs: () => { modal(''); go('kurs'); },
+  theme: b => { modal(''); go('theme', { id: b.dataset.id }); },
+  kStep: b => kStart(b.dataset.id, +b.dataset.l, +b.dataset.s),
+  kTrain: () => kTrainGo(),
+  kRead: () => { const E = view; kSave(100); const nx = [E.l, E.s + 1]; kStart(E.id, nx[0], nx[1]); },
+  kPick: b => { const q = view.qs[view.i], v = q.opts[+b.dataset.i]; kAnswer(q.sk[0] === 'w' ? { ok: v === q.a[0] } : KURS.check(v, q), v); },
+  kOrder: () => { const E = view, q = E.qs[E.i], v = E.picked.map(k => q.pool[k].w).join(' '); kAnswer(KURS.check(v, q), v); },
+  kGive: () => kAnswer({ ok: false }, ''),
+  kNext: () => { const E = view; E.i++; E.ans = null; E.picked = []; if (E.i >= E.qs.length) kSave(E.cnt ? Math.round(E.ok / E.cnt * 100) : 100); render(); window.scrollTo(0, 0); },
+  kMine: () => { const E = view, q = E.qs[E.i]; if (!E.ans || E.ans.ok) return; E.ans = { ...E.ans, ok: true, note: 'Засчитано по вашему слову' }; if (!q.again) { E.ok++; E.miss = E.miss.filter(x => x !== q); } if (E.back) { E.qs.splice(Math.min(E.i + 4, E.qs.length - 1), 1); E.back = false; } put('gram', { ...kSk(), ...E.undo }); kLog(true, q, []); render(); },
+  kSay: () => { const q = view.qs[view.i]; speak(q.a[0] + (q.end || ''), 'tr'); },
+  kDlgSay: () => speak(view.step.lines.map(x => x[0] ? x[1] : x[2][0] + '.').join(' '), 'tr'),
+  kDlgAgain: () => { view.parts = null; render(); },
+  kFree: () => { const v = $('#kfree').value.trim(); if (!v) { $('#kfree').focus(); return; } const r = kRec(view.id); put('gram', { ...r, free: v }); kSave(100); view.shown = true; render(); },
+  kCopy: async () => { const t = `Проверь мой турецкий текст (уровень A1, тема «${KURS.themes[view.id].t}»), объясни ошибки по-русски:\n\n${$('#kfree').value.trim()}`; try { await navigator.clipboard.writeText(t); toast('Скопировано'); } catch (e) { $('#kfree').select(); toast('Не получилось скопировать, текст выделен'); } },
+  kWords: () => {
+    const T = KURS.themes[view.id], have = new Set(decks().filter(d => d.lang === 'tr').flatMap(d => cardsOf(d.id)).map(c => norm(fw(c), 'tr'))), add = T.words.filter(([t]) => !have.has(norm(t, 'tr')));
+    if (!add.length) { toast('Все слова темы уже есть в ваших карточках'); return; }
+    const t0 = now(), d = put('deck', { id: uid(), name: T.t, lang: 'tr', dir: 'rev', both: 'off', folder: 'Курс турецкого', created: t0, used: t0, best: 0 });
+    add.forEach(([term, tr], j) => put('card', newCard(d.id, { term, tr, created: t0 + j }))); toast(`Добавлено карточек: ${add.length}. Остальные у вас уже были`); render();
+  },
+});
+
 /* ---------- events ---------- */
 document.addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (!b || b.disabled) return; const f = A[b.dataset.act]; if (f) { if (b.dataset.act !== 'ovClose') e.stopPropagation(); f(b, e); } });
 document.addEventListener('submit', e => {
@@ -1865,6 +2000,8 @@ document.addEventListener('submit', e => {
     view.parts = parts; gAnswer(n === parts.length, vals.join('; '), n === parts.length ? '' : `Верно ${n} из ${parts.length}`); return;
   }
   if (e.target.id === 'gf') { const v = $('#gans').value; if (!v.trim()) return; const q = view.qs[view.i], st = gStem(q); let g = gGrade(v, q.a); if (!g.ok && st) { const g2 = gGrade(st + v.trim().replace(/^[-‑]/, ''), q.a); if (g2.ok || (g2.note && !g.note)) g = g2; } gAnswer(g.ok, v, g.note); return; }
+  if (e.target.id === 'kf') { kSubmit(); return; }
+  if (e.target.id === 'kdf') { kDlgSubmit(); return; }
   if (e.target.id === 'sf') { const v = $('#ans').value; if (v.trim()) studyCheck(v); return; }
   if (e.target.id === 'wf') {
     const v = $('#ans').value; if (!v.trim()) return;
