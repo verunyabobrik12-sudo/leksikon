@@ -20,9 +20,9 @@ function check(v, q) {
   const sorted = s => s.split(' ').sort().join(' '), X = x.split(' ');
   for (const a of q.a) if (sorted(clean(a)) === sorted(x)) return q.t === 'order' ? { ok: false, sk: [], note: 'Слова верные. Здесь нужен обычный порядок: ' + q.a[0] } : { ok: true, note: 'Верно: порядок слов в латыни свободный. Обычный порядок: ' + a };
   let best = null;
-  for (const a of q.a) { const A = clean(a).split(' '), miss = A.filter(w => !X.includes(w)), extra = X.filter(w => !A.includes(w)), n = miss.length + extra.length; if (!best || n < best.n) best = { n, miss, extra }; }
+  for (const a of q.a) { const A = clean(a).split(' '), O = a.normalize('NFC').replace(/[.!?;:,"«»…—–()]/g, ' ').trim().split(/\s+/), miss = A.filter(w => !X.includes(w)), extra = X.filter(w => !A.includes(w)), n = miss.length + extra.length; if (!best || n < best.n) best = { n, miss: miss.map(w => O[A.indexOf(w)] || w), extra }; }
   const { miss, extra } = best, [m, e] = [miss[0], extra[0]];
-  const stem = (a, b) => { let i = 0; while (i < a.length && a[i] === b[i]) i++; return i >= 3 && i >= Math.min(a.length, b.length) - 3; };
+  const stem = (a, b) => { a = clean(a); b = clean(b); let i = 0; while (i < a.length && a[i] === b[i]) i++; return i >= 3 && i >= Math.min(a.length, b.length) - 3; };
   const note = miss.length === 1 && extra.length === 1 ? (stem(m, e) ? `Проверьте окончание: не ${e}, а ${m}.` : `Вместо ${e} нужно ${m}.`) : miss.length && !extra.length ? `Не хватает: ${miss.join(', ')}.` : !miss.length && extra.length ? `Лишнее: ${extra.join(', ')}.` : '';
   return { ok: false, sk: [], note: [note, q.hint].filter(Boolean).join(' ') };
 }
@@ -38,7 +38,8 @@ E.read = (t, src, more) => {
   return { k: 'rule', t, btn: 'Прочитано, дальше', html, plain: P(la).map(p => p.replace(/\[([^\]|]+)\|[^\]]+\]/g, '$1')) };
 };
 /* вопросы по прочитанной главе: текст главы виден рядом с вопросом */
-E.qs = (t, R, qs) => E.text(t, R.plain.join('\n'), qs);
+/* строка «вопрос => верный | неверный | …» — выбор; «вопрос => ответ // другой верный» — ответ вписывают */
+E.qs = (t, R, src) => { const T = E.text(t, R.plain.join('\n'), ''); T.qs = src.split('\n').map(nfc).filter(Boolean).map(l => { const i = l.indexOf(' => '), q = l.slice(0, i).trim(), r = l.slice(i + 4); return r.includes(' | ') ? [q, [r.split(' | ')[0].trim()], r.split(' | ').map(nfc)] : [q, r.split(' // ').map(nfc)]; }); return T; };
 E.culture = (t, s) => ({ ...E.rule(t, s), btn: 'Дальше' });
 
 K.put = o => { const T = E.theme(o); const i = K.ROUTE.findIndex(x => x.id === o.id); K.ROUTE[i] = T; return T; };
