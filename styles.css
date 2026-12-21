@@ -808,7 +808,7 @@ body.focus{--mut:#6f5a47}
 /* курс турецкого */
 .khome{width:100%;margin-top:14px}
 .ksoon{opacity:.6;cursor:default}.ksoon:hover{border-color:var(--line)}
-.kles{display:grid;gap:10px}.kskp h3{margin:0}
+.kles{display:grid;gap:10px}.kles .kwset{justify-self:start;margin-top:-4px}.kskp h3{margin:0}
 .ksk{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px}.ksk .bar{grid-column:1/-1}
 .kx{list-style:none;padding:0!important;display:grid;gap:6px}.kx li{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:0 16px;background:var(--soft);border-radius:10px;padding:8px 12px}
 .kdlg{display:grid;gap:10px}

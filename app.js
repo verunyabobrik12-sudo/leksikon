@@ -1956,7 +1956,7 @@ function vTheme() {
   return `<section class="band"><div class="wrap gwrap">${kPath([kNum(T.id)])}<h2>${esc(T.t)}</h2>${T.d ? `<p class="kd" lang="${KL()}">${esc(T.d)}</p>` : ''}<p>${esc(T.can)}</p>
   ${nx ? `<button class="btn go big-go" ${kGo(T.id, nx)}>${nx.join() === '0,0' ? 'Начать' : 'Продолжить'}<small>${T.les[nx[0]].s.length > 1 ? `Занятие ${nx[0] + 1}, ` : ''}${esc(kLow(T.les[nx[0]].s[nx[1]].t))}</small></button>` : `<p class="fb ok">Тема пройдена</p>${kNextTheme()}`}
   ${nx && nx.join() !== kTestAt(T.id).join() ? `<button class="link" ${kGo(T.id, kTestAt(T.id))}>Я это знаю, сразу к проверке</button>` : ''}
-  ${T.les.map((L, l) => `<div class="kles"><h3>${L.s.length > 1 ? `Занятие ${l + 1}. ` : ''}${esc(L.t)}</h3><div class="llist">${L.s.map((s, i) => { const v = kDone(T.id, l, i); return `<button class="lrow${v != null ? ' done' : ''}" ${kGo(T.id, [l, i])}><span class="ln">${v != null ? '✓' : i + 1}</span><span class="lt"><b>${esc(s.t)}</b></span><span class="ls">${v != null && !['rule', 'free', 'words'].includes(s.k) ? `<b class="${v >= 80 ? 'ok' : 'mid'}">${v}%</b>` : ''}</span></button>`; }).join('')}</div></div>`).join('')}
+  ${T.les.map((L, l) => `<div class="kles"><h3>${L.s.length > 1 ? `Занятие ${l + 1}. ` : ''}${esc(L.t)}</h3>${KURS.lesWords && L.s.length > 1 ? `<button class="link kwset" data-act="kLesW" data-l="${l}">Все слова занятия карточками: ${KURS.lesWords(T.id, l).length}</button>` : ''}<div class="llist">${L.s.map((s, i) => { const v = kDone(T.id, l, i); return `<button class="lrow${v != null ? ' done' : ''}" ${kGo(T.id, [l, i])}><span class="ln">${v != null ? '✓' : i + 1}</span><span class="lt"><b>${esc(s.t)}</b></span><span class="ls">${v != null && !['rule', 'free', 'words'].includes(s.k) ? `<b class="${v >= 80 ? 'ok' : 'mid'}">${v}%</b>` : ''}</span></button>`; }).join('')}</div></div>`).join('')}
   <div class="row"><button class="btn" data-act="kWords">Слова темы в карточки</button>${gOn() && T.gram ? `<button class="btn" data-act="lesson" data-id="${T.gram}">Подробная грамматика</button>` : ''}</div></div></section>`;
 }
 const kPrep = q => q.t === 'match' ? { ...q, R: shuffle(q.prs.map((_, i) => i)) } : q.t === 'order' ? { ...q, pool: gTiles(q) } : q.t === 'pick' ? { ...q, opts: q.o.slice() } : q;
@@ -2118,6 +2118,8 @@ Object.assign(A, {
   kDlgAgain: () => { view.parts = null; render(); },
   kFree: () => { const v = $('#kfree').value.trim(); if (!v) { $('#kfree').focus(); return; } const r = kRec(view.id); put('gram', { ...r, free: v }); kSave(100); view.shown = true; render(); },
   kCopy: async () => { const t = `Проверь ${KURS.adj} (уровень A1, тема «${KURS.themes[view.id].t}»), объясни ошибки по-русски:\n\n${$('#kfree').value.trim()}`; try { await navigator.clipboard.writeText(t); toast('Скопировано'); } catch (e) { $('#kfree').select(); toast('Не получилось скопировать, текст выделен'); } },
+  // все слова упражнений занятия, и из прошлых тем: перед занятием, по желанию (Hanna 21.12.2026)
+  kLesW: b => { const T = KURS.themes[view.id], l = +b.dataset.l, ids = kCards(T, KURS.lesWords(T.id, l)).ids; if (ids.length) startStudy({ t: 'ids', ids, title: `${T.t}: занятие ${l + 1}` }); },
   kWords: () => {
     const T = KURS.themes[view.id], { n } = kCards(T, T.words); toast(n ? `Добавлено карточек: ${n}` : 'Все слова темы уже есть в ваших карточках'); render();
   },
