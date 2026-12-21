@@ -892,3 +892,14 @@ body.focus .study:has(.dkb)>.flash{min-height:130px}
 /* таблица форм в четыре столбца на телефоне: строка становится блоком «подпись, поле» */
 @media (max-width:560px){.ktab.w4,.ktab.w4 tbody,.ktab.w4 tr{display:block;width:100%}.ktab.w4 tr:first-child{display:none}.ktab.w4 tr{padding:10px 0;border-bottom:1px solid rgba(120,80,40,.15)}.ktab.w4 tr>th{display:block;border:0;padding:0 0 6px;text-align:left}.ktab.w4 td{display:grid;grid-template-columns:104px 1fr;gap:10px;align-items:center;border:0;padding:4px 0}.ktab.w4 td::before{content:attr(data-h);font-size:14px;opacity:.75}.ktab.w4 td input{width:100%}}
 @media (max-width:480px){.tw th,.tw td{padding-left:5px;padding-right:5px}}
+/* латынь: текст главы с подсказками к словам (LingvoFiber) */
+.ltext .lread{font-size:1.12em;line-height:1.75}
+.ltext .lread p{margin:0 0 .7em}
+.ltext .lread .lno{display:inline-block;min-width:1.6em;color:var(--mut,#8a7a66);font-size:.7em;vertical-align:.15em}
+.ltext .lgw{text-decoration:underline dotted rgba(150,90,40,.55);text-underline-offset:4px;cursor:pointer;border-radius:4px}
+.ltext .lgw.on{background:rgba(255,201,60,.28)}
+.ltext .lgw.on::after{content:attr(data-g);display:inline-block;margin-left:4px;padding:0 6px;border-radius:6px;background:rgba(150,90,40,.12);font-size:.78em;line-height:1.5;font-style:normal;color:#5b3a1c}
+.ltext details.ltr{margin:14px 0;padding:10px 14px;border-radius:12px;background:rgba(0,0,0,.035)}
+.ltext details.ltr summary{cursor:pointer;font-weight:700}
+.ltext .lfr{margin-top:22px;padding:14px 16px;border-radius:12px;background:rgba(42,90,160,.07)}
+.ltext .lfr h3{margin:0 0 6px;padding:0;border:0}
