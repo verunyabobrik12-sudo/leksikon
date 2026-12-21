@@ -826,7 +826,7 @@ body.focus{--mut:#6f5a47}
 .kseg button.on{border-color:var(--co);box-shadow:inset 0 0 0 1px var(--co)}
 .ksec{padding:18px 0 6px}.ksec h4{margin:0}.ksec p{margin:2px 0 0}
 .khome+.khome{margin-top:10px}
-.acc.dkb{display:grid;grid-template-columns:repeat(10,1fr);gap:4px;width:100%;max-width:560px}
+.acc.dkb{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:4px;width:100%;max-width:560px}
 .acc.dkb button{min-width:0;width:100%;height:42px;padding:0;font-size:20px;line-height:1;border-radius:8px;touch-action:manipulation}
 .acc.dkb .v{background:color-mix(in srgb,var(--co) 12%,var(--card))}
 .acc.dkb .sp{grid-column:span 4;font-size:14px}.acc.dkb .bs{grid-column:span 3}
@@ -846,3 +846,6 @@ body.focus{--mut:#6f5a47}
 .lgb{font-size:28px}
 .lgt th,.lgt td:nth-child(2){white-space:nowrap}
 .home>.kseg{margin-bottom:14px}
+.lt .kd{display:block;font-size:15px;color:var(--mut);margin-top:2px}p.kd{font-size:20px;font-weight:700;margin:0}
+.lcard{min-height:240px;cursor:pointer}.lback{border-top:1.5px solid var(--line);margin-top:14px;padding-top:14px;width:100%}.lback p{margin:6px 0 0}.lback p[lang]{font-size:19px}
+body.focus .acc.dkb button{min-width:0}
