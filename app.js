@@ -5,11 +5,16 @@ const SYNC_ON = !!(CFG.url && CFG.key);
 // Из одного кода собираются два приложения (build_castor.py): ЛингвоБобрик и LingvoCastor, только испанский.
 // Аккаунт и база общие. Колоды и карточки делятся по языку колоды; счётчики дня, настройки и прогресс грамматики у каждого свои.
 const CASTOR = CFG.app === 'castor';
-const KURS = CASTOR ? null : window.KURS || null;                 // связный курс турецкого, kurs.js
+const KS = CASTOR ? {} : { tr: window.KURS, hi: window.KURSHI };      // связные курсы: kurs.js — турецкий, kurs-hi.js — хинди
+let KURS = KS.tr || null;                                            // курс, который открыт сейчас
 const APP = CASTOR ? 'LingvoCastor' : 'ЛингвоБобрик';
 const PRE = CASTOR ? 'lc.' : '';                                 // localStorage общий для всего домена github.io
 const OWN_KINDS = ['day', 'set', 'gram'];                       // у LingvoCastor в базе они лежат как «es.day» и т. п.
-const mineDeck = d => !!d && (d.lang === 'es') === CASTOR;
+const mineAll = d => !!d && (d.lang === 'es') === CASTOR;
+// пространство: у турецкого и хинди свои главная, колоды, план на день и курс. Остальные языки живут вместе с турецким
+const SP = () => KURS ? KURS.L : '';
+const spOf = d => d && d.lang === 'hi' ? 'hi' : 'tr';
+const mineDeck = d => mineAll(d) && (!KURS || spOf(d) === SP());
 
 /* ---------- utils ---------- */
 const $ = s => document.querySelector(s);
@@ -27,7 +32,7 @@ const DAYSHIFT = 4 * 3600e3;
 const dayDate = () => new Date(Date.now() - DAYSHIFT);
 const dayStartMs = () => { const d = dayDate(); d.setHours(0, 0, 0, 0); return d.getTime() + DAYSHIFT; };
 const today = () => ymd(dayDate());
-const LANGS = [['en','английский'],['de','немецкий'],['fr','французский'],['es','испанский'],['it','итальянский'],['pl','польский'],['pt','португальский'],['tr','турецкий'],['lt','литовский'],['zh','китайский'],['ja','японский'],['ko','корейский'],['xx','другой']].filter(([k]) => (k === 'es') === CASTOR);   // испанский живёт в LingvoCastor
+const LANGS = [['en','английский'],['de','немецкий'],['fr','французский'],['es','испанский'],['it','итальянский'],['pl','польский'],['pt','португальский'],['tr','турецкий'],['hi','хинди'],['lt','литовский'],['zh','китайский'],['ja','японский'],['ko','корейский'],['xx','другой']].filter(([k]) => (k === 'es') === CASTOR);   // испанский живёт в LingvoCastor
 const langName = c => (LANGS.find(l => l[0] === c) || ['', 'другой'])[1];
 const RL = ['Новые', 'Не помню', 'Смутно', 'Средне', 'Почти', 'Знаю'];
 const SPK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>';
@@ -117,7 +122,7 @@ const fixTs = s => new Date(String(s).replace(/(\.\d{3})\d+/, '$1')).getTime();
 // День: счётчики только растут, берём максимум
 function mergeRec(k, a, b) {
   const mod = Math.max(a.mod, b.mod) + 1;
-  if (k === 'day') { const m = { ...b, ...a, mod }; ['n', 'ok', 'nw', 'nr'].forEach(f => { if (a[f] != null || b[f] != null) m[f] = Math.max(a[f] || 0, b[f] || 0); }); return m; }
+  if (k === 'day') { const m = { ...b, ...a, mod }; ['n', 'ok', 'nw', 'nr', 'nwh', 'nrh'].forEach(f => { if (a[f] != null || b[f] != null) m[f] = Math.max(a[f] || 0, b[f] || 0); }); return m; }
   const newer = a.mod >= b.mod ? a : b, prog = (a.seen || 0) !== (b.seen || 0) ? ((a.seen || 0) > (b.seen || 0) ? a : b) : ((a.reps || 0) >= (b.reps || 0) ? a : b);
   const m = { ...newer, mod };
   ['p', 'r', 'conf', 'due', 'reps', 'streak', 'seen'].forEach(f => { if (prog[f] !== undefined) m[f] = prog[f]; else delete m[f]; });
@@ -268,7 +273,10 @@ function review(c, dir, g, r, soft) {
   n.due = Math.min(...['p', 'r'].filter(d => n[d]).map(d => n[d].due));
   return n;
 }
-function logNew(first) { const d = today(), o = S.day[d] || { id: d, n: 0, ok: 0 }, f = first ? 'nw' : 'nr'; put('day', { ...o, [f]: (o[f] || 0) + 1 }); }
+function logNew(first) { const d = today(), o = S.day[d] || { id: d, n: 0, ok: 0 }, f = first ? 'nw' : 'nr'; put('day', { ...o, [f]: (o[f] || 0) + 1, ...(SP() === 'hi' ? { [f + 'h']: (o[f + 'h'] || 0) + 1 } : {}) }); }
+// nw и nr — всего за день, nwh и nrh — из них хинди
+const dayNew = (d, f) => SP() === 'hi' ? d[f + 'h'] || 0 : (d[f] || 0) - (d[f + 'h'] || 0);
+const NF = () => SP() === 'hi' ? 'newFromHi' : 'newFrom';
 // очередь: срочные (самые забытые первыми), новые стороны, новые карточки, остальные
 // сторона карточки на время учёбы: как в наборе, наоборот или обе
 const SIDE = { deck: c => active(c), rev: c => prim(c).length > 1 ? ['p', 'r'] : [secOf(c)], both: () => ['p', 'r'] };
@@ -293,9 +301,9 @@ function reviewedToday() {
 }
 function todayPlan() {
   const s = setts(), day = S.day[today()] || {}, all = srcCards({ t: 'all' });
-  const q = queueOf(all), from = s.newFrom && s.newFrom.length ? new Set(s.newFrom) : null;
+  const q = queueOf(all), nf = s[NF()], from = nf && nf.length ? new Set(nf) : null;
   const pool = q.freshCards.filter(c => !from || from.has(c.deck));
-  const nLeft = Math.max(0, s.newPerDay - (day.nw || 0)), sLeft = Math.max(0, s.newPerDay - (day.nr || 0));
+  const nLeft = Math.max(0, s.newPerDay - dayNew(day, 'nw')), sLeft = Math.max(0, s.newPerDay - dayNew(day, 'nr'));
   const leech = all.filter(c => isLeech(c));
   const cap = revCap(s), room = cap ? Math.max(0, cap - reviewedToday()) : Infinity, dueNow = q.due.slice(0, room);   // самые забытые первыми, остальные ждут до завтра
   return { rev: [...dueNow, ...q.side.slice(0, sLeft)], over: q.due.length - dueNow.length, due: dueNow.length, side: Math.min(q.side.length, sLeft), fresh: pool.slice(0, nLeft).map(c => c.id), pool: pool.length, nLeft, leech, leechNo: leech.filter(c => !c.mn).length };
@@ -322,8 +330,8 @@ function bobTap(btn) {
   if (pool.length && bobN % 3) { bobQ = pool[Math.floor(Math.random() * pool.length)]; bub.innerHTML = `Помнишь, что такое «${esc(bobQ.term)}»?`; pose('think', 'r-wiggle'); return; }
   const [p, t] = BOB_SAY[Math.floor(Math.random() * BOB_SAY.length)]; bub.innerHTML = t; pose(p, 'r-wiggle');
 }
-const HI = { tr: ['Merhaba', 'Harika!', 'Süper!', 'Aferin!', 'Çok iyi!'], en: ['Hello', 'Great!', 'Awesome!', 'Well done!'], es: ['Hola', '¡Genial!', '¡Muy bien!'], fr: ['Salut', 'Super !', 'Bravo !'], de: ['Hallo', 'Super!', 'Sehr gut!'], it: ['Ciao', 'Ottimo!', 'Bravo!'], pt: ['Olá', 'Ótimo!', 'Muito bem!'], pl: ['Cześć', 'Świetnie!', 'Brawo!'], lt: ['Labas', 'Puiku!', 'Šaunu!'] };
-const hi = () => HI[(decks()[0] || {}).lang] || ['Привет', 'Отлично!', 'Здорово!'];
+const HI = { hi: ['नमस्ते', 'बहुत अच्छा!', 'शाबाश!'], tr: ['Merhaba', 'Harika!', 'Süper!', 'Aferin!', 'Çok iyi!'], en: ['Hello', 'Great!', 'Awesome!', 'Well done!'], es: ['Hola', '¡Genial!', '¡Muy bien!'], fr: ['Salut', 'Super !', 'Bravo !'], de: ['Hallo', 'Super!', 'Sehr gut!'], it: ['Ciao', 'Ottimo!', 'Bravo!'], pt: ['Olá', 'Ótimo!', 'Muito bem!'], pl: ['Cześć', 'Świetnie!', 'Brawo!'], lt: ['Labas', 'Puiku!', 'Šaunu!'] };
+const hi = () => HI[SP() === 'hi' ? 'hi' : (decks()[0] || {}).lang] || ['Привет', 'Отлично!', 'Здорово!'];
 const xpDay = d => (d.ok || 0) * 10 + Math.max(0, (d.n || 0) - (d.ok || 0)) * 3 + (d.nw || 0) * 5;
 const xpAll = () => Object.values(S.day).reduce((s, d) => s + xpDay(d), 0);
 const xpToday = () => S.day[today()] ? xpDay(S.day[today()]) : 0;
@@ -375,11 +383,19 @@ const backAct = src => src.t === 'deck' ? `data-act="open" data-id="${esc(src.id
 const dirOf = c => (S.deck[c.deck] || {}).dir || 'fwd';
 const langOf = c => (S.deck[c.deck] || {}).lang;
 const ACC = { es: 'á é í ó ú ñ ü ¿ ¡', fr: 'é è ê à â ç ô û ù ë ï œ', de: 'ä ö ü ß', it: 'à è é ì ò ù', pt: 'ã õ á é í ó ú â ê ô ç', pl: 'ą ć ę ł ń ó ś ź ż', lt: 'ą č ę ė į š ų ū ž', tr: 'ç ğ ı İ ö ş ü â' };
-const accKeys = lang => (ACC[lang] || '') ? `<div class="acc">${ACC[lang].split(' ').map(ch => `<button type="button" data-act="acc" data-ch="${ch}">${ch}</button>`).join('')}</div>` : '';
+// деванагари: своя клавиатура, чтобы не ставить раскладку. Строки: знаки гласных, гласные, согласные по месту произношения
+const DEV = ['ा ि ी ु ू े ै ो ौ ं', 'अ आ इ ई उ ऊ ए ऐ ओ औ', 'क ख ग घ च छ ज झ य र', 'ट ठ ड ढ ण त थ द ध न', 'प फ ब भ म ल व श ष स', 'ह ड़ ढ़ ज़ फ़ ख़ ँ ् ़ ृ'];
+const ownKb = () => localStorage.getItem(PRE + 'hikb') === 'own';
+const devKeys = () => ownKb() ? '<button type="button" class="link sm" data-act="hikb">Показать клавиатуру деванагари</button>'
+  : `<div class="acc dkb" lang="hi">${DEV.map((r, i) => r.split(' ').map(ch => `<button type="button" data-act="acc" data-ch="${ch}"${i < 2 ? ' class="v"' : ''}>${/^\p{M}/u.test(ch) ? '◌' + ch : ch}</button>`).join('')).join('')}<button type="button" class="sp" data-act="acc" data-ch=" ">пробел</button>${[',', '।', '?'].map(x => `<button type="button" data-act="acc" data-ch="${x}">${x}</button>`).join('')}<button type="button" class="bs" data-act="accDel" aria-label="Стереть">⌫</button><button type="button" class="link sm own" data-act="hikb">У меня есть своя раскладка</button></div>`;
+// пока открыта наша клавиатура, телефон не поднимает свою
+const kbMode = () => { if ($('.dkb')) $$('#ans,#kans,#gans,.kdi,#kfree').forEach(i => i.setAttribute('inputmode', 'none')); };
+const accKeys = lang => lang === 'hi' ? devKeys() : (ACC[lang] || '') ? `<div class="acc">${ACC[lang].split(' ').map(ch => `<button type="button" data-act="acc" data-ch="${ch}">${ch}</button>`).join('')}</div>` : '';
 // скобки внутри слова («kal(ın)», «Здравствуй(-те)») остаются в слове; отдельные уходят на вторую строку:
 // слово на изучаемом языке — крупно, пояснение по-русски — мелко
 const big = (s, cls) => {
   const str = String(s || ''), m = [...str.matchAll(/\(/g)].find(x => !(/\p{L}$/u.test(str.slice(0, x.index)) && /^\(-?\p{L}{1,4}\)/u.test(str.slice(x.index))));
+  if (/[\u0900-\u097f]/.test(str)) cls += ' dev';
   const main = m ? str.slice(0, m.index).trim() : '';
   if (!main) return `<div class="${cls}">${esc(str)}</div>`;
   const rest = str.slice(m.index), word = /\p{L}{2}/u.test(rest) && !/[а-яё]/i.test(rest);
@@ -392,7 +408,7 @@ const IMG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-w
 
 /* ---------- speech (device voices, work offline) ---------- */
 // из установленных голосов нужного языка берём самый качественный
-const HOME_LOC = { en: ['en-us', 'en-gb'], es: ['es-es'], fr: ['fr-fr'], de: ['de-de'], it: ['it-it'], pt: ['pt-pt', 'pt-br'], zh: ['zh-cn'] };
+const HOME_LOC = { hi: ['hi-in'], en: ['en-us', 'en-gb'], es: ['es-es'], fr: ['fr-fr'], de: ['de-de'], it: ['it-it'], pt: ['pt-pt', 'pt-br'], zh: ['zh-cn'] };
 const BAD_VOICE = /compact|eloquence|espeak|albert|bad news|bahh|bells|boing|bubbles|cellos|good news|jester|organ|superstar|trinoids|whisper|wobble|zarvox|grandma|grandpa|rocko|shelley|sandy|reed|flo\b|eddy|fred|junior|kathy|ralph/i;
 function bestVoice(list, lang) {
   const loc = v => String(v.lang || '').toLowerCase().replace('_', '-');
@@ -437,7 +453,7 @@ const srcDesc = s => !s ? { name: 'home' } : s.t === 'deck' ? { name: 'deck', id
 function descOf(v) { if (FOCUSV.includes(v.name)) return { ...srcDesc(v.src), fx: 1 }; return v.name === 'deck' || v.name === 'bulk' || v.name === 'lesson' || v.name === 'gex' || v.name === 'theme' || v.name === 'kex' ? { name: v.name, id: v.id } : v.name === 'folder' ? { name: 'folder', f: v.f || '' } : { name: v.name }; }
 const sameD = (a, b) => !!a && !!b && a.name === b.name && (a.id || '') === (b.id || '') && (a.f || '') === (b.f || '');
 const hashOf = d => '#/' + (d.name === 'home' ? '' : d.name + (d.id ? '/' + encodeURIComponent(d.id) : d.name === 'folder' ? '/' + encodeURIComponent(d.f || '') : ''));
-function hashDesc() { const p = location.hash.replace(/^#\/?/, '').split('/'), n = p[0] || 'home', x = p[1] != null ? decodeURIComponent(p[1]) : ''; if (n === 'deck' && S.deck[x]) return { name: 'deck', id: x }; if (n === 'bulk' && S.deck[x]) return { name: 'bulk', id: x }; if (n === 'folder' && decks().some(d => (d.folder || '') === x)) return { name: 'folder', f: x }; if (['stats', 'settings', 'leech', 'gram', 'kurs'].includes(n)) return { name: n === 'kurs' && !KURS ? 'home' : n }; if ((n === 'theme' || n === 'kex') && KURS && KURS.themes[x]) return { name: 'theme', id: x }; if ((n === 'lesson' || n === 'gex') && x) return { name: 'lesson', id: x }; return { name: 'home' }; }
+function hashDesc() { const p = location.hash.replace(/^#\/?/, '').split('/'), n = p[0] || 'home', x = p[1] != null ? decodeURIComponent(p[1]) : ''; if (n === 'deck' && S.deck[x]) return { name: 'deck', id: x }; if (n === 'bulk' && S.deck[x]) return { name: 'bulk', id: x }; if (n === 'folder' && decks().some(d => (d.folder || '') === x)) return { name: 'folder', f: x }; if (['stats', 'settings', 'leech', 'gram', 'kurs'].includes(n)) return { name: n === 'kurs' && !KURS ? 'home' : n }; if ((n === 'theme' || n === 'kex') && Object.values(KS).some(k => k && k.themes[x])) return { name: 'theme', id: x }; if ((n === 'lesson' || n === 'gex') && x) return { name: 'lesson', id: x }; return { name: 'home' }; }
 function navSync() {
   const d = descOf(view);
   saveLast(d);
@@ -460,14 +476,21 @@ window.addEventListener('popstate', e => {
 });
 // без входа в аккаунт приложение — это только экран входа: ни карточек, ни прогресса, ни настроек
 function vLogin() {
-  const n = Object.values(S.card).filter(c => mineDeck(S.deck[c.deck])).length;
+  const n = Object.values(S.card).filter(c => mineAll(S.deck[c.deck])).length;
   return `<section class="band"><div class="login">${beaver('', 'big')}<h2>${APP}</h2>
   <form id="authf"><label class="f">Почта<input type="email" id="au-email" autocomplete="username" required value="${esc(lastEmail)}"></label><label class="f">Пароль, не короче 6 символов<input type="password" id="au-pass" autocomplete="current-password" minlength="6" required></label><button class="btn go big-go">Войти</button><button type="button" class="btn" data-act="signUp">Создать аккаунт</button><button type="button" class="link sm" data-act="forgot">Забыли пароль?</button><p class="sm" id="au-msg" role="status"></p></form>
   ${n ? `<p class="sm mut">На этом устройстве остались карточки: ${n}. Они добавятся в тот аккаунт, в который вы войдёте.</p><button class="link sm" data-act="wipe">Стереть их</button>` : ''}
   ${standalone() ? '' : '<button class="link sm" data-act="install">Установить как приложение</button>'}</div></section>`;
 }
+// открыли колоду, папку или урок другого языка — переходим в его пространство
+function follow() {
+  if (!KURS) return;
+  const v = view, inF = x => (x.folder || '') === (v.f || '');
+  const d = ['deck', 'bulk'].includes(v.name) ? S.deck[v.id] : v.name === 'folder' && !decks().some(inF) ? Object.values(S.deck).find(x => mineAll(x) && inF(x)) : null;
+  if (d) setSpace(spOf(d)); else if (['gram', 'lesson', 'gex'].includes(v.name)) setSpace('tr');
+}
 function render() {
-  post = null;
+  post = null; follow();
   const guest = SYNC_ON && !sess;
   document.body.classList.toggle('guest', guest);
   if (guest) { if (timer) { clearInterval(timer); timer = null; } view = { name: 'login' }; document.body.classList.remove('focus'); modalKeep(); app.innerHTML = vLogin(); return; }
@@ -475,10 +498,10 @@ function render() {
   app.innerHTML = f();
   $$('.nav button').forEach(b => b.classList.toggle('on', b.dataset.act === view.name || (b.dataset.act === 'home' && ['deck', 'bulk', 'leech', 'folder'].includes(view.name)) || (b.dataset.act === 'gram' && ['lesson', 'gex'].includes(view.name)) || (b.dataset.act === 'kurs' && ['theme', 'kex'].includes(view.name))));
   { const kb = $('.nav [data-act="kurs"]'); if (kb) kb.hidden = !kShow(); }
-  { const gb = $('.nav [data-act="gram"]'); if (gb) gb.hidden = !gShow(); }
+  { const gb = $('.nav [data-act="gram"]'); if (gb) gb.hidden = !gShow() || SP() === 'hi'; }
   document.body.classList.toggle('focus', ['study', 'learn', 'test', 'match', 'flip'].includes(view.name));
   const me = $('#me'); if (me) { const n = setts().name.trim(); me.innerHTML = n ? esc(n[0].toUpperCase()) : ME; }
-  if (post) post();
+  kbMode(); if (post) post();
 }
 const ME = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>';
 function readImg(file, max) { return new Promise((res, rej) => { const u = URL.createObjectURL(file), im = new Image(); im.onload = () => { const k = Math.min(1, max / Math.max(im.naturalWidth, im.naturalHeight)); const c = document.createElement('canvas'); c.width = Math.round(im.naturalWidth * k); c.height = Math.round(im.naturalHeight * k); const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(u); res(c); }; im.onerror = () => { URL.revokeObjectURL(u); rej(new Error('img')); }; im.src = u; }); }
@@ -507,11 +530,13 @@ function gcImgs() { Object.keys(S.img).forEach(id => { const t = tombs['card:' +
 /* ---------- home ---------- */
 function vHome() {
   const ds = decks();
+  if (!ds.length && kShow()) return `<section class="band hband"><div class="wrap home">${kSeg()}${kHome()}
+  <div class="lib-h"><h2>Мои классы</h2><button class="btn" data-act="addMenu">+ Добавить</button></div>${SP() === 'hi' ? '<button class="gbig err" data-act="loadHI"><b>Хинди: вернуть забытое</b><span class="sm">Добавить 30 карточек: слова, формы и фразы</span></button>' : ''}</div></section>`;
   if (!ds.length) return `<section class="band"><div class="wrap">${emptyHome()}</div></section>`;
   const fl = folders(), loose = ds.filter(d => !d.folder);
   const tiles = [...fl.map((f, i) => classTile(f, ds.filter(d => d.folder === f), i)), loose.length ? classTile('', loose, fl.length) : ''].join('');
   const rec = ds.filter(d => d.used && d.used > (d.created || 0) + 1000).sort((a, b) => b.used - a.used).slice(0, 3);
-  return `<section class="band hband"><div class="wrap home">${installTip()}${planBar()}${kHome()}
+  return `<section class="band hband"><div class="wrap home">${kSeg()}${installTip()}${planBar()}${kHome()}
   ${rec.length ? `<div class="lib-h"><h2>Недавние колоды</h2></div><div class="dlist">${rec.map(drow).join('')}</div>` : ''}${pathCard()}
   <div class="lib-h"><h2>Мои классы</h2><button class="btn" data-act="addMenu">+ Добавить</button></div>
   <div class="ctiles">${tiles}</div></div></section>`;
@@ -557,7 +582,7 @@ function drow(d) {
 }
 function legend(st) { return `<div class="leg">${[1, 2, 3, 4, 5].map(k => `<button data-act="filt" data-k="${k}" style="--k:var(--c${k})"><b>${st.by[k]}</b>${RL[k].toLowerCase()}</button>`).join('')}</div>`;
 }
-const hasTR = () => decks().some(d => d.lang === 'tr');
+const hasTR = () => Object.values(S.deck).some(d => mineAll(d) && d.lang === 'tr');
 function emptyHome() {
   // до входа в аккаунт — только вход; создание колод, импорт и готовые наборы появляются после входа
   const extra = sess ? `<button data-act="newDeck"><b>Создать колоду</b><span class="mut">Слово, перевод, картинка, пример. Удобнее всего в редакторе списком.</span></button><button data-act="import"><b>Загрузить CSV</b><span class="mut">Таблица из Excel, Numbers, Google Таблиц или экспорт Quizlet: слово, перевод, пример, заметка.</span></button><button data-act="settings"><b>Перенести из Claude</b><span class="mut">Колоды, которые Claude составил по фото, копируются кнопкой «В приложение» и вставляются сюда.</span></button>${CASTOR ? '' : `<button data-act="demo"><b>Посмотреть на примере</b><span class="mut">12 английских слов о путешествиях, часть уже «выучена», чтобы было видно, как работает повторение.</span></button>`}` : '';
@@ -828,8 +853,8 @@ function feedback(q, ans, id, label, canOver) {
   const over = canOver && !ans.ok && ans.given && !q.opts && q.type !== 'tf' ? `<button class="btn sm" data-act="override">Я ответил(а) верно</button>` : '';
   return `<div class="fb ${ans.ok ? 'ok' : 'no'}">${msg}${ans.over ? '' : right}${ans.given && !ans.ok ? `<br><span class="sm">ваш ответ: ${esc(ans.given)}</span>` : ''}</div><div class="row">${over}<button class="btn pri" id="tnext" data-act="${id}" style="flex:1">${label}</button></div>`;
 }
-const norm = (s, lang) => (lang === 'tr' || lang === 'az' ? String(s || '').toLocaleLowerCase('tr') : String(s || '').toLowerCase()).replace(/\u0307/g, '').replace(/ё/g, 'е').replace(/[.!?;:"«»…¿¡]/g, ' ').replace(/\s+/g, ' ').trim();
-const deacc = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ß/g, 'ss').replace(/ı/g, 'i');
+const norm = (s, lang) => (lang === 'tr' || lang === 'az' ? String(s || '').toLocaleLowerCase('tr') : String(s || '').toLowerCase()).normalize('NFC').replace(/[\u0307\u200c\u200d]/g, '').replace(/ё/g, 'е').replace(/[.!?;:"«»…¿¡।]/g, ' ').replace(/\s+/g, ' ').trim();
+const deacc = s => s.normalize('NFD').replace(/[\u0300-\u036f\u093c]/g, '').replace(/\u0901/g, '\u0902').replace(/ß/g, 'ss').replace(/ı/g, 'i');
 const ART = /^(el|la|los|las|un|una|unos|unas|lo|le|les|l'|il|gli|der|die|das|ein|eine|the|an|a|to) /;
 const REG = /\(\s*[a-zA-Zа-я]{1,3}(\s*,\s*[a-zA-Zа-я]{1,3})*\s*\)/g;
 // основной ответ и варианты из скобок: «el albaricoque (el damasco (a), el chabacano (m))»
@@ -864,7 +889,7 @@ function grade(inp, ans, lang) {
     const full = v0;
     if (xb === vb || x === v) { if (artBad) { best = best || { ok: false, note: 'Неверный артикль' }; continue; } return { ok: true, note: va && !xa ? 'Полностью, с артиклем: ' + full : '' }; }
     if (deacc(xb) === deacc(vb)) { if (artBad) { best = best || { ok: false, note: 'Неверный артикль' }; continue; } if (!best || !best.ok) best = { ok: true, note: 'Обратите внимание на знаки. Вы написали: ' + inp.trim() + ' → правильно: ' + full }; continue; }
-    if (vb.length >= 5 && !artBad && lev(deacc(vb), deacc(xb)) <= 1 && (!best || !best.ok)) best = { ok: true, note: 'Опечатка. Вы написали: ' + inp.trim() + ' → правильно: ' + full };
+    if (lang !== 'hi' && vb.length >= 5 && !artBad && lev(deacc(vb), deacc(xb)) <= 1 && (!best || !best.ok)) best = { ok: true, note: 'Опечатка. Вы написали: ' + inp.trim() + ' → правильно: ' + full };
   }
   return best || { ok: false };
 }
@@ -1137,7 +1162,7 @@ function vSettings() {
       <label class="f">Новых слов в день<input type="number" id="s-new" min="0" max="100" step="5" value="${s.newPerDay}" inputmode="numeric"></label>
       <label class="f">Повторений в день, не больше<input type="number" id="s-rev" min="0" max="1000" step="10" value="${revCap(s)}" inputmode="numeric"></label>
       <p class="sm mut">0 — без лимита. Самые забытые слова идут первыми, остальные переносятся на завтра: после перерыва очередь не вырастает в гору.</p>
-      <div class="row sp"><span class="sm">Новые слова брать: <b>${s.newFrom && s.newFrom.length ? s.newFrom.length === 1 && S.deck[s.newFrom[0]] ? esc(S.deck[s.newFrom[0]].name) : 'из ' + s.newFrom.length + ' ' + pl(s.newFrom.length, 'колоды', 'колод', 'колод') : 'из всех колод по порядку'}</b></span><button class="btn sm" data-act="newFromPick">Выбрать</button></div>
+      <div class="row sp"><span class="sm">Новые слова брать: <b>${s[NF()] && s[NF()].length ? s[NF()].length === 1 && S.deck[s[NF()][0]] ? esc(S.deck[s[NF()][0]].name) : 'из ' + s[NF()].length + ' ' + pl(s[NF()].length, 'колоды', 'колод', 'колод') : 'из всех колод по порядку'}</b></span><button class="btn sm" data-act="newFromPick">Выбрать</button></div>
       <label class="f">Писать ответ перед оценкой<select id="s-type"><option value="p" ${s.type === 'p' ? 'selected' : ''}>Когда вспоминаю слово на изучаемом языке</option><option value="all" ${s.type === 'all' ? 'selected' : ''}>Всегда</option><option value="off" ${s.type === 'off' ? 'selected' : ''}>Нет, отвечаю вслух</option></select></label>
       <label class="chk"><input type="checkbox" id="s-auto" ${s.auto ? 'checked' : ''} ${canSpeak ? '' : 'disabled'}>Произносить слово автоматически</label>
       <label class="f">Скорость озвучки<select id="s-rate">${[[0.7, 'медленно'], [0.9, 'спокойно'], [1, 'обычно']].map(([v, l]) => `<option value="${v}" ${s.rate == v ? 'selected' : ''}>${l}</option>`).join('')}</select></label></div>
@@ -1150,7 +1175,7 @@ function vSettings() {
   </div></div></div></section>`;
 }
 function exportData(onlyDeck) {
-  const ds = onlyDeck ? [S.deck[onlyDeck]] : Object.values(S.deck).filter(mineDeck);
+  const ds = onlyDeck ? [S.deck[onlyDeck]] : Object.values(S.deck).filter(mineAll);
   const ids = new Set(ds.map(d => d.id));
   const strip = o => { const { k, mod, ...r } = o; return r; };
   return { app: 'leksikon', v: 1, at: new Date().toISOString(), decks: ds.map(strip), cards: Object.values(S.card).filter(c => ids.has(c.deck)).map(strip), imgs: Object.values(S.img).filter(m => S.card[m.id] && ids.has(S.card[m.id].deck)).map(strip), days: onlyDeck ? [] : Object.values(S.day).map(strip), set: onlyDeck || !S.set.main ? null : strip(S.set.main) };
@@ -1169,9 +1194,13 @@ function cleanCard(c) {
   const id = iId(c && c.id), deck = iId(c && c.deck); if (!id || !deck) return null;
   return { id, deck, term: iStr(c.term, 1000), tr: iStr(c.tr, 1000), ex: iStr(c.ex, 2000), note: iStr(c.note, 2000), mn: iStr(c.mn, 2000), img: iImg(c.img), star: c.star === true, conf: Math.min(5, Math.max(0, Math.round(iNum(c.conf)))), due: iNum(c.due), reps: iNum(c.reps), streak: iNum(c.streak), seen: iNum(c.seen), created: iNum(c.created) || now() + Math.random(), p: iSt(c.p), r: iSt(c.r) };
 }
-function cleanDay(d) { const id = iStr(d && d.id, 10); if (!/^\d{4}-\d{2}-\d{2}$/.test(id)) return null; const o = { id }; ['n', 'ok', 'nw', 'nr'].forEach(k => { if (d[k] != null) o[k] = iNum(d[k]); }); return o; }
+function cleanDay(d) { const id = iStr(d && d.id, 10); if (!/^\d{4}-\d{2}-\d{2}$/.test(id)) return null; const o = { id }; ['n', 'ok', 'nw', 'nr', 'nwh', 'nrh'].forEach(k => { if (d[k] != null) o[k] = iNum(d[k]); }); return o; }
 function importData(txt) {
   let j; try { j = typeof txt === 'string' ? JSON.parse(txt.trim()) : txt; } catch (e) { throw new Error('Это не похоже на набор карточек'); }
+  if (j && j.app === 'leksikon' && Array.isArray(j.books) && !j.decks) {   // теория из купленных учебников: только в личный аккаунт
+    const bs = j.books.filter(b => b && /^bk:[a-z0-9-]{1,20}$/.test(b.id) && Array.isArray(b.pages)).map(b => ['gram', { id: b.id, book: iStr(b.book, 60), n: iNum(b.n), t: iStr(b.t, 200), pages: b.pages.filter(p => /^data:image\/webp;base64,[A-Za-z0-9+/=]+$/.test(p)) }]);
+    putMany(bs); return [0, 0, bs.length];
+  }
   if (!j || j.app !== 'leksikon' || !Array.isArray(j.decks)) throw new Error('Это не похоже на набор карточек');
   const items = [];
   j.decks.forEach(r => { const d = cleanDeck(r); if (d) { const ex = S.deck[d.id]; items.push(['deck', { ...(ex || {}), ...d, folder: r.folder != null ? d.folder : (ex && ex.folder) || '' }]); } });
@@ -1315,7 +1344,7 @@ const capRu = s => String(s || '').replace(/^([(«"']*)([а-яё])/, (m, a, b) =
 let trFixing = false;
 async function trFix() {
   if (CASTOR || trFixing || setts().trfx >= 1 || !navigator.onLine) return;
-  const trd = new Set(decks().filter(d => d.lang === 'tr').map(d => d.id)); if (!trd.size) return;
+  const trd = new Set(Object.values(S.deck).filter(d => d.lang === 'tr').map(d => d.id)); if (!trd.size) return;
   trFixing = true;
   try {
     const r = await fetch('data/tr-fix-1.json', { cache: 'no-store' }); if (!r.ok) return;
@@ -1356,7 +1385,7 @@ const deckSrc = b => ({ t: 'deck', id: b.dataset.id, star: !!b.dataset.star });
 const A = {
   home: () => { modal(''); go('home'); }, stats: () => go('stats'), settings: () => { modal(''); go('settings'); },
   open: b => go('deck', { id: b.dataset.id }),
-  newDeck: () => modal(`<h3>Новая колода</h3><label class="f">Название<input type="text" id="nd-name" placeholder="${CASTOR ? 'Unidad 5: viajes' : 'Unit 5: Travel'}" autofocus></label><label class="f">Язык слов<select id="nd-lang">${LANGS.map(([c, n]) => `<option value="${c}">${n}</option>`).join('')}</select></label><label class="f">Класс (необязательно)<input type="text" id="nd-folder" list="fl" placeholder="Например, Английский B2"></label><datalist id="fl">${folders().map(f => `<option value="${esc(f)}">`).join('')}</datalist><div class="row" style="justify-content:flex-end"><button class="btn" data-act="close">Отмена</button><button class="btn pri" data-act="mkDeck">Создать</button></div><div class="preset">${hasTR() ? `<p class="sm mut">Или готовый класс</p><button class="btn" data-act="preset">Турецкий для переговоров: отели, трансфер, цены, договор, переписка (${TR_WORK.reduce((n, x) => n + x[1].length, 0)} фраз)</button>` : ''}</div>`),
+  newDeck: () => modal(`<h3>Новая колода</h3><label class="f">Название<input type="text" id="nd-name" placeholder="${CASTOR ? 'Unidad 5: viajes' : 'Unit 5: Travel'}" autofocus></label><label class="f">Язык слов<select id="nd-lang">${LANGS.map(([c, n]) => `<option value="${c}"${kShow() && c === SP() ? ' selected' : ''}>${n}</option>`).join('')}</select></label><label class="f">Класс (необязательно)<input type="text" id="nd-folder" list="fl" placeholder="Например, Английский B2"></label><datalist id="fl">${folders().map(f => `<option value="${esc(f)}">`).join('')}</datalist><div class="row" style="justify-content:flex-end"><button class="btn" data-act="close">Отмена</button><button class="btn pri" data-act="mkDeck">Создать</button></div><div class="preset">${hasTR() ? `<p class="sm mut">Или готовый класс</p><button class="btn" data-act="preset">Турецкий для переговоров: отели, трансфер, цены, договор, переписка (${TR_WORK.reduce((n, x) => n + x[1].length, 0)} фраз)</button>` : ''}</div>`),
   mkDeck: () => { const d = newDeck($('#nd-name').value.trim(), $('#nd-lang').value, $('#nd-folder').value.trim()); modal(''); go('deck', { id: d.id, focus: true }); },
   demo, close: () => modal(''), ovClose: (b, e) => { if (e.target === b) modal(''); },
   undo: () => { if (undoFn) undoFn(); $('#toast').innerHTML = ''; },
@@ -1370,6 +1399,7 @@ const A = {
   install: () => installApp(),
   instHide: () => { localStorage.setItem(PRE + 'instHide', '1'); render(); },
   loadIST: async b => { b.disabled = true; try { const r = await fetch('data/istanbul-a1.json', { cache: 'no-store' }); if (!r.ok) throw new Error(); const [, nc] = importData(await r.text()); modal(''); toast('Добавлен класс İstanbul A1: ' + cards(nc)); go('folder', { f: 'İstanbul A1' }); } catch (e) { b.disabled = false; toast(navigator.onLine ? 'Не получилось загрузить, попробуйте ещё раз' : 'Нужен интернет, чтобы загрузить класс'); } },
+  loadHI: async b => { b.disabled = true; try { const r = await fetch('data/hindi-1.json', { cache: 'no-store' }); if (!r.ok) throw new Error(); const [, nc] = importData(await r.text()); modal(''); toast('Добавлена колода хинди: ' + cards(nc)); go('folder', { f: 'Хинди' }); } catch (e) { b.disabled = false; toast(navigator.onLine ? 'Не получилось загрузить, попробуйте ещё раз' : 'Нужен интернет, чтобы загрузить колоду'); } },
   loadTR: async b => { b.disabled = true; try { const r = await fetch('data/turkce-a1.json', { cache: 'no-store' }); if (!r.ok) throw new Error(); const [, nc] = importData(await r.text()); modal(''); toast('Добавлен класс Türkçe A1: ' + cards(nc)); go('folder', { f: 'Türkçe A1' }); } catch (e) { b.disabled = false; toast(navigator.onLine ? 'Не получилось загрузить, попробуйте ещё раз' : 'Нужен интернет, чтобы загрузить класс'); } },
   openF: b => { modal(''); go('folder', { f: b.dataset.f || '' }); },
   newDeckIn: b => { A.newDeck(); const f = $('#nd-folder'); if (f) f.value = b.dataset.f || ''; },
@@ -1389,9 +1419,10 @@ const A = {
     <button data-act="newDeck"><b>Новая колода</b><span class="sm mut">пустой, слова вписываете сами</span></button>
     <button data-act="import"><b>Импорт CSV или списка</b><span class="sm mut">из Excel, Numbers, Google Таблиц, Quizlet</span></button>
     <button data-act="settings"><b>Колода из Claude или резервная копия</b><span class="sm mut">в Настройках, раздел «Данные»</span></button>
-    ${S.deck.ist01a || !hasTR() ? '' : `<button data-act="loadIST"><b>Готовый набор: учебник İstanbul A1</b><span class="sm mut">50 колод по урокам 1A–6C, 2011 карточек: слова из текстов, диалогов и тетради</span></button>`}
-    ${S.deck.bs19336738 || !hasTR() ? '' : `<button data-act="loadTR"><b>Готовый набор: турецкий A1</b><span class="sm mut">21 колода, 967 карточек: Hitit, İstanbul, Лингуст, Duolingo, «Еда»</span></button>`}
-    ${decks().some(d => d.folder === TR_FOLDER) || !hasTR() ? '' : `<button data-act="preset"><b>Турецкий для переговоров</b><span class="sm mut">готовый класс: отели, трансфер, цены, договор, переписка</span></button>`}
+    ${S.deck.hi01 || !hasTR() || SP() !== 'hi' ? '' : `<button data-act="loadHI"><b>Хинди: вернуть забытое</b><span class="sm mut">30 карточек деванагари: слова, формы и фразы</span></button>`}
+    ${S.deck.ist01a || !hasTR() || SP() === 'hi' ? '' : `<button data-act="loadIST"><b>Готовый набор: учебник İstanbul A1</b><span class="sm mut">50 колод по урокам 1A–6C, 2011 карточек: слова из текстов, диалогов и тетради</span></button>`}
+    ${S.deck.bs19336738 || !hasTR() || SP() === 'hi' ? '' : `<button data-act="loadTR"><b>Готовый набор: турецкий A1</b><span class="sm mut">21 колода, 967 карточек: Hitit, İstanbul, Лингуст, Duolingo, «Еда»</span></button>`}
+    ${decks().some(d => d.folder === TR_FOLDER) || !hasTR() || SP() === 'hi' ? '' : `<button data-act="preset"><b>Турецкий для переговоров</b><span class="sm mut">готовый класс: отели, трансфер, цены, договор, переписка</span></button>`}
     <button data-act="multi"><b>Учить несколько колод сразу</b><span class="sm mut">отметить нужные и учить вместе</span></button></div>
     <div class="row" style="justify-content:flex-end"><button class="btn" data-act="close">Закрыть</button></div>`),
   deckMore: () => { const d = S.deck[view.id], st = stats(cardsOf(d.id)), stars = cardsOf(d.id).filter(c => c.star).length; modal(`<h3>${esc(d.name)}</h3><div class="menu">
@@ -1406,9 +1437,9 @@ const A = {
   sknow: () => { view.typed = { ok: false, given: '' }; view.flip = true; render(); },
   sover: () => { if (view.typed) view.typed.over = true; render(); },
   mnEdit: () => { view.mnEdit = true; render(); const m = $('#mn'); if (m) m.focus(); },
-  newFromPick: () => { const cur = new Set(setts().newFrom || []); modal(nfHTML()); $$('[data-md]').forEach(x => x.checked = cur.has(x.dataset.md)); },
-  nfSave: () => { saveSet({ newFrom: $$('[data-md]:checked').map(x => x.dataset.md) }); modal(''); render(); },
-  nfAll: () => { saveSet({ newFrom: null }); modal(''); render(); },
+  newFromPick: () => { const cur = new Set(setts()[NF()] || []); modal(nfHTML()); $$('[data-md]').forEach(x => x.checked = cur.has(x.dataset.md)); },
+  nfSave: () => { saveSet({ [NF()]: $$('[data-md]:checked').map(x => x.dataset.md) }); modal(''); render(); },
+  nfAll: () => { saveSet({ [NF()]: null }); modal(''); render(); },
   preset: () => { const id = presetTR(); modal(''); toast('Добавлен класс «Türkçe · работа»'); go('deck', { id }); },
   nextRound: () => startStudy(view.src, view.o),
   learn: b => startLearn(deckSrc(b)),
@@ -1428,7 +1459,9 @@ const A = {
   bmore: () => { view.blank = (view.blank || 5) + 5; render(); },
   bdel: b => { const c = S.card[b.dataset.id]; if (!c) return; del('card', c.id); render(); toast('Карточка удалена', () => { put('card', c); render(); }); },
   multi: () => modal(multiHTML()),
-  acc: b => { const i = $('#ans') || $('#gans') || $('#kans') || (lastGap && lastGap.isConnected ? lastGap : $('.dgi') || $('.kdi')); if (!i) return; const st = i.selectionStart ?? i.value.length, en = i.selectionEnd ?? st; i.value = i.value.slice(0, st) + b.dataset.ch + i.value.slice(en); i.focus(); i.setSelectionRange(st + 1, st + 1); },
+  hikb: () => { const keep = $$('#ans,#kans,.kdi,#kfree').map(i => i.value); if (ownKb()) localStorage.removeItem(PRE + 'hikb'); else localStorage.setItem(PRE + 'hikb', 'own'); render(); $$('#ans,#kans,.kdi,#kfree').forEach((i, k) => { i.value = keep[k] || ''; }); },
+  accDel: () => { const i = accField(); if (!i) return; const en = i.selectionEnd ?? i.value.length, st = Math.min(i.selectionStart ?? en, en), a = st < en ? st : Math.max(0, st - 1); i.value = i.value.slice(0, a) + i.value.slice(en); i.focus({ preventScroll: true }); i.setSelectionRange(a, a); },
+  acc: b => { const i = accField(); if (!i) return; const st = i.selectionStart ?? i.value.length, en = i.selectionEnd ?? st; i.value = i.value.slice(0, st) + b.dataset.ch + i.value.slice(en); i.focus({ preventScroll: true }); i.setSelectionRange(st + b.dataset.ch.length, st + b.dataset.ch.length); },
   mall: () => $$('[data-md]').forEach(x => x.checked = true),
   mgo: b => { const ids = $$('[data-md]:checked').map(x => x.dataset.md); if (!ids.length) { toast('Отметьте хотя бы одну колоду'); return; } modal(''); const src = { t: 'decks', ids }; if (b.dataset.m === 'study') { studySheet(src); return; } ({ learn: startLearn, test: startTest, flip: startFlip })[b.dataset.m](src); },
   pickCSV: () => { const f = $('#fileCSV'); f.value = ''; f.click(); },
@@ -1850,59 +1883,95 @@ async function gSubmitKey() {
 }
 Object.assign(A, GA);
 
-/* ---------- курс турецкого: тема → занятия → шаги ---------- */
-// прогресс лежит в S.gram: «tk:<тема>» — шаги {«занятие.шаг»: процент}, «tk:sk» — последние ответы по навыкам и слова с ошибками
+/* ---------- курсы языков: тема → занятия → шаги ---------- */
+// прогресс лежит в S.gram: «tk:<тема>» — шаги {«занятие.шаг»: процент}, «tk:sk» (турецкий) и «tk:hsk» (хинди) — последние ответы по навыкам и слова с ошибками
+const KL = () => KURS.L;
+function setK(l) { if (KS[l]) KURS = KS[l]; }
+function setSpace(l) { if (!KS[l]) return; setK(l); if (localStorage.getItem(PRE + 'kl') !== l) localStorage.setItem(PRE + 'kl', l); }
+const kSeg = () => !kShow() ? '' : `<div class="kseg" role="group" aria-label="Язык">${Object.keys(KS).filter(l => KS[l]).map(l => `<button data-act="space" data-l="${l}" class="${l === KL() ? 'on' : ''}" aria-pressed="${l === KL()}">${l === 'tr' ? 'Турецкий' : 'Хинди'}</button>`).join('')}</div>`;
+const setKT = id => { const l = Object.keys(KS).find(k => KS[k] && KS[k].themes[id]); if (l) setSpace(l); };
 const kShow = () => !!KURS && hasTR();
+setK(localStorage.getItem(PRE + 'kl'));
 const kRec = id => S.gram['tk:' + id] || { id: 'tk:' + id, st: {} };
-const kSk = () => S.gram['tk:sk'] || { id: 'tk:sk', h: {}, bad: {} };
+const kSk = () => S.gram[KURS.skid] || { id: KURS.skid, h: {}, bad: {} };
 const kDone = (id, l, s) => { const v = kRec(id).st[l + '.' + s]; return v == null ? null : v; };
-function kNext(id) { const T = KURS.themes[id]; for (let l = 0; l < T.les.length; l++) for (let s = 0; s < T.les[l].s.length; s++) if (kDone(id, l, s) == null) return [l, s]; return null; }
+const kTestAt = id => { const L = KURS.themes[id].les; return [L.length - 1, L[L.length - 1].s.length - 1]; };
+const kPassed = id => (kDone(id, ...kTestAt(id)) || 0) >= 80;
+function kNext(id) { if (kPassed(id)) return null; const T = KURS.themes[id]; for (let l = 0; l < T.les.length; l++) for (let s = 0; s < T.les[l].s.length; s++) if (kDone(id, l, s) == null) return [l, s]; return null; }
 const kCur = () => Object.keys(KURS.themes).find(id => kNext(id)) || null;
+const capF = t => t.charAt(0).toUpperCase() + t.slice(1);
 const kNum = id => 'Тема ' + (KURS.ROUTE.findIndex(x => x.id === id) + 1);
 const kGo = (id, x) => `data-act="kStep" data-id="${id}" data-l="${x[0]}" data-s="${x[1]}"`;
 // слова из карточек, которые уже учили: тренажёр берёт их чаще
-function kKnown() { const w = new Set(KURS.pool.map(x => norm(x, 'tr'))), out = new Set(); decks().filter(d => d.lang === 'tr').forEach(d => cardsOf(d.id).forEach(c => { const t = norm(fw(c), 'tr'); if (w.has(t) && !isFresh(c)) out.add(t); })); return out; }
-const kOpts = () => { const r = kSk(); return { h: r.h, bad: r.bad, known: kKnown(), ear: canSpeak && !!bestVoice(speechSynthesis.getVoices(), 'tr') }; };
+function kKnown() { const w = new Set(KURS.pool.map(x => norm(x, KL()))), out = new Set(); decks().filter(d => d.lang === KL()).forEach(d => cardsOf(d.id).forEach(c => { const t = norm(fw(c), KL()); if (w.has(t) && !isFresh(c)) out.add(t); })); return out; }
+const kOpts = () => { const r = kSk(); return { h: r.h, bad: r.bad, known: kKnown(), ear: canSpeak && !!bestVoice(speechSynthesis.getVoices(), KL()) }; };
+const kWhere = (id, x) => { const L = KURS.themes[id].les[x[0]]; return `${L.s.length > 1 ? `занятие ${x[0] + 1}, ` : ''}${L.s[x[1]].t.toLowerCase()}`; };
+// строка пути: одна и та же на всех экранах курса, каждая часть нажимается
+const kPath = (...p) => `<nav class="kpath" aria-label="Где вы"><button class="link" data-act="kurs" data-l="${KL()}">Курс ${KURS.of}</button>${p.map(([t, act]) => `<i aria-hidden="true">›</i>${act ? `<button class="link" ${act}>${esc(t)}</button>` : `<span aria-current="page">${esc(t)}</span>`}`).join('')}</nav>`;
+// с главной всегда попадаем на страницу курса, а не сразу внутрь темы
 function kHome() {
   if (!kShow()) return '';
-  const id = kCur(); if (!id) return `<button class="gbig khome" data-act="kTrain"><span class="sm">Курс турецкого</span><b>Тренировка по слабым местам</b></button>`;
-  const x = kNext(id), T = KURS.themes[id];
-  return `<button class="gbig khome" data-act="theme" data-id="${id}"><span class="sm">Курс турецкого, занятие ${x[0] + 1}</span><b>${esc(T.t)}: ${esc(T.les[x[0]].s[x[1]].t.toLowerCase())}</b></button>`;
+  const id = kCur();
+  return `<button class="gbig khome" data-act="kurs"><span class="sm">Курс ${KURS.of}</span><b>${id ? `${kNum(id)}. ${esc(KURS.themes[id].t)}` : 'Готовые темы пройдены'}</b>${id ? `<span class="sm">Дальше: ${esc(kWhere(id, kNext(id)))}</span>` : ''}</button>`;
+}
+// что уже пройдено: виды заданий для тренировки и показанные слова
+function kPast() {
+  const gens = new Set(), w = new Set(); let before = [];   // before — слова всех шагов до текущего: занятие могли открыть не по порядку
+  Object.keys(KURS.themes).forEach(id => { const p = kPassed(id); KURS.themes[id].les.forEach((L, l) => L.s.forEach((x, s) => { before.push(...(x.list || []).map(y => y[0])); if (!p && kDone(id, l, s) == null) return; (x.gens || []).forEach(g => gens.add(g)); before.forEach(y => w.add(y)); })); });
+  return { gens: [...gens], w };
 }
 function kSkills() {
   const h = kSk().h, l = Object.keys(KURS.SK).filter(k => (h[k] || []).length >= 3).map(k => [k, Math.round(h[k].reduce((a, b) => a + b, 0) / h[k].length * 100)]).sort((a, b) => a[1] - b[1]);
   if (!l.length) return '';
-  return `<div class="panel kskp"><h3>Что получается, а что нет</h3><p class="sm mut">По последним 12 ответам на каждое умение. Слабое тренажёр даёт чаще.</p>${l.map(([k, v]) => `<div class="ksk"><span>${esc(KURS.SK[k])}</span><b>${v}%</b><div class="bar"><span style="width:${v}%;background:var(--c${v >= 85 ? 5 : v >= 65 ? 3 : 1})"></span></div></div>`).join('')}</div>`;
+  return `<div class="panel kskp"><h3>Что получается, а что нет</h3><p class="sm mut">По последним 12 ответам на каждое умение. Слабое тренировка даёт чаще.</p>${l.map(([k, v]) => `<div class="ksk"><span>${esc(KURS.SK[k])}</span><b>${v}%</b><div class="bar"><span style="width:${v}%;background:var(--c${v >= 85 ? 5 : v >= 65 ? 3 : 1})"></span></div></div>`).join('')}</div>`;
 }
 function vKurs() {
-  if (!KURS) return vHome();
-  const id = kCur(), any = Object.keys(kSk().h).length;
-  return `<section class="band"><div class="wrap gwrap"><div class="ghead"><h2>Курс турецкого</h2>${beaver('think', 'gbob')}</div>
-  <div class="gact">${id ? `<button class="gbig" data-act="theme" data-id="${id}"><span class="sm">${kNext(id).join() === '0,0' ? 'Начать' : 'Продолжить'}</span><b>${esc(KURS.themes[id].t)}</b></button>` : ''}${any ? '<button class="gbig err" data-act="kTrain"><span class="sm">Около 7 минут</span><b>Тренировка по слабым местам</b></button>' : ''}</div>
-  ${kSkills()}<div><h3>Маршрут A1</h3><p class="sm mut">Темы открываются по мере готовности.</p></div><div class="llist">${KURS.ROUTE.map((T, i) => { if (typeof T === 'string') return `<div class="lrow ksoon"><span class="ln">${i + 1}</span><span class="lt"><b>${esc(T)}</b></span><span class="ls sm mut">скоро</span></div>`;
+  if (!KURS) return vHome(); 
+  const id = kCur(), nx = id && kNext(id), any = kPast().gens.length;
+  return `<section class="band"><div class="wrap gwrap"><div class="ghead"><h2>Курс ${KURS.of}</h2>${beaver('think', 'gbob')}</div>
+  ${kSeg()}
+  ${id ? `<div class="gact"><button class="gbig" ${kGo(id, nx)}><span class="sm">${nx.join() === '0,0' ? 'Начать' : 'Продолжить'}</span><b>${kNum(id)}. ${esc(KURS.themes[id].t)}</b><span class="sm">${capF(kWhere(id, nx))}</span></button></div>` : ''}${any ? '<div class="gact"><button class="gbig err" data-act="kTrain"><span class="sm">Около 7 минут, только пройденное</span><b>Тренировка по слабым местам</b></button></div>' : ''}
+  <div><h3>${KURS.rt}</h3><p class="sm mut">Нажмите на тему, чтобы увидеть её план. Темы с пометкой «скоро» ещё не готовы.</p></div><div class="llist">${KURS.ROUTE.map((T, i) => { const sec = KURS.SEC && KURS.SEC[i] ? `<div class="ksec"><h4>${esc(KURS.SEC[i][0])}</h4><p class="sm mut">${esc(KURS.SEC[i][1])}</p></div>` : ''; if (typeof T === 'string') return `${sec}<div class="lrow ksoon"><span class="ln">${i + 1}</span><span class="lt"><b>${esc(T)}</b></span><span class="ls sm mut">скоро</span></div>`;
     const n = T.les.reduce((a, l) => a + l.s.length, 0), d = T.les.reduce((a, l, li) => a + l.s.filter((_, si) => kDone(T.id, li, si) != null).length, 0);
-    return `<button class="lrow${d === n ? ' done' : ''}" data-act="theme" data-id="${T.id}"><span class="ln">${i + 1}</span><span class="lt"><b>${esc(T.t)}</b></span><span class="ls sm mut">${d ? `${d} из ${n}` : (m => `${m} ${pl(m, 'занятие', 'занятия', 'занятий')} и проверка`)(T.les.length - 1)}</span></button>`; }).join('')}</div></div></section>`;
+    return `${sec}<button class="lrow${d === n || kPassed(T.id) ? ' done' : ''}" data-act="theme" data-id="${T.id}"><span class="ln">${i + 1}</span><span class="lt"><b>${esc(T.t)}</b></span><span class="ls sm mut">${kPassed(T.id) ? 'пройдена' : d ? `${d} из ${n}` : (m => `${m} ${pl(m, 'занятие', 'занятия', 'занятий')} и проверка`)(T.les.length - 1)}</span></button>`; }).join('')}</div>
+  ${kSkills()}</div></section>`;
 }
 function vTheme() {
-  const T = KURS && KURS.themes[view.id]; if (!T) return vKurs();
+  setKT(view.id); const T = KURS && KURS.themes[view.id]; if (!T) return vKurs();
   const nx = kNext(T.id);
-  return `<section class="band"><div class="wrap gwrap"><button class="back" data-act="kurs">← Курс</button><div><p class="sm mut">${kNum(T.id)}</p><h2>${esc(T.t)}</h2></div><p>${esc(T.can)}</p>
-  ${nx ? `<button class="btn go big-go" ${kGo(T.id, nx)}>${nx.join() === '0,0' ? 'Начать' : 'Продолжить'}<small>${T.les[nx[0]].s.length > 1 ? `Занятие ${nx[0] + 1}, ` : ''}${esc(T.les[nx[0]].s[nx[1]].t.toLowerCase())}</small></button>` : ''}
+  return `<section class="band"><div class="wrap gwrap">${kPath([kNum(T.id)])}<h2>${esc(T.t)}</h2><p>${esc(T.can)}</p>
+  ${nx ? `<button class="btn go big-go" ${kGo(T.id, nx)}>${nx.join() === '0,0' ? 'Начать' : 'Продолжить'}<small>${T.les[nx[0]].s.length > 1 ? `Занятие ${nx[0] + 1}, ` : ''}${esc(T.les[nx[0]].s[nx[1]].t.toLowerCase())}</small></button>` : `<p class="fb ok">Тема пройдена</p>${kNextTheme()}`}
+  ${nx && nx.join() !== kTestAt(T.id).join() ? `<button class="link" ${kGo(T.id, kTestAt(T.id))}>Я это знаю, сразу к проверке</button>` : ''}
   ${T.les.map((L, l) => `<div class="kles"><h3>${L.s.length > 1 ? `Занятие ${l + 1}. ` : ''}${esc(L.t)}</h3><div class="llist">${L.s.map((s, i) => { const v = kDone(T.id, l, i); return `<button class="lrow${v != null ? ' done' : ''}" ${kGo(T.id, [l, i])}><span class="ln">${v != null ? '✓' : i + 1}</span><span class="lt"><b>${esc(s.t)}</b></span><span class="ls">${v != null && !['rule', 'free'].includes(s.k) ? `<b class="${v >= 80 ? 'ok' : 'mid'}">${v}%</b>` : ''}</span></button>`; }).join('')}</div></div>`).join('')}
   <div class="row"><button class="btn" data-act="kWords">Слова темы в карточки</button>${gOn() && T.gram ? `<button class="btn" data-act="lesson" data-id="${T.gram}">Подробная грамматика</button>` : ''}</div></div></section>`;
 }
 const kPrep = q => q.t === 'order' ? { ...q, pool: gTiles(q) } : q.t === 'pick' ? { ...q, opts: q.o.slice() } : q;
+// новые слова группами по 3–5: сначала показать с переводом, потом узнать, потом написать. Неверные варианты — только из уже показанных
+function kWordQs(list, prev) {
+  const n = Math.ceil(list.length / 5), out = [], seen = prev.slice(); let at = 0;
+  for (let g = 0; g < n; g++) {
+    const part = list.slice(at, at += Math.ceil((list.length - at) / (n - g))), old = shuffle(seen); seen.push(...part);
+    out.push({ t: 'show', list: part, a: [''], sk: [], ws: [] });
+    out.push(...shuffle(part).map(([w, ru]) => ({ t: 'pick', h: `Как это ${KURS.by2}?`, ru, a: [w], o: shuffle([w, ...[...shuffle(part.filter(x => x[0] !== w)), ...old].slice(0, 3).map(x => x[0])]), sk: ['w'], ws: [w] })));
+    out.push(...shuffle(part).map(([w, ru, alt]) => ({ t: 'type', h: `Напишите ${KURS.by2}`, ru, a: [w, ...(alt || [])], sk: ['w'], ws: [w] })));
+  }
+  return out;
+}
 function kStart(id, l, s) {
+  setKT(id);
   const S0 = KURS.themes[id].les[l].s[s], k = S0.k, T = KURS.themes[id], all = T.words, o = kOpts(); let qs = null;
-  o.skip = new Set(T.les.slice(l + 1).flatMap(L => L.s).flatMap(x => x.list || []).map(x => x[0]).filter(w => !o.known.has(norm(w, 'tr'))));   // слова следующих занятий, которых ещё нет среди выученных
-  if (k === 'words') qs = KURS.words(S0.list, T.les.slice(0, l + 1).flatMap(L => L.s).flatMap(x => x.list || []));   // неверные варианты только из уже введённых слов
+  // слова, которые курс уже показал: прошлые темы и прошлые шаги этой. Остальные в задания не берём, если их нет среди выученных карточек
+  const ids = Object.keys(KURS.themes), prev = [...ids.slice(0, ids.indexOf(id)).flatMap(x => KURS.themes[x].les).flatMap(L => L.s), ...T.les.slice(0, l).flatMap(L => L.s), ...T.les[l].s.slice(0, s)].flatMap(x => x.list || []);
+  o.skip = kSkip(new Set(prev.map(x => x[0])), o.known);
+  if (k === 'words') qs = kWordQs(S0.list, prev);
   else if (S0.split) qs = [...KURS.make([S0.gens[0]], S0.split, o), ...KURS.make([S0.gens[1]], S0.n - S0.split, o)];
   else if (S0.gens) qs = KURS.make(S0.gens, S0.n, o);
   else if (k === 'text') qs = S0.qs.map(([q, a]) => ({ t: 'type', h: 'Ответьте на вопрос по тексту', q, a, sk: [], ws: [], tx: S0.tx }));
-  if (k === 'warm') { const bad = Object.keys(o.bad), w = all.filter(x => bad.includes(x[0])).slice(0, 5); qs = [...w.map(([tr, ru]) => ({ t: 'type', h: 'Напишите по-турецки', ru, a: [tr], sk: ['w'], ws: [tr] })), ...qs]; }
+  if (k === 'warm') { const bad = Object.keys(o.bad), w = all.filter(x => bad.includes(x[0])).slice(0, 5); qs = [...w.map(([tr, ru]) => ({ t: 'type', h: 'Напишите ' + KURS.by2, ru, a: [tr], sk: ['w'], ws: [tr] })), ...qs]; }
   go('kex', { id, l, s, step: S0, qs: qs && qs.map(kPrep), base: qs ? qs.length : 0, i: 0, ans: null, picked: [], ok: 0, cnt: 0, miss: [], test: k === 'test' });
 }
-function kTrainGo() { const id = Object.keys(KURS.themes)[0], qs = KURS.make(KURS.MIX, 15, kOpts()); go('kex', { id, train: true, step: { k: 'drill', t: 'Тренировка' }, qs: qs.map(kPrep), base: qs.length, i: 0, ans: null, picked: [], ok: 0, cnt: 0, miss: [] }); }
+const kSkip = (seen, known) => new Set(KURS.pool.filter(w => !seen.has(w) && !known.has(norm(w, KL()))));
+function kTrainGo() { const id = Object.keys(KURS.themes)[0], P = kPast(), o = kOpts(); if (!P.gens.length) return go('kurs', { lang: KL() }); o.skip = kSkip(P.w, o.known); const qs = KURS.make(P.gens, 15, o); go('kex', { id, train: true, step: { k: 'drill', t: 'Тренировка' }, qs: qs.map(kPrep), base: qs.length, i: 0, ans: null, picked: [], ok: 0, cnt: 0, miss: [] }); }
 function kSave(pc) { const E = view; if (E.train || E.saved) return; E.saved = true; const r = kRec(E.id), key = E.l + '.' + E.s; put('gram', { ...r, st: { ...r.st, [key]: Math.max(pc, r.st[key] || 0) }, at: now() }); }
 // ответ: верный засчитывается всем навыкам задания, ошибка — только тому, который подвёл
 function kLog(ok, q, bad) {
@@ -1923,64 +1992,77 @@ function kDlgSubmit() {
   const E = view, me = E.step.lines.filter(x => !x[0]), vals = $$('.kdi').map(i => i.value.trim()); if (!vals.some(Boolean)) return;
   E.parts = me.map((x, i) => ({ v: vals[i], ...(vals[i] ? KURS.check(vals[i], { a: x[2] }) : { ok: false }) })); kSave(Math.round(E.parts.filter(p => p.ok).length / me.length * 100)); E.parts.forEach(p => logDay(p.ok)); render();
 }
+const kNextTheme = () => { const ids = Object.keys(KURS.themes), at = ids.indexOf(view.id), id = ids.slice(at + 1).find(x => kNext(x)) || kCur(); return id ? `<button class="btn pri" id="gnext" data-act="theme" data-id="${id}">Следующая тема: ${esc(KURS.themes[id].t.toLowerCase())}</button>` : ''; };
 function kNextBtn() {
   const E = view; if (E.train) return '<button class="btn pri" id="gnext" data-act="kurs">Готово</button>';
   const nx = kNext(E.id), here = nx && nx[0] === E.l;
-  return `<div class="row">${nx ? `<button class="btn pri" id="gnext" ${kGo(E.id, nx)}>${here ? 'Дальше: ' : 'Следующее занятие: '}${esc(KURS.themes[E.id].les[nx[0]].s[nx[1]].t.toLowerCase())}</button>` : ''}<button class="btn" data-act="theme" data-id="${E.id}">К теме</button></div>`;
+  return `<div class="row">${nx ? `<button class="btn pri" id="gnext" ${kGo(E.id, nx)}>${here ? 'Дальше: ' : 'Следующее занятие: '}${esc(KURS.themes[E.id].les[nx[0]].s[nx[1]].t.toLowerCase())}</button>` : kNextTheme()}<button class="btn" data-act="theme" data-id="${E.id}">К плану темы</button></div>`;
+}
+// теория: страницы учебника, если они загружены в аккаунт; краткая версия тогда свёрнута
+function kBook(st) {
+  const own = `<article class="ltext" lang="ru">${st.html}</article>`; if (!st.bk) return own;
+  const L = st.bk.map(b => S.gram['bk:' + b]).filter(Boolean); if (!L.length) return own + '<div class="row"><button class="link sm" data-act="pickBackup">Загрузить теорию из учебника (файл)</button></div>';
+  return L.map(b => `<figure class="bkp"><figcaption class="sm mut">Практическая грамматика хинди, ${esc(b.book)}, урок ${b.n}</figcaption>${b.pages.map(p => `<div class="bks"><img src="${esc(p)}" alt="${esc(b.t)}" data-act="kZoom"></div>`).join('')}</figure>`).join('') + `<p class="sm mut">Нажмите на страницу, чтобы увеличить.</p><details class="bkd"><summary>Коротко, своими словами</summary>${own}</details>`;
 }
 function vKex() {
   const E = view, st = E.step; if (!st) { view = { name: 'theme', id: E.id }; return vTheme(); }
   const isQ = E.qs && E.i < E.qs.length, L0 = !E.train && KURS.themes[E.id].les[E.l];
-  const back = `<div class="row sp khead"><button class="link" ${E.train ? 'data-act="kurs"' : `data-act="theme" data-id="${E.id}"`}>← ${E.train ? 'Курс' : esc(KURS.themes[E.id].t)}</button><span class="sm mut">${E.train ? 'Тренировка' : L0.s.length > 1 ? `Занятие ${E.l + 1}${isQ ? ', ' + esc(st.t.split(':')[0].toLowerCase()) : ''}` : 'Проверка темы'}</span></div>`;
+  const back = E.train ? kPath(['Тренировка']) : `<div class="kwhere">${kPath([kNum(E.id), `data-act="theme" data-id="${E.id}"`], [L0.s.length > 1 ? 'Занятие ' + (E.l + 1) : 'Проверка'])}${L0.s.length > 1 ? `<p class="sm mut">Шаг ${E.s + 1} из ${L0.s.length}, ${esc(st.t.toLowerCase())}</p>` : ''}</div>`;
   const wrap = h => `<section class="band"><div class="study gex">${back}${h}</div></section>`;
-  if (st.k === 'rule') return wrap(`<h2>${esc(st.t)}</h2><article class="ltext" lang="ru">${st.html}</article><div class="row"><button class="btn pri big-go" data-act="kRead">Понятно, к упражнениям</button></div>`);
-  if (st.k === 'free') return wrap(`<h2>${esc(st.t)}</h2><p>${esc(st.task)}</p><textarea id="kfree" rows="7" lang="tr" autocapitalize="sentences" autocorrect="off" spellcheck="false" placeholder="Odada…">${esc(kRec(E.id).free || '')}</textarea>
-    ${E.shown ? `<div class="fb ok">Образец<br><span lang="tr">${esc(st.sample)}</span></div><p class="sm mut">Сам по себе такой текст приложение не проверяет. Скопируйте его и пришлите Claude: он разберёт ошибки.</p><div class="row"><button class="btn" data-act="kCopy">Скопировать для проверки</button></div>${kNextBtn()}` : '<div class="row"><button class="btn pri" data-act="kFree">Сохранить и показать образец</button></div>'}`);
+  if (st.k === 'rule') return wrap(`<h2>${esc(st.t)}</h2>${kBook(st)}<div class="row"><button class="btn pri big-go" data-act="kRead">Понятно, к упражнениям</button></div>`);
+  if (st.k === 'free') return wrap(`<h2>${esc(st.t)}</h2><p>${esc(st.task)}</p><textarea id="kfree" rows="7" lang="${KL()}" autocapitalize="sentences" autocorrect="off" spellcheck="false" placeholder="${st.ph || KURS.ph}">${esc(kRec(E.id).free || '')}</textarea>${E.shown ? '' : accKeys(KL())}
+    ${E.shown ? `<div class="fb ok">Образец<br><span lang="${KL()}">${esc(st.sample)}</span></div><p class="sm mut">Сам по себе такой текст приложение не проверяет. Скопируйте его и пришлите Claude: он разберёт ошибки.</p><div class="row"><button class="btn" data-act="kCopy">Скопировать для проверки</button></div>${kNextBtn()}` : '<div class="row"><button class="btn pri" data-act="kFree">Сохранить и показать образец</button></div>'}`);
   if (st.k === 'dlg') {
     let n = -1; const P = E.parts, ok = P && P.filter(p => p.ok).length;
     post = () => { const i = $('.kdi') || (P && $('#gnext')); if (i) i.focus({ preventScroll: true }); };
-    const body = st.lines.map(([who, t, a]) => { if (who) return `<div class="kl"><b>${esc(who)}</b><span lang="tr">${esc(t)}</span></div>`; n++; const p = P && P[n];
-      return `<div class="kl kme"><span class="sm">${esc(t)}</span>${p ? `${p.ok ? `<b lang="tr" class="kok">${esc(p.v)}</b>` : `${p.v ? `<s lang="tr">${esc(p.v)}</s>` : ''}<b lang="tr">${esc(a[0])}</b>${p.note ? `<span class="sm">${esc(p.note)}</span>` : ''}`}` : `<input type="text" class="kdi" lang="tr" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="${esc(t)}">`}</div>`; }).join('');
-    return wrap(`<h2>${esc(st.t)}</h2><p class="sm mut">Ваши реплики справа: напишите их по-турецки.</p><form id="kdf" class="kdlg">${body}${P ? '' : `${accKeys('tr')}<div class="row"><button class="btn pri">Проверить</button></div>`}</form>${P ? `<div class="fb ${ok === P.length ? 'ok' : 'no'}">Верно ${ok} из ${P.length}</div><div class="row">${canSpeak ? `<button class="btn" data-act="kDlgSay">${SPK} Послушать целиком</button>` : ''}<button class="btn" data-act="kDlgAgain">Ещё раз</button></div>${kNextBtn()}` : ''}`);
+    const body = st.lines.map(([who, t, a]) => { if (who) return `<div class="kl"><b>${esc(who)}</b><span lang="${KL()}">${esc(t)}</span></div>`; n++; const p = P && P[n];
+      return `<div class="kl kme"><span class="sm">${esc(t)}</span>${p ? `${p.ok ? `<b lang="${KL()}" class="kok">${esc(p.v)}</b>` : `${p.v ? `<s lang="${KL()}">${esc(p.v)}</s>` : ''}<b lang="${KL()}">${esc(a[0])}</b>${p.note ? `<span class="sm">${esc(p.note)}</span>` : ''}`}` : `<input type="text" class="kdi" lang="${KL()}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="${esc(t)}">`}</div>`; }).join('');
+    return wrap(`<h2>${esc(st.t)}</h2><p class="sm mut">Ваши реплики справа: напишите их ${KURS.by2}.</p><form id="kdf" class="kdlg">${body}${P ? '' : `${accKeys(KL())}<div class="row"><button class="btn pri">Проверить</button></div>`}</form>${P ? `<div class="fb ${ok === P.length ? 'ok' : 'no'}">Верно ${ok} из ${P.length}</div><div class="row">${canSpeak ? `<button class="btn" data-act="kDlgSay">${SPK} Послушать целиком</button>` : ''}<button class="btn" data-act="kDlgAgain">Ещё раз</button></div>${kNextBtn()}` : ''}`);
   }
   if (E.i >= E.qs.length) {
     const pc = E.cnt ? Math.round(E.ok / E.cnt * 100) : 100;
     post = () => { const b = $('#gnext'); if (b) b.focus({ preventScroll: true }); };
     return wrap(`<h2>${E.test ? (pc >= 80 ? 'Тема пройдена' : 'Тему стоит повторить') : esc(st.t) + ': готово'}</h2><div class="row" style="gap:24px;align-items:flex-end"><div class="big-res">${pc}%</div><p class="mut">${E.ok} из ${E.cnt} с первого раза</p></div>
-    ${E.miss.length ? `<div class="mist">${E.miss.map(q => `<div><b>${esc(q.ru || q.tr || q.q)}</b><span lang="tr">${esc(q.a[0])}</span></div>`).join('')}</div>` : ''}${E.test || E.train ? kSkills() : ''}${E.test && pc < 80 ? '<div class="row"><button class="btn pri" data-act="kTrain">Тренировка по слабым местам</button></div>' : ''}${kNextBtn()}`);
+    ${E.miss.length ? `<div class="mist">${E.miss.map(q => `<div><b>${esc(q.ru || q.tr || q.q)}</b><span lang="${KL()}">${esc(q.a[0])}</span></div>`).join('')}</div>` : ''}${E.test || E.train ? kSkills() : ''}${E.test && pc < 80 ? '<div class="row"><button class="btn pri" data-act="kTrain">Тренировка по слабым местам</button></div>' : ''}${kNextBtn()}`);
   }
   const q = E.qs[E.i], A0 = E.ans, right = q.a[0] + (q.end || '');
+  const bar = `<div class="prog"><span>${E.i + 1} / ${E.qs.length}</span><div class="bar"><span style="width:${E.i / E.qs.length * 100}%;background:var(--co)"></span></div></div>`;
+  if (q.t === 'show') { post = () => { const b = $('#gnext'); if (b) b.focus({ preventScroll: true }); };
+    return wrap(`${bar}<div><h2>Новые слова</h2><p class="sm mut">${canSpeak ? 'Прочитайте и послушайте.' : 'Прочитайте вслух.'} Потом проверим, что запомнилось.</p></div><ul class="kshow">${q.list.map(([w, ru], i) => `<li><b lang="${KL()}">${esc(w)}</b><span>${esc(ru)}</span>${canSpeak ? `<button class="btn" data-act="kWordSay" data-i="${i}" aria-label="Послушать: ${esc(w)}">${SPK}</button>` : ''}</li>`).join('')}</ul><div class="row"><button class="btn pri big-go" id="gnext" data-act="kNext">Дальше</button></div>`); }
   let body;
-  if (q.t === 'pick') body = `<div class="opts">${q.opts.map((o, k) => `<button class="opt${A0 ? (o === q.a[0] ? ' ok' : o === A0.given ? ' no' : '') : ''}" data-act="kPick" data-i="${k}" lang="tr" ${A0 ? 'disabled' : ''}>${esc(o)}</button>`).join('')}</div>`;
+  if (q.t === 'pick') body = `<div class="opts">${q.opts.map((o, k) => `<button class="opt${A0 ? (o === q.a[0] ? ' ok' : o === A0.given ? ' no' : '') : ''}" data-act="kPick" data-i="${k}" lang="${KL()}" ${A0 ? 'disabled' : ''}>${esc(o)}</button>`).join('')}</div>`;
   else if (q.t === 'order') { const used = new Set(E.picked); body = `<div class="gline${A0 ? (A0.ok ? ' ok' : ' no') : ''}">${E.picked.length ? E.picked.map(k => `<button class="tile" data-act="gUntile" data-k="${k}" ${A0 ? 'disabled' : ''}>${esc(q.pool[k].w)}</button>`).join('') : '<span class="sm mut">Нажимайте на слова по порядку</span>'}</div><div class="gpool">${q.pool.map((t, k) => `<button class="tile${used.has(k) ? ' gone' : ''}" data-act="gTile" data-k="${k}" ${A0 || used.has(k) ? 'disabled' : ''}>${esc(t.w)}</button>`).join('')}</div>${A0 ? '' : `<div class="row"><button class="btn pri" data-act="kOrder" ${E.picked.length === q.pool.length ? '' : 'disabled'}>Проверить</button></div>`}`; }
-  else body = A0 ? `<div class="gans ${A0.ok ? 'ok' : 'no'}" lang="tr">${esc(A0.given || '—')}</div>` : `<form id="kf" class="wf"><input type="text" id="kans" lang="tr" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="По-турецки">${accKeys('tr')}<div class="row"><button class="btn pri">Проверить</button><button type="button" class="btn" data-act="kGive">Не знаю</button></div></form>`;
-  const fb = A0 ? `<div class="fb ${A0.ok ? 'ok' : 'no'}">${A0.ok ? esc(A0.note || 'Верно!') : `Правильно: <b lang="tr">${esc(right)}</b>${A0.note ? `<br><span class="sm">${esc(A0.note)}</span>` : ''}`}${q.tr ? `<br><span class="sm">${esc(q.tr)}</span>` : ''}</div><div class="row"><button class="btn pri" id="gnext" data-act="kNext">${E.i + 1 < E.qs.length ? 'Дальше' : 'Результат'}</button>${canSpeak ? `<button class="btn" data-act="kSay">${SPK} Послушать</button>` : ''}${!A0.ok && A0.given && q.t !== 'pick' ? '<button class="link sm" data-act="kMine">Засчитать мой ответ</button>' : ''}</div>` : '';
-  post = () => { const i = $('#kans') || $('#gnext'); if (i) i.focus({ preventScroll: true }); if (q.t === 'listen' && !A0 && E.said !== E.i) { E.said = E.i; speak(right, 'tr'); } };
-  return wrap(`<div class="prog"><span>${E.i + 1} / ${E.qs.length}</span><div class="bar"><span style="width:${E.i / E.qs.length * 100}%;background:var(--co)"></span></div></div>
-  ${q.tx ? `<div class="gtx" lang="tr">${q.tx.map(p => `<p>${esc(p)}</p>`).join('')}</div>` : ''}<div class="panel gq"><p class="sm mut">${esc(q.h)}</p>${q.t === 'listen' ? `<div class="row"><button type="button" class="btn" data-act="kSay">${SPK} Послушать ещё раз</button></div>` : ''}${q.q ? `<p class="gqq" lang="tr">${esc(q.q)}</p>` : ''}${q.ru ? `<p class="${q.q ? 'gru' : 'gqq'}">${esc(q.ru)}</p>` : ''}${body}</div>${fb}`);
+  else body = A0 ? `<div class="gans ${A0.ok ? 'ok' : 'no'}" lang="${KL()}">${esc(A0.given || '—')}</div>` : `<form id="kf" class="wf"><input type="text" id="kans" lang="${KL()}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="${KURS.by}">${accKeys(KL())}<div class="row"><button class="btn pri">Проверить</button><button type="button" class="btn" data-act="kGive">Не знаю</button></div></form>`;
+  const fb = A0 ? `<div class="fb ${A0.ok ? 'ok' : 'no'}">${A0.ok ? esc(A0.note || 'Верно!') : `Правильно: <b lang="${KL()}">${esc(right)}</b>${A0.note ? `<br><span class="sm">${esc(A0.note)}</span>` : ''}`}${q.tr ? `<br><span class="sm">${esc(q.tr)}</span>` : ''}</div><div class="row"><button class="btn pri" id="gnext" data-act="kNext">${E.i + 1 < E.qs.length ? 'Дальше' : 'Результат'}</button>${canSpeak ? `<button class="btn" data-act="kSay">${SPK} Послушать</button>` : ''}${!A0.ok && A0.given && q.t !== 'pick' ? '<button class="link sm" data-act="kMine">Засчитать мой ответ</button>' : ''}</div>` : '';
+  post = () => { const i = $('#kans') || $('#gnext'); if (i) i.focus({ preventScroll: true }); if (q.t === 'listen' && !A0 && E.said !== E.i) { E.said = E.i; speak(right, KL()); } };
+  return wrap(`${bar}
+  ${q.tx ? `<div class="gtx" lang="${KL()}">${q.tx.map(p => `<p>${esc(p)}</p>`).join('')}</div>` : ''}<div class="panel gq"><p class="sm mut">${esc(q.h)}</p>${q.t === 'listen' ? `<div class="row"><button type="button" class="btn" data-act="kSay">${SPK} Послушать ещё раз</button></div>` : ''}${q.q ? `<p class="gqq" lang="${KL()}">${esc(q.q)}</p>` : ''}${q.ru ? `<p class="${q.q ? 'gru' : 'gqq'}">${esc(q.ru)}</p>` : ''}${body}</div>${fb}`);
 }
 // буквы ç, ğ, ı… держим под той репликой, которую сейчас пишут, а не в конце диалога
 document.addEventListener('focusin', e => { const t = e.target, a = t.classList && t.classList.contains('kdi') && $('#kdf .acc'); if (a) lastGap = t; if (a && t.nextElementSibling !== a) t.after(a); });
 Object.assign(A, {
-  kurs: () => { modal(''); go('kurs'); },
+  kurs: b => { modal(''); const l = b && b.dataset.l; if (l) setSpace(l); go('kurs'); },
+  space: b => { modal(''); setSpace(b.dataset.l); go(view.name === 'kurs' ? 'kurs' : 'home'); },
   theme: b => { modal(''); go('theme', { id: b.dataset.id }); },
   kStep: b => kStart(b.dataset.id, +b.dataset.l, +b.dataset.s),
-  kTrain: () => kTrainGo(),
+  kZoom: b => b.parentElement.classList.toggle('big'),
+  kTrain: b => { kTrainGo(); },
   kRead: () => { const E = view; kSave(100); const nx = [E.l, E.s + 1]; kStart(E.id, nx[0], nx[1]); },
   kPick: b => { const q = view.qs[view.i], v = q.opts[+b.dataset.i]; kAnswer(q.sk[0] === 'w' ? { ok: v === q.a[0] } : KURS.check(v, q), v); },
   kOrder: () => { const E = view, q = E.qs[E.i], v = E.picked.map(k => q.pool[k].w).join(' '); kAnswer(KURS.check(v, q), v); },
   kGive: () => kAnswer({ ok: false }, ''),
+  kWordSay: b => speak(view.qs[view.i].list[+b.dataset.i][0], KL()),
   kNext: () => { const E = view; E.i++; E.ans = null; E.picked = []; if (E.i >= E.qs.length) kSave(E.cnt ? Math.round(E.ok / E.cnt * 100) : 100); render(); window.scrollTo(0, 0); },
   kMine: () => { const E = view, q = E.qs[E.i]; if (!E.ans || E.ans.ok) return; E.ans = { ...E.ans, ok: true, note: 'Засчитано по вашему слову' }; if (!q.again) { E.ok++; E.miss = E.miss.filter(x => x !== q); } if (E.back) { E.qs.splice(Math.min(E.i + 4, E.qs.length - 1), 1); E.back = false; } put('gram', { ...kSk(), ...E.undo }); kLog(true, q, []); render(); },
-  kSay: () => { const q = view.qs[view.i]; speak(q.a[0] + (q.end || ''), 'tr'); },
-  kDlgSay: () => speak(view.step.lines.map(x => x[0] ? x[1] : x[2][0] + '.').join(' '), 'tr'),
+  kSay: () => { const q = view.qs[view.i]; speak(q.a[0] + (q.end || ''), KL()); },
+  kDlgSay: () => speak(view.step.lines.map(x => x[0] ? x[1] : x[2][0] + '.').join(' '), KL()),
   kDlgAgain: () => { view.parts = null; render(); },
   kFree: () => { const v = $('#kfree').value.trim(); if (!v) { $('#kfree').focus(); return; } const r = kRec(view.id); put('gram', { ...r, free: v }); kSave(100); view.shown = true; render(); },
-  kCopy: async () => { const t = `Проверь мой турецкий текст (уровень A1, тема «${KURS.themes[view.id].t}»), объясни ошибки по-русски:\n\n${$('#kfree').value.trim()}`; try { await navigator.clipboard.writeText(t); toast('Скопировано'); } catch (e) { $('#kfree').select(); toast('Не получилось скопировать, текст выделен'); } },
+  kCopy: async () => { const t = `Проверь ${KURS.adj} (уровень A1, тема «${KURS.themes[view.id].t}»), объясни ошибки по-русски:\n\n${$('#kfree').value.trim()}`; try { await navigator.clipboard.writeText(t); toast('Скопировано'); } catch (e) { $('#kfree').select(); toast('Не получилось скопировать, текст выделен'); } },
   kWords: () => {
-    const T = KURS.themes[view.id], have = new Set(decks().filter(d => d.lang === 'tr').flatMap(d => cardsOf(d.id)).map(c => norm(fw(c), 'tr'))), add = T.words.filter(([t]) => !have.has(norm(t, 'tr')));
+    const T = KURS.themes[view.id], have = new Set(decks().filter(d => d.lang === KL()).flatMap(d => cardsOf(d.id)).map(c => norm(fw(c), KL()))), add = T.words.filter(([t]) => !have.has(norm(t, KL())));
     if (!add.length) { toast('Все слова темы уже есть в ваших карточках'); return; }
-    const t0 = now(), d = put('deck', { id: uid(), name: T.t, lang: 'tr', dir: 'rev', both: 'off', folder: 'Курс турецкого', created: t0, used: t0, best: 0 });
+    const t0 = now(), d = put('deck', { id: uid(), name: T.t, lang: KL(), dir: 'rev', both: 'off', folder: KURS.folder, created: t0, used: t0, best: 0 });
     add.forEach(([term, tr], j) => put('card', newCard(d.id, { term, tr, created: t0 + j }))); toast(`Добавлено карточек: ${add.length}. Остальные у вас уже были`); render();
   },
 });
@@ -2027,7 +2109,7 @@ document.addEventListener('change', async e => {
     try { const u = await toImg(t.files[0]); if (fileTarget === 'bulk') { const c = S.card[bulkId]; if (c) put('card', withImg(c, u)); render(); } else if (fileTarget === 'edit') { edit.img = u.th; edit._full = u.full; modal(editHTML(edit, !S.card[edit.id])); } else { const a = $('#nt') ? $('#nt').value : '', b = $('#ntr') ? $('#ntr').value : ''; pendImg = u; render(); $('#nt').value = a; $('#ntr').value = b; } }
     catch (x) { toast('Эта картинка не открылась, попробуйте JPG или PNG'); }
   }
-  if (t.id === 'fileJSON' && t.files[0]) { try { const [nd, nc] = importData(await t.files[0].text()); toast(`Добавлено колод: ${nd}, карточек: ${nc}`); go('home'); } catch (x) { toast(x.message); } }
+  if (t.id === 'fileJSON' && t.files[0]) { try { const [nd, nc, nb] = importData(await t.files[0].text()); if (nb) { toast(`Добавлено уроков теории: ${nb}`); render(); } else { toast(`Добавлено колод: ${nd}, карточек: ${nc}`); go('home'); } } catch (x) { toast(x.message); } }
 });
 document.addEventListener('keydown', e => {
   const tg = e.target, typing = /INPUT|TEXTAREA|SELECT/.test(tg.tagName);
@@ -2081,6 +2163,7 @@ document.addEventListener('keydown', e => {
   box.insertBefore(row, e.key === 'ArrowUp' ? to : to.nextElementSibling); sqSave(box); h.focus();
 });
 let lastGap = null;
+const accField = () => $('#ans') || $('#gans') || $('#kans') || $('#kfree') || (lastGap && lastGap.isConnected ? lastGap : $('.dgi') || $('.kdi'));
 document.addEventListener('focusin', e => { if (e.target.classList && e.target.classList.contains('dgi')) lastGap = e.target; const r = e.target.closest && e.target.closest('.br[data-row]'); if (r) lastRow = r.dataset.row; });
 document.addEventListener('paste', async e => {
   const it = [...((e.clipboardData && e.clipboardData.items) || [])].find(i => i.kind === 'file' && i.type.startsWith('image/')); if (!it) return;

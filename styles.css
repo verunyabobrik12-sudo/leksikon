@@ -820,3 +820,29 @@ body.focus{--mut:#6f5a47}
 .gex .btn svg{width:20px;height:20px;flex:none}
 .gex .prog .bar{background:#EADBC2}
 .kdlg .kme .acc{margin-top:6px}
+.flash .dev,.dev{line-height:1.45;letter-spacing:0}
+.kseg{display:flex;gap:8px}
+.kseg button{flex:1;max-width:200px;min-height:44px;border:1.5px solid var(--line);background:var(--card);color:inherit;border-radius:12px;font:inherit;font-weight:700;cursor:pointer}
+.kseg button.on{border-color:var(--co);box-shadow:inset 0 0 0 1px var(--co)}
+.ksec{padding:18px 0 6px}.ksec h4{margin:0}.ksec p{margin:2px 0 0}
+.khome+.khome{margin-top:10px}
+.acc.dkb{display:grid;grid-template-columns:repeat(10,1fr);gap:4px;width:100%;max-width:560px}
+.acc.dkb button{min-width:0;width:100%;height:42px;padding:0;font-size:20px;line-height:1;border-radius:8px;touch-action:manipulation}
+.acc.dkb .v{background:color-mix(in srgb,var(--co) 12%,var(--card))}
+.acc.dkb .sp{grid-column:span 4;font-size:14px}.acc.dkb .bs{grid-column:span 3}
+.acc.dkb .own{grid-column:1/-1;height:auto;min-height:36px;border:0;background:none;font-size:14px}
+[lang="hi"]{line-height:1.5}
+.kpath{display:flex;flex-wrap:wrap;align-items:center;gap:0 8px;font-size:15px}.kpath .link{min-height:40px;padding:0;text-align:left}.kpath i{font-style:normal;color:var(--mut)}.kpath span{color:var(--mut)}
+.kwhere{display:grid;gap:0}.kwhere p{margin:0}
+.kshow{list-style:none;margin:0;padding:0;display:grid;gap:8px}.kshow li{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:0 12px;background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:10px 14px}
+@media(max-width:600px){.kshow li{padding:7px 12px}}
+.kshow b{font-size:22px;line-height:1.3}.kshow span{grid-row:2;color:var(--mut)}.kshow .btn{grid-row:1/3;grid-column:2;min-width:48px;padding:0 12px}
+.bkp{margin:0 0 16px}.bkp figcaption{margin-bottom:6px}
+.bks{background:#fff;border:1.5px solid var(--line);border-radius:12px;padding:8px;margin-bottom:8px;overflow-x:auto}
+.bks img{display:block;width:100%;height:auto;cursor:zoom-in}.bks.big img{width:190%;max-width:none;cursor:zoom-out}
+@media(max-width:600px){.bkp{margin-inline:-12px}.bkp figcaption{padding-inline:12px}.bks{padding:6px;border-radius:0;border-inline:0}}
+@media(min-width:900px){.bks.big img{width:140%}}
+.bkd{margin:8px 0 16px}.bkd summary{cursor:pointer;font-weight:700;padding:10px 0}
+.lgb{font-size:28px}
+.lgt th,.lgt td:nth-child(2){white-space:nowrap}
+.home>.kseg{margin-bottom:14px}
