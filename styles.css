@@ -850,3 +850,9 @@ body.focus{--mut:#6f5a47}
 body.focus .acc.dkb button{min-width:0}
 body.focus .study:has(.dkb)>.flash{min-height:130px}
 .rbtn .big-go{white-space:normal;line-height:1.25}
+.ltext .tw td,.ltext .tw th{overflow-wrap:normal;word-break:normal;hyphens:none}
+@media(max-width:480px){.ltext .tw table{font-size:14px}.ltext .tw td,.ltext .tw th{padding:5px 6px}}
+
+.ltext .spr{margin-top:22px;padding:14px 16px;border-radius:12px;background:rgba(150,90,40,.08)}
+.ltext .spr h3{margin:0 0 6px;padding:0;border:0}
+.ltext .spr p:last-child{margin-bottom:0}

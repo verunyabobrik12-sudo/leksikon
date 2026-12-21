@@ -2018,11 +2018,11 @@ function kNextBtn() {
   const nx = kNext(E.id), here = nx && nx[0] === E.l;
   return `<div class="row">${nx ? `<button class="btn pri" id="gnext" ${kGo(E.id, nx)}>${here ? 'Дальше: ' : 'Следующее занятие: '}${esc(KURS.themes[E.id].les[nx[0]].s[nx[1]].t.toLowerCase())}</button>` : kNextTheme()}<button class="btn" data-act="theme" data-id="${E.id}">К плану темы</button></div>`;
 }
-// теория: страницы учебника, если они загружены в аккаунт; краткая версия тогда свёрнута
+// теория: сначала объяснение, под ним страницы учебника, если они загружены в аккаунт
 function kBook(st) {
   const own = `<article class="ltext" lang="ru">${st.html}</article>`; if (!st.bk) return own;
   const L = st.bk.map(b => S.gram['bk:' + b]).filter(Boolean); if (!L.length) return own + '<div class="row"><button class="link sm" data-act="pickBackup">Загрузить теорию из учебника (файл)</button></div>';
-  return L.map(b => `<figure class="bkp"><figcaption class="sm mut">Практическая грамматика хинди, ${esc(b.book)}, урок ${b.n}</figcaption>${b.pages.map(p => `<div class="bks"><img src="${esc(p)}" alt="${esc(b.t)}" data-act="kZoom"></div>`).join('')}</figure>`).join('') + `<p class="sm mut">Нажмите на страницу, чтобы увеличить.</p><details class="bkd"><summary>Коротко, своими словами</summary>${own}</details>`;
+  return `${own}<h3>То же в учебнике</h3><p class="sm mut">Нажмите на страницу, чтобы увеличить.</p>` + L.map(b => `<figure class="bkp"><figcaption class="sm mut">Практическая грамматика хинди, ${esc(b.book)}, урок ${b.n}</figcaption>${b.pages.map(p => `<div class="bks"><img src="${esc(p)}" alt="${esc(b.t)}" data-act="kZoom"></div>`).join('')}</figure>`).join('');
 }
 function vKex() {
   const E = view, st = E.step; if (!st) { view = { name: 'theme', id: E.id }; return vTheme(); }
