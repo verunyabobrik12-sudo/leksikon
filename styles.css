@@ -856,3 +856,35 @@ body.focus .study:has(.dkb)>.flash{min-height:130px}
 .ltext .spr{margin-top:22px;padding:14px 16px;border-radius:12px;background:rgba(150,90,40,.08)}
 .ltext .spr h3{margin:0 0 6px;padding:0;border:0}
 .ltext .spr p:last-child{margin-bottom:0}
+
+/* курс: пары, поиск ошибки, таблицы и тексты с пропусками */
+.kmatch{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.kmatch>div{display:grid;gap:8px;grid-auto-rows:1fr}
+.kmatch .tile{min-height:56px;padding:8px 10px;overflow-wrap:break-word}
+.kmatch .tile.done{opacity:.45;border-color:var(--ok)}
+.kspot .tile{min-height:52px;padding:8px 14px}
+.kspot .tile.bad{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 15%,var(--card));opacity:1}
+.kform{display:grid;gap:14px}
+.kform select,.kform input{font:inherit;font-weight:700;min-height:44px;border:1.5px solid var(--line);border-radius:10px;background:var(--card);color:inherit;padding:4px 8px}
+.kform select{max-width:100%}
+.kcl{font-size:18px;line-height:2.5}.kcl p{margin:0 0 10px}
+.kcl input{width:8.5em;max-width:100%}
+.klem{font-style:normal;font-size:14px;color:var(--mut);margin:0 4px}
+.ktab{border-collapse:collapse;width:100%}.ktab th,.ktab td{border:1px solid var(--line);padding:6px 8px;text-align:left}
+.ktab input{width:100%;min-width:5.2em}
+.kform .tw{overflow-x:auto}
+.ksort{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.ksort li{display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:18px;border-bottom:1px solid var(--line);padding-bottom:8px}
+.kno{color:var(--bad)}
+
+/* тетрадь */
+.knote ol{padding-left:1.6em;margin:0;display:grid;gap:14px}
+.knote li{font-size:18px;line-height:1.5}.knote li>*{display:block}.knote li>.btn{display:inline-flex}
+.knote h3{margin:18px 0 10px}
+.knote li.bad b{color:var(--bad)}.knote li b{color:#1F7A45}
+.kbigw{font-size:34px;line-height:1.6;font-weight:700}
+.kgp{white-space:nowrap}.kcl .kgp{display:inline-block;margin:3px 0}.kcl .kgp .kfi{height:42px;min-height:42px;width:118px;padding:4px 10px}
+.kshow{grid-template-columns:minmax(0,1fr)}.kshow b,.kshow span{min-width:0;overflow-wrap:anywhere}
+#gnext{white-space:normal;height:auto;max-width:100%;overflow-wrap:break-word}
+.gex .row>.btn:not(.pri):not(.go):not(.ghost){box-shadow:0 4px 0 var(--line)}.gex .row>.btn:not(.pri):not(.go):not(.ghost):active{transform:translateY(3px);box-shadow:0 1px 0 var(--line)}
+.gex .btn.pri:focus-visible{outline:2px solid rgba(255,255,255,.8);outline-offset:-6px}
