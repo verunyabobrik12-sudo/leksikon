@@ -154,9 +154,9 @@ put({
         Дополнительного «мне» не нужно: лицо обозначает аффикс.`),
       d('Есть и нет', 14, 'v:gap,lem,fix,tr'),
       d('Сколько лет', 12, 'y:fix,tr v:ord'),
-      cloze('Анкета', 'Поставьте слова в форму «мой» или выберите нужное.', `
+      cloze('Анкета', 'Элиф заполняет анкету о себе и своей семье. Поставьте слова в форму «мой» или выберите нужное.', `
         {İsmim:isim} Elif. Otuz {yaşındayım|yaşındasın|yaşım}. Evliyim. {Eşim:eş} mühendis. İki {çocuğum:çocuk} var. {Oğlum:oğul} altı yaşında, {kızım:kız} üç yaşında.
-        Bir {ablam:abla} var ama erkek kardeşim {yok|var|değil}. {Babam:baba} emekli. {Evimiz|Evim|Eviniz} küçük, köpeğimiz {var|değil|yaşında}. Kedi yok, çünkü {vaktimiz|vakit|vaktin} yok.`),
+        Bir {ablam:abla} var ama erkek kardeşim {yok|var|değil}. {Babam:baba} emekli. {Evimiz|Eviniz|Evin} küçük, köpeğimiz {var|değil|yaşında}. Kedi yok, çünkü {vaktimiz|vaktin|vakitler} yok.`),
       dlg('Диалог: о семье', `
         Ayşe: Evli misin?
         —: Да, у меня есть дочь. = Evet, bir kızım var // Evet, kızım var // Evet, evliyim. Bir kızım var
@@ -320,9 +320,9 @@ put({
         ! *Nerelisin?* турки спрашивают друг у друга при первом же знакомстве и ждут в ответ не место жительства, а родной край семьи. Человек, выросший в Стамбуле, спокойно ответит *Trabzonluyum*, если оттуда родом его дед.`),
       d('Страны и жители', 14, 'c h a:gap'),
       d('Фразы', 14, 'a:fix,tr,ord'),
-      cloze('Международный отель', 'Выберите слово: страна, народ или форма с аффиксом.', `
+      cloze('Международный отель', 'Гид рассказывает о туристах в отеле. Выберите слово: страна, народ или форма с аффиксом.', `
         Otelde çok turist var. Hans {Alman|Almanya|Almanca}, Berlin'den {geliyor|gidiyor|geliyorum}. Marie {Fransız|Fransa|Fransızca} ama şimdi {İtalya'da|İtalyan|İtalya} oturuyor. Carlos {İspanyol|İspanya|İspanyolca}.
-        Rehberimiz Murat {Ankaralı|Ankara'da|Ankara}, ama İstanbul'da çalışıyor. Ben {Belarusluyum|Belarus|Belaruslusun}. Siz {nerelisiniz|neredesiniz|nerelisin}?`),
+        Rehberimiz Murat {Ankaralı|Ankara'da|Ankara}, ama İstanbul'da çalışıyor. Ben {Belarusluyum|Belarus|Belaruslusun}. Siz {nerelisiniz|nereli|nerelisin}?`),
     ] },
     { t: 'На каких языках говорите', note: 'f 5, l:tr 5, l:ear 3', s: [
       w(`dil = Язык
@@ -567,8 +567,8 @@ put({
         ! Турецкое «люблю» различает предмет и чувство тоньше, чем кажется: *sevmek* говорят и о человеке, и о еде, а о первом впечатлении от вещи или человека скажут *beğenmek*. Тем, кого любят, в семье говорят *canım*, «душа моя», и это обычное ежедневное обращение.`),
       d('Местоимения', 12, 'm p:gap,lem'),
       d('Фразы', 14, 'p:tr,fix,ord r'),
-      cloze('Сообщение', 'Поставьте местоимения и имена в винительный падеж или выберите форму.', `
-        Merhaba canım! {Seni:sen} çok özlüyorum. Neden {beni:ben} aramıyorsun? Annem {seni|sana|sende} yarın yemeğe davet ediyor. {Kardeşini|Kardeşi|Kardeşine} de davet ediyor, {onu:o} tanımıyoruz!
+      cloze('Сообщение', 'Девушка пишет своему парню: мама зовёт его на ужин. Поставьте местоимения и имена в винительный падеж или выберите форму.', `
+        Merhaba canım! {Seni:sen} çok özlüyorum. Neden {beni:ben} aramıyorsun? Annem {seni|sana|sende} yarın yemeğe davet ediyor. {Kardeşini|Kardeşine|Kardeşinde} de davet ediyor, {onu:o} tanımıyoruz!
         Bugün {gözlüğümü|gözlüğüm|gözlüğüme} arıyorum, nerede? Hep her {şeyi:şey} unutuyorum. {Doğum gününü|Doğum günün|Doğum gününe} unutmuyorum ama! Hediyen hazır.`),
     ] },
     { t: 'Глагол и падеж. Рецепт', note: 'u:tr 6, big:tr 3, big:ear 2', s: [
@@ -789,9 +789,9 @@ put({
       d('До, после, сколько', 14, 'u:gap,lem,fix,tr'),
       d('Фразы', 12, 'u:tr,ord r k:tr'),
       d('Длинные фразы', 7, 'big:tr'),
-      cloze('День Мурата', 'Поставьте часы в нужный падеж или выберите слово.', `
-        Murat {yedide:yedi} kalkıyor. Kahvaltıdan {sonra|önce|kadar} evden çıkıyor. {Dokuzdan:dokuz} on ikiye {kadar|sonra|önce} ofiste çalışıyor. Öğle yemeği {on ikide:on iki} başlıyor ve bir {saat|saatte|buçuk} sürüyor.
-        İkide toplantı var, saat üç {buçukta:buçuk} bitiyor. İşten {sonra|önce|kala} arkadaşlarıyla {buluşuyor:buluşmak}. Otobüse {yetişmek:yetişmek} için acele ediyor. Gece {on birde:on bir} yatıyor.`),
+      cloze('День Мурата', 'Обычный рабочий день Мурата, от подъёма до сна. Поставьте часы в нужный падеж или выберите слово.', `
+        Murat {yedide:yedi} kalkıyor ve evde kahvaltı ediyor. Kahvaltıdan {sonra|önce|kadar} evden çıkıyor. {Dokuzdan:dokuz} on ikiye {kadar|sonra|önce} ofiste çalışıyor. Öğle yemeği {on ikide:on iki} başlıyor ve bir {saat|saatte|buçuk} sürüyor.
+        İkide toplantı var, saat üç {buçukta:buçuk} bitiyor. Altıda işten çıkıyor ve arkadaşlarıyla {buluşuyor:buluşmak}. Otobüse {yetişmek:yetişmek} için acele ediyor. Gece {on birde:on bir} yatıyor.`),
       text('Чтение: программа экскурсии', `
         Turumuz sabah dokuzda başlıyor. Saat dokuza çeyrek kala otelde buluşuyoruz. Önce müzeye gidiyoruz. Müze dokuz buçukta açılıyor. Müzede iki saat kalıyoruz, sonra yarım saat mola var.
         Öğle yemeği saat birde. Yemekten sonra gemiye biniyoruz. Gemi üçü on geçe kalkıyor, lütfen geç kalmayalım! Gemi turu bir buçuk saat sürüyor. Saat beşte otele dönüyoruz.`, `
@@ -942,9 +942,9 @@ put({
         ! Половина названий пришла из персидского, где дни считали от субботы: *çarşamba* «четвёртый», *perşembe* «пятый». *Pazar* тоже персидское слово, это и воскресенье, и рынок, а *pazartesi* буквально «после воскресенья», *cumartesi* «после пятницы».`),
       d('Дни', 12, 'g o a:gap'),
       d('Планы на неделю', 14, 'a:tr,fix,ord'),
-      cloze('Неделя Элиф', 'Выберите слово.', `
-        Bugün {günlerden|günde|günler} pazartesi. Elif hafta {içi|sonu|günü} çalışıyor. Salı {günü|gün|günde} toplantı var. {Çarşambaları|Çarşamba akşam|Çarşambaya} spor yapıyor. Perşembe {akşamı|akşamda|akşama} konsere gidiyor.
-        Cumadan {pazara|pazarda|pazardan} kadar İzmir'de kalıyor, çünkü {hafta sonu|hafta içi|haftada} boş. {Gelecek|Geç|Geçe} hafta tatili başlıyor!`),
+      cloze('Неделя Элиф', 'Неделя Элиф: работа, спорт, концерт и поездка к морю. Выберите слово.', `
+        Bugün {günlerden|günde|günler} pazartesi. Elif pazartesiden cumaya kadar, yani hafta {içi|sonu|günü} çalışıyor. Salı {günü|gün|günde} toplantı var. {Çarşambaları|Çarşambaya|Çarşambadan} spor yapıyor. Perşembe {akşamı|akşamda|akşama} konsere gidiyor.
+        Cuma akşamı İzmir'e gidiyor ve {pazara|pazarda|pazardan} kadar orada kalıyor, çünkü {hafta sonu|hafta içi|haftada} boş. {Gelecek|Geç|Geçe} hafta tatili başlıyor!`),
     ] },
     { t: 'Месяцы и даты', note: 'e:tr 6, e:ear 3', s: [
       w(`ay = Месяц

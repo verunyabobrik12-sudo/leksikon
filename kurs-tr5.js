@@ -160,7 +160,7 @@ put({
         О поездках спрашивают глаголом *gitmek*, а не «быть»: *Türkiye'ye gittin mi?*`),
       d('Отрицание и вопрос', 14, 'n:gap,lem,fix x'),
       d('Фразы', 14, 'n:tr,ord p'),
-      cloze('После отпуска', 'Поставьте глаголы в прошедшее время.', `
+      cloze('После отпуска', 'Мурат вернулся из отпуска, Айше расспрашивает его. Поставьте глаголы в прошедшее время.', `
         Ayşe: Tatilde nereye {gittiniz:gitmek}?
         Murat: İzmir'e {gittik:gitmek}. Bir hafta {kaldık:kalmak}. Her gün denizde {yüzdük:yüzmek}.
         Ayşe: Yağmur {yağdı:yağmak} mı?
@@ -322,9 +322,9 @@ put({
         *Masada* и *masanın üstünde* взаимозаменяемы; вторая форма уточняет положение.`),
       d('Соедините', 14, 't a:gap'),
       d('Где это', 14, 'a:lem,fix,tr'),
-      cloze('Наш район', 'Выберите слово по смыслу или поставьте первое слово в родительный падеж.', `
+      cloze('Наш район', 'Айше объясняет новому соседу, что есть рядом с домом. Выберите слово по смыслу или поставьте первое слово в родительный падеж.', `
         Evimiz sessiz bir {sokakta|sokağa|sokaktan}. {Evin:ev} önünde bir otobüs durağı var. Eczane {evin|eve|evde} yanında, market eczanenin {karşısında|karşı|karşıya}.
-        {Marketin:market} arkasında küçük bir park var. Parkın {içinde|içine|içi} bir kafe var. Banka {uzak|yakın|yeni} değil: {postaneyle|postaneye|postanede} caminin {arasında|yanında|altında}.`),
+        {Marketin:market} arkasında küçük bir park var. Parkın {içinde|içine|içi} bir kafe var. Banka da yakın, {postaneyle|postaneye|postanede} caminin {arasında|arası|arasına}.`),
     ] },
     { t: 'Поверните направо', note: 'f 5, m:tr 5, m:ear 3', s: [
       w(`sağ = Правый ; sağa, направо
@@ -564,9 +564,9 @@ put({
         —: До еды или после еды? = Yemekten önce mi, yemekten sonra mı // Yemekten önce mi sonra mı
         Eczacı: Yemekten sonra. Çok su için, dinlenin.
         —: Спасибо. Сколько это стоит? = Teşekkürler. Bu ne kadar // Teşekkürler. Ne kadar // Teşekkür ederim. Ne kadar // Teşekkürler. Bu kaç lira`),
-      cloze('Совет другу', 'Поставьте глагол в форму «тебе нужно» или выберите слово.', `
+      cloze('Совет другу', 'Мурат заболел, Элиф пишет ему сообщение. Поставьте глагол в форму «тебе нужно» или выберите слово.', `
         Merhaba Murat! {Geçmiş|Hoş|Afiyet} olsun! Bugün evde {kalmalısın:kalmak}. Çok su {içmelisin:içmek} ve erken {yatmalısın:yatmak}. Sigara {içmemelisin|içmelisin|içmeli}!
-        Ateşin {varsa|var|yok} doktora {gitmelisin:gitmek}. Doktor reçete yazıyor, ilacı {eczaneden|eczanede|eczaneye} alıyorsun. İlacı günde iki {kez|tane|kişi} içmelisin. Yarın seni arayacağım!`),
+        Ateşin var, {doktora|doktorda|doktordan} {gitmelisin:gitmek}. Doktor reçete yazıyor, ilacı {eczaneden|eczanede|eczaneye} alıyorsun. İlacı günde iki {kez|kişi|yaş} içmelisin. Yarın seni arayacağım!`),
     ] },
     { t: 'Больше, лучше, самый', note: 'k 4, c:tr 5, big:tr 3, big:ear 2', s: [
       w(`en = Самый ; en iyi
@@ -770,7 +770,7 @@ put({
         ! О турецком кофе говорят: *bir fincan kahvenin kırk yıl hatırı vardır*, «у чашки кофе сорок лет памяти». Угощение обязывает помнить добро. Сахар кладут при варке, поэтому официант спросит заранее: *sade* «без сахара», *orta* «средне» или *şekerli* «сладкий».`),
       d('За столом', 14, 'g:gap,lem,fix,tr'),
       d('Заказ', 12, 'g:tr,ord r a:gap'),
-      cloze('В рыбном ресторане', 'Выберите слово или поставьте глагол в нужную форму.', `
+      cloze('В рыбном ресторане', 'Элиф и Мурат ужинают в рыбном ресторане. Выберите слово или поставьте глагол в нужную форму.', `
         Garson: Hoş geldiniz! Buyurun, {menü|hesap|bahşiş}. Ne {alırsınız:almak}?
         Elif: Ben bir mercimek çorbası ve balık {alırım|alırsınız|alıyor}.
         Murat: Ben balık yemiyorum. Tavuk var {mı|mi|mu}?

@@ -868,6 +868,7 @@ body.focus .study:has(.dkb)>.flash{min-height:130px}
 .kform select,.kform input{font:inherit;font-weight:700;min-height:44px;border:1.5px solid var(--line);border-radius:10px;background:var(--card);color:inherit;padding:4px 8px}
 .kform select{max-width:100%}
 .kcl{font-size:18px;line-height:2.5}.kcl p{margin:0 0 10px}
+.kcl .kst{font-size:15px;line-height:1.45;font-style:italic;color:var(--mut);margin:14px 0 6px}.kcl .kst:first-child{margin-top:0}
 .kcl input{width:8.5em;max-width:100%}
 .klem{font-style:normal;font-size:14px;color:var(--mut);margin:0 4px}
 .ktab{border-collapse:collapse;width:100%}.ktab th,.ktab td{border:1px solid var(--line);padding:6px 8px;text-align:left}

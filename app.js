@@ -755,7 +755,7 @@ function rate(r) {
   view.seen[key] = 1; view.q.shift();
   const K = view.src.k, back = r <= 2 || wrong || ((K || view.src.lo) && r === 3);   // новое слово уходит только с оценкой 4 или 5
   if (back) view.q.splice(Math.min(r === 1 ? 3 : r === 3 && !wrong ? 10 : 6, view.q.length), 0, key); else view.done++;
-  if (K && !view.q.length) { const R = kRec(K.id); put('gram', { ...R, st: { ...R.st, [K.l + '.' + K.s]: 100 }, at: now() }); }
+  if (K && !view.q.length) { const R = kRec(K.id); put('gram', { ...R, st: { ...R.st, [kKey(K.id, K.l, K.s)]: 100 }, at: now() }); }
   view.flip = false; view.typed = null; view.mnEdit = false; render();
 }
 function studyCheck(v) {
@@ -1906,7 +1906,9 @@ const kShow = () => !!KURS && hasTR();
 setK(localStorage.getItem(PRE + 'kl'));
 const kRec = id => S.gram['tk:' + id] || { id: 'tk:' + id, st: {} };
 const kSk = () => S.gram[KURS.skid] || { id: KURS.skid, h: {}, bad: {} };
-const kDone = (id, l, s) => { const v = kRec(id).st[l + '.' + s]; return v == null ? null : v; };
+// у шага слов с дописанными словами (v) своя отметка: новые слова надо выучить, даже если шаг был пройден
+const kKey = (id, l, s) => { const x = ((KURS.themes[id] || {}).les || [])[l]; const st = x && x.s[s]; return l + '.' + s + (st && st.v ? 'v' + st.v : ''); };
+const kDone = (id, l, s) => { const v = kRec(id).st[kKey(id, l, s)]; return v == null ? null : v; };
 const kTestAt = id => { const L = KURS.themes[id].les; return [L.length - 1, L[L.length - 1].s.length - 1]; };
 const kPassed = id => (kDone(id, ...kTestAt(id)) || 0) >= 80;
 function kNext(id) { if (kPassed(id)) return null; const T = KURS.themes[id]; for (let l = 0; l < T.les.length; l++) for (let s = 0; s < T.les[l].s.length; s++) if (kDone(id, l, s) == null) return [l, s]; return null; }
@@ -1991,7 +1993,7 @@ function kStart(id, l, s) {
 }
 const kSkip = (seen, known) => new Set(KURS.pool.filter(w => !seen.has(w) && !known.has(norm(w, KL()))));
 function kTrainGo() { const id = Object.keys(KURS.themes)[0], P = kPast(), o = kOpts(); if (!P.gens.length) return go('kurs', { lang: KL() }); o.skip = kSkip(P.w, o.known); const qs = KURS.make(P.gens, 15, o); go('kex', { id, train: true, step: { k: 'drill', t: 'Тренировка' }, qs: qs.map(kPrep), base: qs.length, i: 0, ans: null, picked: [], ok: 0, cnt: 0, miss: [] }); }
-function kSave(pc) { const E = view; if (E.train || E.saved) return; E.saved = true; const r = kRec(E.id), key = E.l + '.' + E.s; put('gram', { ...r, st: { ...r.st, [key]: Math.max(pc, r.st[key] || 0) }, at: now() }); }
+function kSave(pc) { const E = view; if (E.train || E.saved) return; E.saved = true; const r = kRec(E.id), key = kKey(E.id, E.l, E.s); put('gram', { ...r, st: { ...r.st, [key]: Math.max(pc, r.st[key] || 0) }, at: now() }); }
 // ответ: верный засчитывается всем навыкам задания, ошибка — только тому, который подвёл
 function kLog(ok, q, bad) {
   const r = kSk(), h = { ...r.h }, b = { ...r.bad }, add = (k, v) => { h[k] = [...(h[k] || []), v].slice(-12); };
@@ -2020,7 +2022,7 @@ function kForm(st, P) {
   const f = () => { n++; const x = F[n], p = P && P[n], al = x.w || x.lem || 'пропуск ' + (n + 1); if (p) return p.ok ? `<b class="kok">${esc(p.v)}</b>` : `${p.v ? `<s>${esc(p.v)}</s> ` : ''}<b class="kno">${esc(x.a[0])}</b>`;
     return x.o ? `<select class="kfi" aria-label="${esc(al)}"><option value=""></option>${x.o.map(o => `<option>${esc(o)}</option>`).join('')}</select>` : `<span class="kgp"><input type="text" class="kdi kfi" lang="${L}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="${esc(al)}">${x.lem ? `<i class="klem">${esc(x.lem)}</i>` : ''}</span>`; };
   if (st.form === 'tab') return `<div class="tw"><table class="ktab${st.head.length > 3 ? ' w4' : ''}"><tr>${st.head.map(h => `<th>${esc(h)}</th>`).join('')}</tr>${st.rows.map(r => `<tr><th lang="${L}">${esc(r[0])}</th>${r.slice(1).map((c, i) => `<td lang="${L}" data-h="${esc(st.head[i + 1])}">${c[0] === '?' ? f() : esc(c)}</td>`).join('')}</tr>`).join('')}</table></div>`;
-  if (st.form === 'cloze') return `<div class="kcl" lang="${L}">${st.tx.map(p => `<p>${p.split(/(\{[^}]*\}[.,;:?!।…»]*)/).map(t => { if (t[0] !== '{') return esc(t); const z = f() + esc(t.slice(t.indexOf('}') + 1)); return P ? z : `<span class="kgp">${z}</span>`; }).join('')}</p>`).join('')}</div>`;
+  if (st.form === 'cloze') return `<div class="kcl" lang="${L}">${st.tx.map(p => /^\([^{}]*\)$/.test(p) ? `<p class="kst" lang="ru">${esc(p.slice(1, -1))}</p>` : `<p>${p.split(/(\{[^}]*\}[.,;:?!।…»]*)/).map(t => { if (t[0] !== '{') return esc(t); const z = f() + esc(t.slice(t.indexOf('}') + 1)); return P ? z : `<span class="kgp">${z}</span>`; }).join('')}</p>`).join('')}</div>`;
   return `<ul class="ksort">${st.items.map(([w]) => `<li><b lang="${L}">${esc(w)}</b><span>${f()}</span></li>`).join('')}</ul>`;
 }
 function kDlgSubmit() {

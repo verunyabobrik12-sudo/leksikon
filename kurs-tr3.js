@@ -126,7 +126,7 @@ put({
         *Kaç* спрашивает о том, что считают поштучно, и всегда стоит перед именем. Частица *mı* в таком вопросе не нужна: вопросительное слово уже есть.`),
       d('Счёт', 10, 'n'),
       d('Сколько чего', 14, 's:fix,ord,tr'),
-      cloze('Что в комнате', 'Впишите число словом или выберите форму.', `
+      cloze('Что в комнате', 'Учитель описывает класс перед уроком. Впишите число словом или выберите форму.', `
         Bu sınıf büyük. Sınıfta {sekiz:8} masa ve {dokuz:9} {sandalye|sandalyeler|sandalyede} var. Şimdi sınıfta {yedi:7} {kişi|kişiler|tane} var. Masada {dört:4} {tane|kişi|kaç} defter var. Duvarda {iki:2} {harita|haritalar|haritada} var.`),
     ] },
     { t: 'Сколько стоит?', note: 'm 6, c:tr 5, c:ear 3', s: [
@@ -381,7 +381,7 @@ put({
       d('Не я и не ты', 12, 'n:gap,fix,tr'),
       d('Вопросы', 14, 'm:fix,tr q'),
       tab('Три формы', 'Впишите формы от «yorgun».', ['Кто', 'Нет', 'Вопрос'], [['ben', '?yorgun değilim', '?yorgun muyum'], ['sen', '?yorgun değilsin', '?yorgun musun'], ['biz', '?yorgun değiliz', '?yorgun muyuz'], ['siz', '?yorgun değilsiniz', '?yorgun musunuz']]),
-      cloze('Две подруги', 'Выберите форму.', `
+      cloze('Две подруги', 'Айше заходит к подруге Элиф, у которой сегодня выходной. Выберите форму.', `
         Ayşe: Merhaba Elif! {Nasılsın|Nasılım|Nasıl}? Hasta {mısın|mı|mısınız}?
         Elif: Hayır, hasta {değilim|değil|yok}. Biraz {yorgunum|yorgunsun|yorgun}. Sen {nasılsın|nasılım|nasılız}?
         Ayşe: Çok {mutluyum|mutlusun|mutluyuz}! Bugün evdeyim. Aç {mısın|misin|musun}?
@@ -593,7 +593,7 @@ put({
         *Hiç* усиливает отрицание, и глагол при нём остаётся отрицательным: *hiç içmiyorum* «совсем не пью».`),
       d('Отрицание', 14, 'x n:gap,lem,fix,tr'),
       d('Вопросы', 14, 'q:fix,ord,tr r'),
-      cloze('Звонок', 'Поставьте глаголы в настоящее время.', `
+      cloze('Звонок', 'Айше звонит Мурату и зовёт его в гости. Поставьте глаголы в настоящее время.', `
         Ayşe: Merhaba Murat! Ne {yapıyorsun:yapmak}?
         Murat: Televizyon {izliyorum:izlemek}. Sen {çalışıyor|çalışıyorum|çalışmak} musun?
         Ayşe: Hayır, bugün {çalışmıyorum|çalışmıyorsun|çalışıyorum}. Elif'le çay {içiyoruz:içmek}. Ali de {geliyor:gelmek}.
@@ -853,7 +853,7 @@ put({
       d('Местоимения и глаголы', 14, 'p g:gap'),
       d('Фразы', 14, 'g:fix,tr,ord v'),
       d('Длинные фразы', 7, 'big:tr'),
-      cloze('Письмо подруге', 'Выберите форму по управлению глагола.', `
+      cloze('Письмо подруге', 'Элиф переехала в деревню у моря и пишет Айше о своей жизни. Выберите форму по управлению глагола.', `
         Merhaba Ayşe! {Sana|Seni|Sende} bir şey anlatıyorum. Şimdi {köyde|köye|köyden} oturuyorum, ama şehirde çalışıyorum. Her sabah {denize|denizde|denizden} gidiyorum. Akşam {şehirden|şehre|şehirde} köye otobüsle dönüyorum.
         Bazen {komşulara|komşular|komşularda} yardım ediyorum. Onlar {bana|ben|bende} peynir ve yumurta veriyor. Kedi {köpekten|köpeğe|köpekte} korkuyor, {ağaca|ağaçta|ağaçtan} çıkıyor. {Buraya|Burada|Buradan} geliyor musun?`),
       text('Чтение: выходной', `
@@ -973,10 +973,10 @@ put({
         Инфинитив годится, только когда желает и действует одно лицо. «Хочу, чтобы ты пришёл» строится иначе, и на этом уровне такая конструкция не нужна.`),
       d('Хочу и не хочу', 14, 'a:gap,lem,fix t'),
       d('Фразы', 12, 'a:tr,ord'),
-      cloze('Планы на отпуск', 'Поставьте глагол в нужную форму: инфинитив или настоящее время от istemek.', `
+      cloze('Планы на отпуск', 'Элиф и Али выбирают, куда поехать летом. Поставьте глагол в нужную форму: инфинитив или настоящее время от istemek.', `
         Elif: Tatilde ne {yapmak:yapmak} istiyorsun?
         Ali: Denize {gitmek:gitmek} istiyorum. Her gün {yüzmek:yüzmek} ve uyumak {istiyorum:istemek}.
-        Elif: Ben denizden hoşlanmıyorum. Şehir gezmek {istiyorum:istemek}. Ayşe de {seyahat|telefon|yardım} etmek istiyor.
+        Elif: Ben denizden hoşlanmıyorum. Şehir gezmek {istiyorum:istemek}. Ayşe de {seyahat|deniz|otel} etmek istiyor.
         Ali: Otelde mi {kalmak:kalmak} istiyorsunuz?
         Elif: Hayır, otelde kalmak {istemiyoruz|istiyoruz|istemiyor}, çünkü çok pahalı.`),
     ] },

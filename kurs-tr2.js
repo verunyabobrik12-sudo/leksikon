@@ -99,31 +99,42 @@ bank('t01', 'Вспомните, кто говорит и в какое врем
 K.SK.t01 = 'Приветствия во фразах';
 more('t01', 0,
   d('Реплика к реплике', 12, 'p r z:gap,fix'),
-  cloze('Вечер в гостях', 'Выберите, что говорят хозяйка Айше и гость.', `
-    Ayşe: {İyi akşamlar|İyi geceler|Güle güle}! {Hoş geldiniz|Hoş bulduk|Hoşça kal}!
+  cloze('Вечер в гостях', 'Мурат пришёл в гости к Айше. Выберите, что говорят хозяйка и гость.', `
+    (Восемь вечера. Звонок в дверь, Айше открывает.)
+    Ayşe: {İyi akşamlar|Günaydın|İyi geceler}, Murat! {Hoş geldiniz|Hoş bulduk|Hoşça kal}!
     Murat: {Hoş bulduk|Hoş geldiniz|Rica ederim}!
+    (Айше ставит перед гостем чай.)
     Ayşe: {Buyurun|Pardon|Görüşürüz}!
-    Murat: {Teşekkürler|Rica ederim|Hayır}!
-    Ayşe: {Rica ederim|Hoş bulduk|Lütfen}.
-    Murat: {Hoşça kal|Güle güle|Günaydın}!
-    Ayşe: {Güle güle|Hoşça kal|Hoş geldiniz}! Görüşürüz!`),
+    Murat: {Teşekkürler|Rica ederim|Günaydın}!
+    Ayşe: {Rica ederim|Hoş bulduk|Teşekkürler}.
+    (Полночь. Мурат встаёт и идёт к двери.)
+    Murat: {Hoşça kal|Güle güle|Hoş geldiniz}, Ayşe! {İyi geceler|Günaydın|Hoş bulduk}!
+    Ayşe: {Güle güle|Hoşça kal|Hoş bulduk}! Görüşürüz!`),
   note('z:tr 6, z:ear 3'));
 more('t01', 1,
   tab('Чьё имя', 'Впишите форму слова «ad», потом фразу «… зовут Али».', ['Кто', 'Имя', 'Фраза'], [['ben', '?adım', '?Adım Ali'], ['sen', '?adın', '?Adın Ali'], ['o', '?adı', '?Adı Ali'], ['siz', '?adınız', '?Adınız Ali']]),
   d('Фразы о знакомстве', 12, 'n:gap,fix,ord,tr'),
-  cloze('Первый день на курсах', 'Поставьте «ad» в нужную форму или выберите слово.', `
+  cloze('Первый день на курсах', 'Первый урок на курсах турецкого. Элиф знакомится с Муратом, потом подходит Али. Поставьте «ad» в нужную форму или выберите слово.', `
+    (Элиф садится рядом с незнакомым студентом.)
     Elif: Merhaba! {Adım:ad} Elif. {Adınız:ad} ne?
     Murat: Ben Murat. Memnun {oldum|bulduk|ederim}.
     Elif: Ben {de|ne|kim} memnun oldum. O {kim|ne|de}?
+    (К ним подходит ещё один студент.)
     Murat: O Ali. Merhaba, Ali!
     Ali: Merhaba! {Adın:ad} ne?
     Murat: {Adım:ad} Murat.`),
   note('n:tr 6, n:ear 3'));
 more('t01', 2,
   d('Как дела: разное', 12, 'q h:gap,fix,tr v'),
-  cloze('Две встречи', 'Первая встреча с другом, вторая с пожилым соседом. Выберите подходящее.', `
-    Merhaba Ali! {Nasılsın|Nasılsınız|Yorgunum}? İyiyim, ya {sen|siz|ben}? Biraz {yorgunum|adım|siz}. {Görüşürüz|Hoş geldiniz|Buyurun}!
-    Günaydın! {Nasılsınız|Nasılsın|Adın}? Teşekkürler, çok {iyiyim|değil|biraz}. Ya {siz|sen|o}? Ben {de|ya|ne} iyiyim, teşekkürler.`),
+  cloze('Две встречи', 'Утром Элиф спешит на работу и по дороге встречает двоих: друга и пожилого соседа. Выберите подходящее.', `
+    (У подъезда Элиф видит своего друга Али.)
+    Elif: Merhaba Ali! {Nasılsın|Nasılsınız|Yorgunum}?
+    Ali: İyiyim, teşekkürler. Ya {sen|siz|ben}?
+    Elif: Biraz {yorgunum|adım|siz}. {Görüşürüz|Hoş geldiniz|Buyurun}!
+    (У остановки стоит сосед, пожилой Мехмет-бей. Элиф говорит с ним на «вы».)
+    Elif: Günaydın, Mehmet Bey! {Nasılsınız|Nasılsın|Adın}?
+    Mehmet Bey: Teşekkürler, çok {iyiyim|değil|biraz}. Sen nasılsın, Elif?
+    Elif: Ben {de|ya|ne} iyiyim, teşekkürler.`),
   note('h:tr 4, v 4, n:tr 2, h:ear 3'));
 spr('t01', 0, 1, `
   ! У двери
@@ -206,7 +217,7 @@ more('t02', 2,
   sort('Четыре варианта', 'Какое окончание «с чем-то» примет слово?', ['-lı', '-li', '-lu', '-lü'], ['bal, yumurta', 'şeker, et, peynir', 'limon, tuz', 'süt, göz']),
   tab('С чем и вопрос', 'Впишите форму «с чем-то», потом вопрос с частицей.', ['Слово', 'С чем', 'Вопрос'], [['süt', '?sütlü', '?sütlü mü'], ['bal', '?ballı', '?ballı mı'], ['limon', '?limonlu', '?limonlu mu'], ['peynir', '?peynirli', '?peynirli mi'], ['tuz', '?tuzlu', '?tuzlu mu']]),
   d('Заказ без ошибок', 12, 'c:gap,lem,fix,ord'),
-  cloze('Завтрак в кафе', 'Garson это официант. Поставьте слова в форму «с чем-то» и выберите частицу.', `
+  cloze('Завтрак в кафе', 'Элиф завтракает в кафе, garson это официант. Поставьте слова в форму «с чем-то» и выберите частицу.', `
     Garson: Günaydın! Hoş geldiniz!
     Elif: Hoş bulduk! Bir {limonlu:limon} çay, lütfen.
     Garson: Şekerli {mi|mı|mu}?
@@ -310,7 +321,7 @@ more('t03', 0,
   note('a:tr 5, q 4, a:ear 3'));
 more('t03', 1,
   d('Опровергните', 14, 'x m d:gap,fix,ord'),
-  cloze('Альбом', 'Выберите частицу или слово.', `
+  cloze('Альбом', 'Элиф листает фотоальбом Али и спрашивает, что и кто на снимках. Выберите частицу или слово.', `
     Elif: Bu ne? Bu ev {mi|mı|mu}?
     Ali: Hayır, ev {değil|yanlış|evet}. Bu kapı.
     Elif: Bu {kim|ne|mi}? Doktor {mu|mü|mı}?
@@ -322,7 +333,7 @@ more('t03', 1,
   note('x 4, m 3, d:tr 4, d:ear 3'));
 more('t03', 2,
   d('Какой: разное', 14, 'g s o e:gap,fix,ord'),
-  cloze('Две сумки', 'Выберите слово по смыслу.', `
+  cloze('Две сумки', 'Элиф выбирает в магазине сумку и книгу. Выберите слово по смыслу.', `
     Bu {yeni|kim|değil} bir çanta. Bu çanta çok {güzel|bir|ne} {ama|mi|bunlar} pahalı. Şu çanta {pahalı|kapı|doktor} değil, ucuz. {Ama|Ne|Kim} şu çanta eski.
     {Bunlar|Kim|Doğru} kitap. Bu kitap büyük, şu kitap {küçük|garson|mı}. Bu {güzel bir|bir güzel|güzel ve} kitap!`),
   d('Длинные фразы', 5, 'big:tr'),
@@ -409,13 +420,13 @@ more('t4', 0,
   sort('Четыре вида одного окончания', 'Какое окончание «где» примет слово?', ['-da', '-de', '-ta', '-te'], ['masa, okul, oda, duvar', 'ev, sandalye, defter', 'dolap, raf, mutfak, sınıf', 'ofis, Paris']),
   tab('Таблица форм', 'Впишите форму «где», потом фразу «Элиф там».', ['Слово', 'Где', 'Фраза «Элиф …»'], [['okul', '?okulda', '?Elif okulda'], ['ofis', '?ofiste', '?Elif ofiste'], ['ev', '?evde', '?Elif evde'], ['mutfak', '?mutfakta', '?Elif mutfakta'], ['İzmir', "?İzmir'de", "?Elif İzmir'de"]]),
   d('Где это: разное', 12, 'p l:gap,lem,fix'),
-  cloze('Утро в офисе', 'Поставьте слова в форму «где».', `
+  cloze('Утро в офисе', 'Утро: кто где и где что лежит. Поставьте слова в форму «где».', `
     Murat {ofiste:ofis}. Dosya {rafta:raf}, kalem {masada:masa}. Anahtar nerede? Anahtar {çantada:çanta}. Çanta {sandalyede:sandalye}.
     Elif {okulda:okul}. Çocuklar {sınıfta:sınıf}. Ali {evde:ev}. Ali {mutfakta:mutfak}: çay ve kahve {dolapta:dolap}.`),
   note('l:lem 4, l:tr 5, l:ear 3'));
 more('t4', 1,
   d('Есть, нет, где', 14, 'w y v:gap,fix,ord'),
-  cloze('Номер в отеле', 'Выберите слово, а где дано слово, поставьте его в форму «где».', `
+  cloze('Номер в отеле', 'Элиф заселилась в отель и описывает его подруге. Выберите слово, а где дано слово, поставьте его в форму «где».', `
     Bu otel büyük. Alt {katta:kat} lokanta {var|değil|ne}. Üst katta oda var. {Odada:oda} yatak ve dolap var.
     Televizyon var {mı|mi|mu}? Evet, var. Klima var mı? Hayır, klima {yok|değil|var}. Ayna {duvarda:duvar}. Çiçek {masada:masa}. Oda küçük {ama|mı|yok} güzel.`),
   note('v:tr 5, w 4, y 3, v:ear 3'));
