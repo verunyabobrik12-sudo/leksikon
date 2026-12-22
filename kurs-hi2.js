@@ -109,7 +109,12 @@ K.note = (st, o) => {
 const make1 = (gens, n, o) => { const b = gens.filter(isB), r = gens.filter(g => !isB(g)); if (!b.length) return make0(r, n, o); if (!r.length) return makeB(b, n, o); const k = Math.max(1, Math.round(n * Math.min(.75, b.length / gens.length))); return shuf([...makeB(b, k, o), ...make0(r, n - k, o)]); };
 /* одна фраза — один раз за упражнение: если фраз мало, упражнение короче, а не та же фраза в другом виде (Hanna 22.12) */
 const qKey = q => q.t === 'match' ? null : String(q.ru || q.tr || q.q || q.a[0]).trim().toLowerCase();
-K.make = (gens, n, o) => { const seen = new Set(); return make1(gens, n, o).filter(q => { const k = qKey(q); if (k === null) return true; if (seen.has(k)) return false; seen.add(k); return true; }); };
+/* одна модель — один раз: фраза, которая отличается от уже данной только именем персонажа (и в вопросе, и в ответе), — повтор.
+   Если вместе с именем меняется что-то, что учится (Ali'de / Murat'ta, «в саду» / «на кухне»), задание остаётся */
+const NAME_RU = /(?<![а-яёА-ЯЁ])(Элиф|Мурат|Али|Айше|Анит|Радж|Рам|Сит|Дав|Пулли|Квинт|Флакк)[а-яё]*/g;
+const NAME_TG = /(?<![\p{L}])(Elif|Murat|Ali|Ayşe|Dāv|Dav|Pulli|Quīnt|Quint|Flacc)\p{Ll}*/gu;
+const qModel = q => q.t === 'match' ? null : String(q.ru || q.tr || q.q || '').replace(NAME_RU, '@').trim().toLowerCase() + ' => ' + String(q.a[0]).replace(NAME_TG, '@').trim().toLowerCase();
+K.make = (gens, n, o) => { const seen = new Set(), mod = new Set(); return make1(gens, n, o).filter(q => { const k = qKey(q); if (k === null) return true; if (seen.has(k)) return false; const m = qModel(q); if (m !== k + ' => ' && mod.has(m)) return false; seen.add(k); mod.add(m); return true; }); };
 const { nrm, soft } = C;
 K.check = (v, q) => {
   if (!q.bk) return check0(v, q);
