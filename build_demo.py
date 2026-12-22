@@ -24,7 +24,8 @@ TR = ['kurs.js', 'kurs-hi2.js'] + sorted(f for f in os.listdir(SRC) if re.fullma
 for f in ['app.js', 'styles.css', *TR]:
     shutil.copy(os.path.join(SRC, f), os.path.join(OUT, f))
 
-write('config.js', "// Демоверсия: без базы и входа, всё хранится в браузере\nwindow.LEKSIKON_CONFIG = { app: 'demo' };\n")
+# gcode открывает справочник правил (data/g): его собирает leksikon-data/gram/gram_demo.mjs, упражнений там нет
+write('config.js', "// Демоверсия: без базы и входа, всё хранится в браузере\nwindow.LEKSIKON_CONFIG = { app: 'demo', gcode: 'turkce-demo' };\n")
 html = re.sub(r'<script src="kurs[^"]*"></script>\n', '', read('index.html'))
 html = sub(html, '<script src="app.js"></script>', ''.join(f'<script src="{f}"></script>\n' for f in TR) + '<script src="app.js"></script>')
 write('index.html', html)
@@ -36,4 +37,6 @@ sw = re.sub(r" 'kurs[^']*\.js',", '', sw)
 sw = sub(sw, "'app.js',", "'app.js', " + ', '.join(f"'{f}'" for f in TR) + ',')
 write('sw.js', sw)
 write('README.md', '# ЛингвоБобрик: курс турецкого, демо\n\nСобирается из репозитория leksikon командой `python3 build_demo.py`. Здесь руками ничего не править.\n')
+if not os.path.exists(os.path.join(OUT, 'data/g/index.bin')):
+    print('нет справочника: node ../leksikon-data/gram/gram_demo.mjs data/g ../leksikon-data/gram/code.txt turkce-demo ../turkce-demo-app/data/g')
 print('готово:', os.path.abspath(OUT))
