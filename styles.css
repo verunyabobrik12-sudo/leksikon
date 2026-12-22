@@ -907,3 +907,6 @@ body.focus .study:has(.dkb)>.flash{min-height:130px}
 .kimg { margin: 0 0 14px; }
 .kimg img { display: block; width: auto; height: auto; max-width: 100%; max-height: 42vh; margin: 0; border-radius: 14px; cursor: zoom-in; }
 .kimg.big img { max-height: none; cursor: zoom-out; }
+
+/* подпись под «Продолжить»: длинное название шага переносится внутри кнопки, а не вылезает за края */
+.big-go small{white-space:normal;max-width:100%;text-wrap:balance;text-align:center}
