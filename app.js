@@ -456,7 +456,12 @@ function speak(text, lang) {
     u.rate = setts().rate; speechSynthesis.cancel(); speechSynthesis.speak(u);
   } catch (e) {}
 }
-const canSpeak = !!window.speechSynthesis;   // латынь читает итальянский голос по правилам классического произношения (laSay)
+const canSpeak = !!window.speechSynthesis;
+// «Не могу слушать»: задания на слух выключаются на 15 минут на этом устройстве (метро, тишина вокруг)
+const EAR_OFF = PRE + 'earOff', EAR_MIN = 15;
+const earOff = () => +(localStorage.getItem(EAR_OFF) || 0) > Date.now();
+function earPause(back) { localStorage.setItem(EAR_OFF, String(Date.now() + EAR_MIN * 60e3)); toast(`Задания на слух выключены на ${EAR_MIN} минут`, () => { localStorage.removeItem(EAR_OFF); if (back) back(); }); }
+const NOEAR_BTN = act => `<button type="button" class="btn" data-act="${act}">Не могу слушать</button>`;   // латынь читает итальянский голос по правилам классического произношения (laSay)
 // озвучиваем всегда иностранную сторону: в некоторых наборах слово и перевод занесены наоборот
 const CYR_LANGS = ['ru', 'uk', 'be', 'bg', 'sr', 'kk'];
 const isRu = t => /[а-яё]/i.test(String(t || '').replace(/\([^)]*\)/g, ''));
@@ -1952,7 +1957,7 @@ const kNum = id => 'Тема ' + (KURS.ROUTE.findIndex(x => x.id === id) + 1);
 const kGo = (id, x) => `data-act="kStep" data-id="${id}" data-l="${x[0]}" data-s="${x[1]}"`;
 // слова из карточек, которые уже учили: тренажёр берёт их чаще
 function kKnown() { const w = new Set(KURS.pool.map(x => norm(x, KL()))), out = new Set(); decks().filter(d => d.lang === KL()).forEach(d => cardsOf(d.id).forEach(c => { const t = norm(fw(c), KL()); if (w.has(t) && !isFresh(c)) out.add(t); })); return out; }
-const kOpts = () => { const r = kSk(); return { h: r.h, bad: r.bad, known: kKnown(), ear: canSpeak && !!bestVoice(speechSynthesis.getVoices(), KL()) }; };
+const kOpts = () => { const r = kSk(); return { h: r.h, bad: r.bad, known: kKnown(), ear: canSpeak && !earOff() && !!bestVoice(speechSynthesis.getVoices(), KL()) }; };
 const kWhere = (id, x) => { const L = KURS.themes[id].les[x[0]]; return `${L.s.length > 1 ? `занятие ${x[0] + 1}, ` : ''}${L.s[x[1]].t.toLowerCase()}`; };
 // строка пути: одна и та же на всех экранах курса, каждая часть нажимается
 const kPath = (...p) => `<nav class="kpath" aria-label="Где вы"><button class="link" data-act="kurs" data-l="${KL()}">Курс ${KURS.of}</button>${p.map(([t, act]) => `<i aria-hidden="true">›</i>${act ? `<button class="link" ${act}>${esc(t)}</button>` : `<span aria-current="page">${esc(t)}</span>`}`).join('')}</nav>`;
@@ -2118,7 +2123,7 @@ function vKex() {
   if (st.k === 'note') { let n = -1; const N = E.parts0, tot = N.reduce((a, p) => a + p.items.length, 0), wrong = Object.values(E.bad).filter(Boolean).length, copy = !!st.copy;
     post = () => { const b = E.done && $('#gnext'); if (b) b.focus({ preventScroll: true }); };
     return wrap(`<h2>${esc(st.t)}</h2><p>${copy ? 'Возьмите тетрадь и ручку. Пишите не спеша, проговаривая вслух.' : E.done ? `Верно ${tot - wrong} из ${tot}. Строки с ошибками вернутся в тренировке.` : E.open ? 'Сверьте с тетрадью и отметьте строки, где была ошибка.' : FIBER ? '' : 'Возьмите тетрадь и ручку. Напишите всё от руки, потом откройте ключ.'}</p>
-    ${N.map(p => `<div class="knote"><h3>${esc(p.h)}</h3><ol>${p.items.map(x => { n++; const k = n; return `<li${E.bad[k] ? ' class="bad"' : ''}>${p.ear && !E.open ? `<button class="btn" data-act="kNoteSay" data-k="${k}" aria-label="Послушать фразу ${k + 1}">${SPK} Послушать</button>` : `${x.q ? `<span class="${copy ? 'kbigw' : 'knq'}" lang="${KL()}">${esc(x.q)}</span>` : ''}${x.ru ? `<span${x.q ? ' class="mut"' : ''}>${esc(x.ru)}</span>` : ''}`}${E.open ? `<b lang="${KL()}">${esc(x.a)}</b>${x.tr ? `<span class="sm mut">${esc(x.tr)}</span>` : ''}${E.done ? '' : `<button class="link sm" data-act="kNoteBad" data-k="${k}">${E.bad[k] ? 'Всё-таки верно' : 'Здесь была ошибка'}</button>`}` : ''}</li>`; }).join('')}</ol></div>`).join('')}
+    ${N.map(p => `<div class="knote"><h3>${esc(p.h)}</h3>${p.ear && !E.open ? `<div class="row">${NOEAR_BTN('kNoteNoEar')}</div>` : ''}<ol>${p.items.map(x => { n++; const k = n; return `<li${E.bad[k] ? ' class="bad"' : ''}>${p.ear && !E.open ? `<button class="btn" data-act="kNoteSay" data-k="${k}" aria-label="Послушать фразу ${k + 1}">${SPK} Послушать</button>` : `${x.q ? `<span class="${copy ? 'kbigw' : 'knq'}" lang="${KL()}">${esc(x.q)}</span>` : ''}${x.ru ? `<span${x.q ? ' class="mut"' : ''}>${esc(x.ru)}</span>` : ''}`}${E.open ? `<b lang="${KL()}">${esc(x.a)}</b>${x.tr ? `<span class="sm mut">${esc(x.tr)}</span>` : ''}${E.done ? '' : `<button class="link sm" data-act="kNoteBad" data-k="${k}">${E.bad[k] ? 'Всё-таки верно' : 'Здесь была ошибка'}</button>`}` : ''}</li>`; }).join('')}</ol></div>`).join('')}
     ${E.done ? `${copy ? '' : '<p class="sm mut">Можно сфотографировать страницу и прислать Claude: он разберёт почерк и ошибки.</p><div class="row"><button class="btn" data-act="kNoteNew">Другой набор фраз</button></div>'}${kNextBtn()}` : `<div class="row"><button class="btn pri big-go" data-act="${copy || E.open ? 'kNoteDone' : 'kNoteOpen'}">${copy ? 'Написано' : E.open ? 'Готово' : 'Написано, открыть ключ'}</button></div>`}`); }
   if (st.k === 'form') { const P = E.parts, ok = P && P.filter(p => p.ok).length; post = () => { const b = P && $('#gnext'); if (b) b.focus({ preventScroll: true }); };
     return wrap(`<h2>${esc(st.t)}</h2><p>${esc(st.task)}</p>${P ? `<div class="fb ${ok === P.length ? 'ok' : 'no'}">Верно ${ok} из ${P.length}</div>` : ''}<form id="kff" class="panel kform">${kForm(st, P)}${P ? '' : `${kFields(st).some(x => !x.o) ? accKeys(KL()) : ''}<div class="row"><button class="btn pri">Проверить</button></div>`}</form>${P ? `<div class="row"><button class="btn" data-act="kDlgAgain">Ещё раз</button></div>${kNextBtn()}` : ''}`); }
@@ -2139,7 +2144,7 @@ function vKex() {
   const fb = A0 ? `<div class="fb ${A0.ok ? 'ok' : 'no'}">${q.t === 'match' ? esc(A0.note) : A0.ok ? esc(A0.note || 'Верно!') : `Правильно: <b lang="${KL()}">${esc(right)}</b>${A0.note ? `<br><span class="sm">${esc(A0.note)}</span>` : ''}`}${q.say && q.say !== q.a[0] && q.say !== q.q ? `<br><span lang="${KL()}">${esc(q.say)}</span>` : ''}${q.tr ? `<br><span class="sm">${esc(q.tr)}</span>` : ''}</div><div class="row"><button class="btn pri" id="gnext" data-act="kNext">${E.i + 1 < E.qs.length ? 'Дальше' : 'Результат'}</button>${canSpeak && q.t !== 'match' ? `<button class="btn" data-act="kSay">${SPK} Послушать</button>` : ''}${!A0.ok && A0.given && !['pick', 'match', 'spot'].includes(q.t) ? '<button class="link sm" data-act="kMine">Засчитать мой ответ</button>' : ''}</div>` : '';
   post = () => { const i = $('#kans') || $('#gnext'); if (i) i.focus({ preventScroll: true }); if (q.t === 'listen' && !A0 && E.said !== E.i) { E.said = E.i; speak(right, KL()); } };
   return wrap(`${bar}
-  ${q.tx ? `<div class="gtx" lang="${KL()}">${q.tx.map(p => `<p>${esc(p)}</p>`).join('')}</div>` : ''}<div class="panel gq"><p class="sm mut">${esc(q.h)}</p>${q.t === 'listen' ? `<div class="row"><button type="button" class="btn" data-act="kSay">${SPK} Послушать ещё раз</button></div>` : ''}${q.q ? `<p class="gqq" lang="${KL()}">${esc(q.q)}</p>` : ''}${q.ru ? `<p class="${q.q ? 'gru' : 'gqq'}">${esc(q.ru)}</p>` : ''}${body}</div>${fb}`);
+  ${q.tx ? `<div class="gtx" lang="${KL()}">${q.tx.map(p => `<p>${esc(p)}</p>`).join('')}</div>` : ''}<div class="panel gq"><p class="sm mut">${esc(q.h)}</p>${q.t === 'listen' ? `<div class="row"><button type="button" class="btn" data-act="kSay">${SPK} Послушать ещё раз</button>${A0 ? '' : NOEAR_BTN('kNoEar')}</div>` : ''}${q.q ? `<p class="gqq" lang="${KL()}">${esc(q.q)}</p>` : ''}${q.ru ? `<p class="${q.q ? 'gru' : 'gqq'}">${esc(q.ru)}</p>` : ''}${body}</div>${fb}`);
 }
 // буквы ç, ğ, ı… держим под той репликой, которую сейчас пишут, а не в конце диалога
 document.addEventListener('focusin', e => { const t = e.target; if (t.classList && t.classList.contains('kfi')) { lastGap = t; return; } const a = t.classList && t.classList.contains('kdi') && $('#kdf .acc'); if (a) lastGap = t; if (a && t.nextElementSibling !== a) t.after(a); });
@@ -2171,6 +2176,10 @@ Object.assign(A, {
   kNext: () => { const E = view; E.i++; E.ans = null; E.m = null; E.picked = []; if (E.i >= E.qs.length) kSave(E.cnt ? Math.round(E.ok / E.cnt * 100) : 100); render(); window.scrollTo(0, 0); },
   kMine: () => { const E = view, q = E.qs[E.i]; if (!E.ans || E.ans.ok) return; E.ans = { ...E.ans, ok: true, note: 'Засчитано по вашему слову' }; if (!q.again) { E.ok++; E.miss = E.miss.filter(x => x !== q); } if (E.back) { E.qs.splice(Math.min(E.i + 4, E.qs.length - 1), 1); E.back = false; } put('gram', { ...kSk(), ...E.undo }); kLog(true, q, []); render(); },
   kSay: () => { const q = view.qs[view.i]; speak(q.say || q.a[0] + (q.end || ''), KL()); },
+  // задания на слух с текущего и дальше убираем без ошибки; через 15 минут курс снова их даёт
+  kNoEar: () => { const E = view, cut = E.qs.map((q, i) => i >= E.i && q.t === 'listen'); E.base -= cut.filter((x, i) => x && i < E.base).length; E.qs = E.qs.filter((_, i) => !cut[i]); E.ans = null; E.said = null; earPause();
+    if (E.i >= E.qs.length) kSave(E.cnt ? Math.round(E.ok / E.cnt * 100) : 100); render(); },
+  kNoteNoEar: () => { const E = view, was = E.parts0; E.parts0 = was.filter(p => !p.ear); E.bad = {}; earPause(() => { E.parts0 = was; render(); }); render(); },
   kDlgSay: () => speak(view.step.lines.map(x => x[0] ? x[1] : x[2][0] + '.').join(' '), KL()),
   kDlgAgain: () => { view.parts = null; render(); },
   kFree: () => { const v = $('#kfree').value.trim(); if (!v) { $('#kfree').focus(); return; } const r = kRec(view.id); put('gram', { ...r, free: v }); kSave(100); view.shown = true; render(); },
