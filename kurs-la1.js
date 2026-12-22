@@ -324,6 +324,37 @@ K.put({
       Lupus … fābulā. => in = Волк в сказке, то есть лёгок на помине. Теренций
       … , lucrum! => Salvē = Здравствуй, прибыль! Надпись в Помпеях
       Mēns sāna … corpore sānō. => in = Здоровый дух в здоровом теле. Ювенал`] },
+    pk1: { hint: 'Ответ можно дать коротко (In hortō) или полной фразой (Capella in hortō est).', T: ['Посмотрите на картинку и ответьте по-латыни', `
+      Ubi est capella? => Capella in hortō est // In hortō est // In hortō = Где коза?
+      Ubi est Pullia? => Pullia in culīnā est // In culīnā est // In culīnā = Где Пуллия?
+      Ubi est Quīntus? => Quīntus in hortō est // In hortō est // In hortō = Где Квинт?
+      Ubi est Dāvus? => Dāvus in hortō est // In hortō est // In hortō = Где Дав?
+      Quis est in culīnā? => Pullia in culīnā est // Pullia est in culīnā // Pullia = Кто на кухне?
+      Quis est fessus? => Dāvus fessus est // Dāvus est fessus // Dāvus = Кто устал?
+      Ubi est pater? => Pater in oppidō est // In oppidō est // In oppidō = Где отец? Его на картинке нет: вспомните главу.`] },
+    pk1f: { hint: 'Исправьте одно слово или напишите фразу заново.', T: ['Неверно! Исправьте по картинке', `
+      Pullia in hortō est. => Pullia in culīnā est // Pullia nōn est in hortō, sed in culīnā = Пуллия в саду.
+      Capella in culīnā est. => Capella in hortō est // Capella nōn est in culīnā, sed in hortō = Коза на кухне.
+      Dāvus in culīnā est. => Dāvus in hortō est // Dāvus nōn est in culīnā, sed in hortō = Дав на кухне.
+      Quīntus magnus est. => Quīntus parvus est // Quīntus nōn magnus est // Quīntus puer parvus est = Квинт большой.
+      Pater in hortō est. => Pater nōn est in hortō // Pater in hortō nōn est // Pater in oppidō est = Отец в саду.
+      Dāvus fessus nōn est. => Dāvus fessus est // Dāvus semper fessus est = Дав не устал.
+      Quīntus et Dāvus in culīnā sunt. => Quīntus et Dāvus in hortō sunt // Quīntus et Dāvus nōn sunt in culīnā = Квинт и Дав на кухне.`] },
+    pk2: { hint: 'Ответ можно дать коротко (Pater) или полной фразой (Pater venit).', T: ['Посмотрите на картинку и ответьте по-латыни', `
+      Quis venit? => Pater venit // Flaccus venit // Pater // Flaccus = Кто приходит?
+      Quis labōrat? => Dāvus labōrat // Dāvus = Кто работает?
+      Ubi labōrat Dāvus? => Dāvus in hortō labōrat // In hortō labōrat // In hortō = Где работает Дав?
+      Ubi est capella? => Capella in hortō est // In hortō est // In hortō = Где коза?
+      Ubi sunt Pullia et Quīntus? => Pullia et Quīntus in hortō sunt // In hortō sunt // In hortō = Где Пуллия и Квинт?
+      Quis rīdet? => Quīntus rīdet // Quīntus // Pater rīdet // Pullia rīdet // Pater // Pullia = Кто смеётся?`] },
+    pk2f: { hint: 'Подставьте глагол, который видно на картинке.', T: ['Неверно! Исправьте по картинке', `
+      Dāvus dormit. => Dāvus labōrat // Dāvus nōn dormit, sed labōrat // Dāvus nōn dormit = Дав спит.
+      Pater in oppidō est. => Pater in vīllā est // Pater in hortō est // Pater venit // Pater nōn est in oppidō = Отец в городке.
+      Pater currit. => Pater ambulat // Pater venit // Pater nōn currit = Отец бежит.
+      Pullia clāmat. => Pullia rīdet // Pullia nōn clāmat = Пуллия кричит.
+      Capella in culīnā est. => Capella in hortō est // Capella nōn est in culīnā = Коза на кухне.
+      Quīntus cantat. => Quīntus rīdet // Quīntus nōn cantat = Квинт поёт.
+      Dāvus sedet. => Dāvus labōrat // Dāvus nōn sedet = Дав сидит.`] },
     w2a: { hint: 'Долготы можно не ставить.', T: ['Как это по-латыни?', `
       работает => labōrat
       спит => dormit
@@ -606,6 +637,7 @@ K.put({
         —: Хорошо! Жизнь в усадьбе хорошая. = Bene! Vīta in vīllā bona est
         Flaccus: Valē, Pullia!
         —: Прощай! = Valē!`),
+      d('По картинке: кто где', 12, 'pk1 pk1f'),
       d('Длинные фразы', 10, 'big1:tr'),
       R1,
       qs('Вопросы к главе', R1, `
@@ -695,6 +727,7 @@ K.put({
         —: Квинт! Сын не работает, а сидит в лавке! = Quīntus! Fīlius nōn labōrat, sed in tabernā sedet // Quīntus! Fīlius nōn labōrat: in tabernā sedet
         Mercātor: Puer bonus est. Valē, fēmina!
         —: Прощай, торговец! = Valē, mercātor! // Valē!`),
+      d('По картинке: отец пришёл', 12, 'pk2 pk2f'),
       d('Длинные фразы', 10, 'big2:tr'),
       R1b,
       qs('Вопросы к главе', R1b, `
@@ -707,6 +740,7 @@ K.put({
         Quis sub arbore dormit? Ответьте по-латыни. => Dāvus // Dāvus dormit // Dāvus sub arbore dormit
         Почему отец смеётся? => Дав делает вид, что всегда работает | коза поёт | Квинт упал`),
       d('Латынь римлян', 12, 'au2:tr au2t'),
+      { ...free('Опишите картинку', 'Посмотрите на картинку и опишите по-латыни, что происходит: кто где и что делает. Пять-шесть коротких фраз, глагол в конце.', 'Pullia in culīnā est. Pullia nōn rīdet: Pullia clāmat. Capella in culīnā est; capella currit. Quīntus nōn in culīnā est: Quīntus rīdet. Dāvus in hortō dormit; Dāvus nōn labōrat.'), fk: 'freePic' },
       free('Мой дом', 'Опишите по-латыни свой дом и семью: кто где и что делает. Пять-шесть фраз из знакомых слов.', 'Ecce vīlla parva, sed bona. Pater in oppidō labōrat. Māter in culīnā est et cantat. Fīlius in hortō currit et rīdet. Fīlia nōn dormit: fīlia sedet. Servus nōn est in vīllā. Hodiē māter in forō emit: pānis vīlis est, sed vīnum cārum est.'),
       culture('Сын вольноотпущенника', `
         Отец Горация родился рабом. Как он попал в рабство, неизвестно: возможно, в Союзническую войну 91–88 годов до н. э., когда Рим подавлял восставших италиков и брал в плен целые общины. Получив свободу, он стал *lībertīnus*, вольноотпущенником, и взял имя бывшего господина или общины: отсюда родовое имя *Horātius*.
@@ -722,5 +756,11 @@ K.put({
   test: 'acc sp snd es:fix,tr w1a w1f m1 au1t v:fix,tr fo:tr,fix w2a w2f m2 au2t big1:tr big2:tr',
 });
 
+/* картинки: сцена над шагом (по названию шага) и картинки к словам (имя файла = слово без долгот) */
+{ const P = { 'Именительный падеж. Связка esse': 'c01-characters', 'Венузия': 'c01-venusia', 'Caput I. Venusia': 'c01-garden', 'Вопросы к главе': null, 'По картинке: кто где': 'c01-garden',
+    'Caput I. Venusia (pars altera)': 'c01-goat-kitchen', 'Опишите картинку': 'c01-goat-kitchen', 'По картинке: отец пришёл': 'c01-father-arrives',
+    'Диалог: на рынке в Венузии. Вы — Пуллия, торговец расхваливает рыбу': 'c01-market', 'Сын вольноотпущенника': 'c01-auction', 'Прочитайте вслух: крылатые слова': 'c01-roman-voices' };
+  K.themes.c01.les.forEach(L => L.s.forEach(st => { if (P[st.t]) st.img = 'assets/la/' + P[st.t] + '.webp'; }));
+  K.pics = 'ambulat aqua cantat capella carus cenat clamat culina currit dormit emit femina filia filius forum hortus laborat mater mercator nutrix oppidum panis pater piscis pomum pretium puella puer ridet sedet servus taberna terra vendit venit via vilis villa vinum'.split(' '); }
 K.pool = Object.values(K.themes).flatMap(T => T.words.map(x => x[0]));
 })();

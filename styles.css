@@ -903,3 +903,7 @@ body.focus .study:has(.dkb)>.flash{min-height:130px}
 .ltext details.ltr summary{cursor:pointer;font-weight:700}
 .ltext .lfr{margin-top:22px;padding:14px 16px;border-radius:12px;background:rgba(42,90,160,.07)}
 .ltext .lfr h3{margin:0 0 6px;padding:0;border:0}
+/* картинка к шагу курса: сцена над теорией, диалогом или заданиями по картинке; нажатие увеличивает */
+.kimg { margin: 0 0 14px; }
+.kimg img { display: block; width: auto; height: auto; max-width: 100%; max-height: 42vh; margin: 0; border-radius: 14px; cursor: zoom-in; }
+.kimg.big img { max-height: none; cursor: zoom-out; }

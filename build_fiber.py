@@ -20,6 +20,7 @@ def sub(s, a, b):
 os.makedirs(OUT, exist_ok=True)
 for d in ['fonts', 'assets/bob']:
     shutil.copytree(os.path.join(SRC, d), os.path.join(OUT, d), dirs_exist_ok=True)
+shutil.copytree(os.path.join(SRC, 'fiber/la'), os.path.join(OUT, 'assets/la'), dirs_exist_ok=True)   # картинки курса латыни: в ЛингвоБобрик не попадают
 icons = os.path.join(SRC, 'fiber/icons')
 shutil.copytree(icons if os.path.isdir(icons) else os.path.join(SRC, 'icons'), os.path.join(OUT, 'icons'), dirs_exist_ok=True)
 LA = sorted(f for f in os.listdir(SRC) if re.fullmatch(r'kurs-la\d*\.js', f))
