@@ -171,6 +171,7 @@ async function sync() {
     }
     setSync(dirty.size ? 'busy' : 'ok');
     if (!dirty.size && !setts().trfx) setTimeout(trFix, 500);
+    if (!dirty.size) kSeedLa();
   } catch (e) {
     console.warn(e);
     if (!sess) {} else if (!navigator.onLine || e instanceof TypeError) setSync('off');
@@ -2010,6 +2011,28 @@ function kLearn(id, l, s, all) {
   const T = KURS.themes[id], ids = kCards(T, T.les[l].s[s].list).ids, todo = all ? ids : ids.filter(x => (S.card[x].conf || 0) < 4);
   if (todo.length) startStudy({ t: 'ids', ids: todo, title: T.t, k: { id, l, s } }); return todo.length;
 }
+/* LingvoFiber: слова курса лежат на главной колодами по занятиям (класс «Курс латыни»), чтобы их можно было повторять отдельно от курса.
+   Колода занятия создаётся один раз (отметка в настройках kseed), после синхронизации; уже выученные в курсе слова переезжают в неё с прогрессом */
+function kSeedLa() {
+  const K = KS.la; if (!FIBER || !K) return;
+  const done = new Set(setts().kseed || []), add = [], t0 = now(), ids = Object.keys(K.themes), have = new Map();
+  decks().filter(d => d.lang === 'la').forEach(d => cardsOf(d.id).forEach(c => { const k = swapped(c) ? kWKey(c.tr, c.term) : kWKey(c.term, c.tr); if (!have.has(k) || !isFresh(c)) have.set(k, c); }));
+  ids.forEach((tid, ti) => K.themes[tid].les.forEach((L, l) => {
+    const list = L.s.flatMap(x => x.list || []), key = tid + ':' + l; if (!list.length || done.has(key)) return;
+    const did = 'kurs-la-' + tid + '-' + l, old = 'kurs-la-' + tid;
+    if (!S.deck[did]) put('deck', { id: did, name: `Тема ${ti + 1}, занятие ${l + 1}: ${L.t}`, lang: 'la', dir: 'rev', both: 'off', folder: K.folder, created: t0 + ti * 100 + l, used: t0, best: 0 });
+    list.forEach(([w, tr, alt, ex, note], j) => {
+      const k = kWKey(w, tr), c = have.get(k);
+      if (c) { if (c.deck === old) put('card', { ...c, deck: did }); return; }
+      have.set(k, put('card', newCard(did, { id: `kla-${tid}-${l}-${j}`, term: w + (alt && alt.length ? ` (${alt.join(', ')})` : ''), tr, ex: ex || '', note: note || '', created: t0 + l * 1000 + j })));
+    });
+    add.push(key);
+  }));
+  if (!add.length) return;
+  ids.forEach(tid => { const old = 'kurs-la-' + tid; if (S.deck[old] && !cardsOf(old).length) del('deck', old); });   // колода темы из прежней версии, слова из неё разъехались по занятиям
+  saveSet({ kseed: [...done, ...add] });
+  if (!busyView()) render();
+}
 function kStart(id, l, s) {
   setKT(id);
   const S0 = KURS.themes[id].les[l].s[s], k = S0.k, T = KURS.themes[id], all = T.words, o = kOpts(); let qs = null;
@@ -2305,7 +2328,7 @@ new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(typo))).observe(
   render();
   gcImgs(); setTimeout(migrateImgs, 800);
   if (recTok) recoveryModal();
-  if (sess) sync();
+  if (sess) sync(); else kSeedLa();
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
 })();
 })();
