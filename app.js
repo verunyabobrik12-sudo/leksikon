@@ -422,7 +422,7 @@ function bestVoice(list, lang) {
 /* латынь: голоса латыни в устройствах нет, читает итальянский голос. Перед чтением слово переписывается итальянской орфографией
    по классическому произношению (c и g всегда твёрдые, ae → ai, v → u), ударный гласный помечается знаком ударения по закону предпоследнего слога */
 const LA_LONG = { 'ā': 'a', 'ē': 'e', 'ī': 'i', 'ō': 'o', 'ū': 'u', 'ȳ': 'i' }, LA_ACC = { a: 'à', e: 'è', i: 'ì', o: 'ò', u: 'ù' };
-function laWord(w0) {
+function laWord(w0, noAcc) {
   const s = w0.toLowerCase().replace(/ph/g, 'p').replace(/th/g, 't').replace(/rh/g, 'r').replace(/ch/g, 'c').replace(/y/g, 'i'), U = [];
   const base = c => LA_LONG[c] || c, isV = c => !!c && 'aeiou'.includes(base(c));
   for (let i = 0; i < s.length;) {
@@ -441,21 +441,48 @@ function laWord(w0) {
   else if (V.length > 2) { const p = V[V.length - 2], c = U.slice(p + 1, V[V.length - 1]).filter(u => u.s !== 'h'), n = c.reduce((a, u) => a + (u.dbl ? 2 : 1), 0),
     mcl = c.length === 2 && 'bpdtgcf'.includes(c[0].s) && 'lr'.includes(c[1].s); st = U[p].long || (n >= 2 && !mcl) ? p : V[V.length - 3]; }
   return U.map((u, i) => { const x = u.s;
-    if (u.t === 'v') return i === st ? (x.length === 2 ? LA_ACC[x[0]] + (x === 'au' ? 'u' : 'i') : LA_ACC[x]) : x === 'ae' ? 'ai' : x === 'oe' ? 'oi' : x;
+    if (u.t === 'v') return i === st && !noAcc ? (x.length === 2 ? LA_ACC[x[0]] + (x === 'au' ? 'u' : 'i') : LA_ACC[x]) : x === 'ae' ? 'ai' : x === 'oe' ? 'oi' : x;
     if (x === 'h') return '';
     const nx = U[i + 1]; return (x === 'c' || x === 'g') && nx && nx.t === 'v' && (nx.s === 'e' || nx.s === 'i') ? x + 'h' : x; }).join('');
 }
-const laSay = t => String(t).normalize('NFC').replace(/[a-zA-ZāēīōūȳĀĒĪŌŪȲ]+/g, w => laWord(w.normalize('NFC').toLowerCase().replace(/[ĀĒĪŌŪȲ]/g, c => c.toLowerCase())));
+// noAcc: голоса Apple знак ударения внутри слова читают вслух («a accento grave»), им даём слово без знаков
+const laSay = (t, noAcc) => String(t).normalize('NFC').replace(/[a-zA-ZāēīōūȳĀĒĪŌŪȲ]+/g, w => laWord(w.normalize('NFC').toLowerCase().replace(/[ĀĒĪŌŪȲ]/g, c => c.toLowerCase()), noAcc));
+const appleVoice = v => /com\.apple/i.test((v && v.voiceURI) || '') || (!v && /iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent));
+// полный код языка: без голоса iPhone по одному «it» его не находит
+const fullLoc = l => ((HOME_LOC[l] || [l + '-' + l])[0]).replace(/-(\w+)$/, (m, r) => '-' + r.toUpperCase());
+// голоса нужного языка на устройстве нет: говорим, где его скачать, а не молчим. Один раз за запуск
+const VOICE_LANG = { la: 'итальянский', it: 'итальянский', tr: 'турецкий', hi: 'хинди', es: 'испанский', fr: 'французский', de: 'немецкий', en: 'английский', pt: 'португальский', zh: 'китайский' };
+const VOICE_HOW = l => `<p><b>iPhone, iPad:</b> Настройки → Универсальный доступ → Устный контент → Голоса → ${VOICE_LANG[l] ? VOICE_LANG[l][0].toUpperCase() + VOICE_LANG[l].slice(1) : 'нужный язык'}. Скачайте любой голос, кроме шуточных (подойдут Alice, Federica, Luca), и закройте приложение полностью: смахните его вверх в списке открытых.</p>
+  <p><b>Android:</b> Настройки → Специальные возможности → Синтез речи → Google → Установка голосовых данных → ${VOICE_LANG[l] || 'нужный язык'}.</p>
+  <p><b>Windows:</b> Параметры → Время и язык → Речь → Добавить голоса → ${VOICE_LANG[l] || 'нужный язык'}.</p>`;
+let voiceWarned = false;
+function noVoice(lang) {
+  if (voiceWarned) return; voiceWarned = true;
+  const n = VOICE_LANG[lang] || 'нужный';
+  modal(`<h3>Нет ${lang === 'la' ? 'голоса для латыни' : 'голоса'}</h3><p>${lang === 'la' ? 'Латынь читает итальянский голос устройства, а на этом устройстве его нет.' : `На этом устройстве нет голоса «${esc(n)}».`} Голос бесплатный, скачивается один раз и потом работает без интернета.</p>${VOICE_HOW(lang)}<div class="row" style="justify-content:flex-end"><button class="btn pri" data-act="close" autofocus>Понятно</button></div>`);
+}
 function speak(text, lang) {
   if (!text || !window.speechSynthesis) return;
   if (isRu(text) && !CYR_LANGS.includes(lang)) return;   // русский не озвучиваем: учим другой язык
-  if (lang === 'la') { text = laSay(text); lang = 'it'; }
+  const lang0 = lang;
+  if (lang === 'la') lang = 'it';
   try {
+    const list = lang && lang !== 'xx' ? speechSynthesis.getVoices() : [], v = list.length ? bestVoice(list, lang) : null;
+    if (lang0 === 'la') text = laSay(text, appleVoice(v));
     const u = new SpeechSynthesisUtterance(text);
-    if (lang && lang !== 'xx') { u.lang = lang; const v = bestVoice(speechSynthesis.getVoices(), lang); if (v) { u.voice = v; u.lang = v.lang.replace('_', '-'); } }
-    u.rate = setts().rate; speechSynthesis.cancel(); speechSynthesis.speak(u);
+    if (lang && lang !== 'xx') {
+      if (v) { u.voice = v; u.lang = v.lang.replace('_', '-'); }
+      else { u.lang = fullLoc(lang); if (list.length) noVoice(lang0); }   // пустой список: голоса ещё грузятся, предупреждать рано
+    }
+    u.rate = setts().rate;
+    if (speechSynthesis.paused) speechSynthesis.resume();   // после сворачивания iPhone иногда оставляет речь на паузе
+    speechSynthesis.cancel(); speechSynthesis.speak(u);
   } catch (e) {}
 }
+// строка в настройках: каким голосом читается язык приложения
+const voiceLine = l => { if (!canSpeak) return ''; const list = speechSynthesis.getVoices(); if (!list.length) return ''; const v = bestVoice(list, l);
+  return v ? `<p class="sm mut">${l === 'la' ? 'Латынь читает' : 'Читает'} голос ${esc(v.name.replace(/\s*\(.*\)$/, ''))} (${esc(v.lang)}).</p>` : `<p class="sm">${l === 'la' ? 'Для латыни нужен итальянский голос, а на этом устройстве его нет.' : 'Голоса этого языка на устройстве нет.'} <button type="button" class="link sm" data-act="voiceHow" data-l="${l}">Как установить</button></p>`; };
+if (window.speechSynthesis) speechSynthesis.addEventListener && speechSynthesis.addEventListener('voiceschanged', () => { if (view && view.name === 'settings' && !$('#modal').innerHTML) render(); });
 const canSpeak = !!window.speechSynthesis;
 // «Не могу слушать»: задания на слух выключаются на 15 минут на этом устройстве (метро, тишина вокруг)
 const EAR_OFF = PRE + 'earOff', EAR_MIN = 15;
@@ -1209,7 +1236,7 @@ function vSettings() {
       <div class="row sp"><span class="sm">Новые слова брать: <b>${s[NF()] && s[NF()].length ? s[NF()].length === 1 && S.deck[s[NF()][0]] ? esc(S.deck[s[NF()][0]].name) : 'из ' + s[NF()].length + ' ' + pl(s[NF()].length, 'колоды', 'колод', 'колод') : 'из всех колод по порядку'}</b></span><button class="btn sm" data-act="newFromPick">Выбрать</button></div>
       <label class="f">Писать ответ перед оценкой<select id="s-type"><option value="p" ${s.type === 'p' ? 'selected' : ''}>Когда вспоминаю слово на изучаемом языке</option><option value="all" ${s.type === 'all' ? 'selected' : ''}>Всегда</option><option value="off" ${s.type === 'off' ? 'selected' : ''}>Нет, отвечаю вслух</option></select></label>
       <label class="chk"><input type="checkbox" id="s-auto" ${s.auto ? 'checked' : ''} ${canSpeak ? '' : 'disabled'}>Произносить слово автоматически</label>
-      <label class="f">Скорость озвучки<select id="s-rate">${[[0.7, 'медленно'], [0.9, 'спокойно'], [1, 'обычно']].map(([v, l]) => `<option value="${v}" ${s.rate == v ? 'selected' : ''}>${l}</option>`).join('')}</select></label></div>
+      <label class="f">Скорость озвучки<select id="s-rate">${[[0.7, 'медленно'], [0.9, 'спокойно'], [1, 'обычно']].map(([v, l]) => `<option value="${v}" ${s.rate == v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>${OWNL ? voiceLine(OWNL) : ''}</div>
   </div>
   <div style="display:grid;gap:28px">
     <h2 class="sh">Данные</h2><div class="panel"><h3>Перенести из Claude</h3><p class="sm mut">В версии приложения в Claude откройте набор и нажмите «В приложение»: он скопируется. Вставьте его сюда. Подходит и резервная копия из этого приложения.</p>
@@ -1427,7 +1454,7 @@ function demo() {
 const srcFrom = b => { const t = b.dataset.src; return t === 'deck' ? { t, id: b.dataset.id, star: !!b.dataset.star } : t === 'folder' ? { t, f: b.dataset.f } : t === 'loose' ? { t } : t === 'star' ? { t: 'all', star: true } : { t: t || 'all' }; };
 const deckSrc = b => ({ t: 'deck', id: b.dataset.id, star: !!b.dataset.star });
 const A = {
-  home: () => { modal(''); go('home'); }, stats: () => go('stats'), settings: () => { modal(''); go('settings'); },
+  home: () => { modal(''); go('home'); }, voiceHow: b => { voiceWarned = false; noVoice(b.dataset.l); }, stats: () => go('stats'), settings: () => { modal(''); go('settings'); },
   open: b => go('deck', { id: b.dataset.id }),
   newDeck: () => modal(`<h3>Новая колода</h3><label class="f">Название<input type="text" id="nd-name" placeholder="${CASTOR ? 'Unidad 5: viajes' : FIBER ? 'Caput III' : 'Unit 5: Travel'}" autofocus></label><label class="f">Язык слов<select id="nd-lang">${LANGS.map(([c, n]) => `<option value="${c}"${kShow() && c === SP() ? ' selected' : ''}>${n}</option>`).join('')}</select></label><label class="f">Класс (необязательно)<input type="text" id="nd-folder" list="fl" placeholder="Например, Английский B2"></label><datalist id="fl">${folders().map(f => `<option value="${esc(f)}">`).join('')}</datalist><div class="row" style="justify-content:flex-end"><button class="btn" data-act="close">Отмена</button><button class="btn pri" data-act="mkDeck">Создать</button></div><div class="preset">${hasTR() ? `<p class="sm mut">Или готовый класс</p><button class="btn" data-act="preset">Турецкий для переговоров: отели, трансфер, цены, договор, переписка (${TR_WORK.reduce((n, x) => n + x[1].length, 0)} фраз)</button>` : ''}</div>`),
   mkDeck: () => { const d = newDeck($('#nd-name').value.trim(), $('#nd-lang').value, $('#nd-folder').value.trim()); modal(''); go('deck', { id: d.id, focus: true }); },
