@@ -67,9 +67,13 @@ K.note = (st, o) => { if (st.copy) return [{ h: st.h, copy: 1, items: st.copy.ma
       else Object.assign(it, { ru: x.ru, a: x.full });
       used.add(x.key); items.push(it); }
     return { h: G.nh || (G.k === 'T' ? G.l[0].h : NH[kind || 'tr']), ear: kind === 'ear', items }; }).filter(p => p && p.items.length); };
-/* тетрадь добирается до K.noteGoal письменных предложений (без диктанта): сперва банки упражнений этого занятия, потом прошлых занятий темы,
-   потом прошлой темы. Банки берутся только из упражнений, уже пройденных к этой тетради, поэтому незнакомых слов в добавке нет */
+/* тетрадь трудной темы добирается до K.noteGoal письменных предложений (без диктанта): сперва банки упражнений этого занятия, потом прошлых
+   занятий темы, потом прошлой темы. Банки берутся только из упражнений, уже пройденных к этой тетради, поэтому незнакомых слов в добавке нет.
+   Трудная тема: из списка K.hard (Hanna 22.12: «сложности с глаголами в хинди и с аффиксами в турецком») или та, где у ученика меньше 70% верных */
 K.noteGoal = 28;
+K.hard = new Set(['t02', 't03', 't4', 't06', 't07', 't08', 't10', 't12', 't15', 't17',   // турецкий: аффиксы
+  'obyk', 'pov', 'mogu', 'prod', 'sov', 'erg', 'sosl', 'dolg', 'lag', 'mod', 'sgl', 'kauz']);   // хинди: глагол
+const noteHard = (st, o) => { if (K.hard.has(st.gid)) return true; const h = ((o || {}).h || {})[st.gid]; return !!h && h.length >= 6 && h.reduce((a, b) => a + b, 0) / h.length < .7; };
 const note0 = K.note;
 function notePool(st) {
   const ids = K.ROUTE.filter(t => t.les).map(t => t.id); let T = null, l = -1, si = -1;
@@ -83,7 +87,7 @@ function notePool(st) {
   return [[banks(cur), ''], [banks(g), 'Повторение прошлой темы']];
 }
 K.note = (st, o) => {
-  const parts = note0(st, o); if (st.copy) return parts;
+  const parts = note0(st, o); if (st.copy || !noteHard(st, o)) return parts;
   const n0 = () => parts.filter(p => !p.ear).reduce((a, p) => a + p.items.length, 0); if (n0() >= K.noteGoal) return parts;
   const used = new Set(parts.flatMap(p => p.items.map(x => x.key)));
   for (const [list, title] of notePool(st)) {
