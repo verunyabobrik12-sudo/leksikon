@@ -5,11 +5,12 @@ const SYNC_ON = !!(CFG.url && CFG.key);
 // Из одного кода собираются два приложения (build_castor.py): ЛингвоБобрик и LingvoCastor, только испанский.
 // Аккаунт и база общие. Колоды и карточки делятся по языку колоды; счётчики дня, настройки и прогресс грамматики у каждого свои.
 const CASTOR = CFG.app === 'castor', FIBER = CFG.app === 'fiber';   // FIBER: LingvoFiber, только латынь (build_fiber.py)
-const OWNL = CASTOR ? 'es' : FIBER ? 'la' : '';                   // язык отдельного приложения
-const KS = CASTOR ? {} : FIBER ? { la: window.KURSLA } : { tr: window.KURS, hi: window.KURSHI };      // связные курсы: kurs.js — турецкий, kurs-hi.js — хинди
+const DEMO = CFG.app === 'demo';   // демо курса турецкого без входа: только курс и карточки, данные в браузере (build_demo.py)
+const OWNL = CASTOR ? 'es' : FIBER ? 'la' : DEMO ? 'tr' : '';                   // язык отдельного приложения
+const KS = CASTOR ? {} : FIBER ? { la: window.KURSLA } : DEMO ? { tr: window.KURS } : { tr: window.KURS, hi: window.KURSHI };      // связные курсы: kurs.js — турецкий, kurs-hi.js — хинди
 let KURS = KS.tr || KS.la || null;                                            // курс, который открыт сейчас
 const APP = CASTOR ? 'LingvoCastor' : FIBER ? 'LingvoFiber' : 'ЛингвоБобрик';
-const PRE = CASTOR ? 'lc.' : FIBER ? 'lf.' : '';                                 // localStorage общий для всего домена github.io
+const PRE = CASTOR ? 'lc.' : FIBER ? 'lf.' : DEMO ? 'ld.' : '';                                 // localStorage общий для всего домена github.io
 const OWN_KINDS = ['day', 'set', 'gram'];                       // у LingvoCastor в базе они лежат как «es.day» и т. п.
 const SPFX = OWNL ? OWNL + '.' : '';                              // префикс day/set/gram в базе: es. или la.
 const mineAll = d => !!d && (OWNL ? d.lang === OWNL : d.lang !== 'es' && d.lang !== 'la');
@@ -48,7 +49,7 @@ const kvGet = k => idb ? req(store('kv', 'readonly').get(k)) : Promise.resolve(n
 const kvSet = (k, v) => idb ? req(store('kv', 'readwrite').put(v, k)) : Promise.resolve();
 const itemPut = (k, v) => idb ? req(store('items', 'readwrite').put(v, k)).catch(storeErr) : Promise.resolve();
 function itemsAll() { return new Promise((res, rej) => { const out = []; const c = store('items', 'readonly').openCursor(); c.onsuccess = () => { const cur = c.result; if (cur) { out.push([cur.key, cur.value]); cur.continue(); } else res(out); }; c.onerror = () => rej(c.error); }); }
-function openIDB() { return new Promise((res, rej) => { const r = indexedDB.open(CASTOR ? 'lingvocastor' : FIBER ? 'lingvofiber' : 'leksikon', 1); r.onupgradeneeded = () => { const d = r.result; d.createObjectStore('items'); d.createObjectStore('kv'); }; r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); }
+function openIDB() { return new Promise((res, rej) => { const r = indexedDB.open(CASTOR ? 'lingvocastor' : FIBER ? 'lingvofiber' : DEMO ? 'lingvodemo' : 'leksikon', 1); r.onupgradeneeded = () => { const d = r.result; d.createObjectStore('items'); d.createObjectStore('kv'); }; r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); }
 let storeWarned = false;
 function storeErr(e) { console.warn(e); if (!storeWarned) { storeWarned = true; toast('Память устройства переполнена или недоступна'); } }
 
@@ -619,7 +620,7 @@ function drow(d) {
 }
 function legend(st) { return `<div class="leg">${[1, 2, 3, 4, 5].map(k => `<button data-act="filt" data-k="${k}" style="--k:var(--c${k})"><b>${st.by[k]}</b>${RL[k].toLowerCase()}</button>`).join('')}</div>`;
 }
-const hasTR = () => Object.values(S.deck).some(d => mineAll(d) && d.lang === 'tr');
+const hasTR = () => DEMO || Object.values(S.deck).some(d => mineAll(d) && d.lang === 'tr');
 function emptyHome() {
   // до входа в аккаунт — только вход; создание колод, импорт и готовые наборы появляются после входа
   const extra = sess ? `<button data-act="newDeck"><b>Создать колоду</b><span class="mut">Слово, перевод, картинка, пример. Удобнее всего в редакторе списком.</span></button><button data-act="import"><b>Загрузить CSV</b><span class="mut">Таблица из Excel, Numbers, Google Таблиц или экспорт Quizlet: слово, перевод, пример, заметка.</span></button><button data-act="settings"><b>Перенести из Claude</b><span class="mut">Колоды, которые Claude составил по фото, копируются кнопкой «В приложение» и вставляются сюда.</span></button>${CASTOR ? '' : `<button data-act="demo"><b>Посмотреть на примере</b><span class="mut">12 английских слов о путешествиях, часть уже «выучена», чтобы было видно, как работает повторение.</span></button>`}` : '';
@@ -1190,7 +1191,7 @@ function vStats() {
 /* ---------- settings, sync, backup ---------- */
 function vSettings() {
   const s = setts();
-  const acc = !SYNC_ON ? `<p class="mut">Синхронизация ещё не настроена: данные хранятся только на этом устройстве.</p>`
+  const acc = DEMO ? `<p class="mut">Демоверсия без входа: прогресс хранится в этом браузере.</p>` : !SYNC_ON ? `<p class="mut">Синхронизация ещё не настроена: данные хранятся только на этом устройстве.</p>`
     : sess ? `<p>Вы вошли как <b>${esc(sess.user.email)}</b>. Карточки синхронизируются между устройствами, где вы вошли.</p><div class="row"><button class="btn" data-act="syncNow">Синхронизировать сейчас</button><button class="btn" data-act="signOut">Выйти</button></div>`
     : `<p class="mut">Войдите на iPad и на телефоне под одной почтой, и карточки будут одинаковыми. Без сети всё работает, изменения отправятся, когда сеть появится.</p>
       <form id="authf" class="panel" style="background:var(--card);border:1.5px solid var(--line)"><label class="f">Почта<input type="email" id="au-email" autocomplete="username" required value="${esc(lastEmail)}"></label><label class="f">Пароль, не короче 6 символов<input type="password" id="au-pass" autocomplete="current-password" minlength="6" required></label><div class="row"><button class="btn pri">Войти</button><button type="button" class="btn" data-act="signUp">Создать аккаунт</button><button type="button" class="link sm" data-act="forgot">Забыли пароль?</button></div><p class="sm" id="au-msg" role="status"></p></form>`;
@@ -1212,7 +1213,7 @@ function vSettings() {
       <label class="f">Скорость озвучки<select id="s-rate">${[[0.7, 'медленно'], [0.9, 'спокойно'], [1, 'обычно']].map(([v, l]) => `<option value="${v}" ${s.rate == v ? 'selected' : ''}>${l}</option>`).join('')}</select></label></div>
   </div>
   <div style="display:grid;gap:28px">
-    <h2 class="sh">Данные</h2><div class="panel"><h3>Перенести из Claude</h3><p class="sm mut">В версии приложения в Claude откройте набор и нажмите «В приложение»: он скопируется. Вставьте его сюда. Подходит и резервная копия из этого приложения.</p>
+    <h2 class="sh">Данные</h2><div class="panel"${DEMO ? ' hidden' : ''}><h3>Перенести из Claude</h3><p class="sm mut">В версии приложения в Claude откройте набор и нажмите «В приложение»: он скопируется. Вставьте его сюда. Подходит и резервная копия из этого приложения.</p>
       <textarea id="imp" placeholder="Вставьте скопированный набор из Claude"></textarea><div class="row"><button class="btn pri" data-act="doImpJSON">Добавить</button><button class="btn" data-act="pickBackup">Из файла…</button></div></div>
     <div class="panel"><h3>Резервная копия</h3><p class="sm mut">Файл со всеми классами, колодами, карточками и прогрессом. Сохраните его в «Файлы» или iCloud Drive.</p><div class="row"><button class="btn" data-act="backup">Сохранить копию</button></div></div>
     <p class="sm mut">Приложение работает без интернета.</p>${standalone() ? '' : '<button class="btn" data-act="install">Установить как приложение</button>'}
@@ -1468,12 +1469,12 @@ const A = {
   addMenu: () => modal(`<h3>Добавить</h3><div class="menu">
     <button data-act="newDeck"><b>Новая колода</b><span class="sm mut">пустой, слова вписываете сами</span></button>
     <button data-act="import"><b>Импорт CSV или списка</b><span class="sm mut">из Excel, Numbers, Google Таблиц, Quizlet</span></button>
-    <button data-act="settings"><b>Колода из Claude или резервная копия</b><span class="sm mut">в Настройках, раздел «Данные»</span></button>
+    <button data-act="settings"><b>${DEMO ? 'Резервная копия' : 'Колода из Claude или резервная копия'}</b><span class="sm mut">в Настройках, раздел «Данные»</span></button>
     ${S.deck.hi01 || !hasTR() || SP() !== 'hi' ? '' : `<button data-act="loadHI"><b>Хинди: вернуть забытое</b><span class="sm mut">30 карточек деванагари: слова, формы и фразы</span></button>`}
     ${S.deck.bh01 || !hasTR() || SP() !== 'hi' ? '' : `<button data-act="loadHI2"><b>Мои слова хинди из Brainscape</b><span class="sm mut">45 колод, 1380 карточек: опечатки исправлены, у существительных указан род</span></button>`}
-    ${S.deck.ist01a || !hasTR() || SP() === 'hi' ? '' : `<button data-act="loadIST"><b>Готовый набор: учебник İstanbul A1</b><span class="sm mut">50 колод по урокам 1A–6C, 2011 карточек: слова из текстов, диалогов и тетради</span></button>`}
-    ${S.deck.bs19336738 || !hasTR() || SP() === 'hi' ? '' : `<button data-act="loadTR"><b>Готовый набор: турецкий A1</b><span class="sm mut">21 колода, 967 карточек: Hitit, İstanbul, Лингуст, Duolingo, «Еда»</span></button>`}
-    ${decks().some(d => d.folder === TR_FOLDER) || !hasTR() || SP() === 'hi' ? '' : `<button data-act="preset"><b>Турецкий для переговоров</b><span class="sm mut">готовый класс: отели, трансфер, цены, договор, переписка</span></button>`}
+    ${DEMO || S.deck.ist01a || !hasTR() || SP() === 'hi' ? '' : `<button data-act="loadIST"><b>Готовый набор: учебник İstanbul A1</b><span class="sm mut">50 колод по урокам 1A–6C, 2011 карточек: слова из текстов, диалогов и тетради</span></button>`}
+    ${DEMO || S.deck.bs19336738 || !hasTR() || SP() === 'hi' ? '' : `<button data-act="loadTR"><b>Готовый набор: турецкий A1</b><span class="sm mut">21 колода, 967 карточек: Hitit, İstanbul, Лингуст, Duolingo, «Еда»</span></button>`}
+    ${DEMO || decks().some(d => d.folder === TR_FOLDER) || !hasTR() || SP() === 'hi' ? '' : `<button data-act="preset"><b>Турецкий для переговоров</b><span class="sm mut">готовый класс: отели, трансфер, цены, договор, переписка</span></button>`}
     <button data-act="multi"><b>Учить несколько колод сразу</b><span class="sm mut">отметить нужные и учить вместе</span></button></div>
     <div class="row" style="justify-content:flex-end"><button class="btn" data-act="close">Закрыть</button></div>`),
   deckMore: () => { const d = S.deck[view.id], st = stats(cardsOf(d.id)), stars = cardsOf(d.id).filter(c => c.star).length; modal(`<h3>${esc(d.name)}</h3><div class="menu">
@@ -1606,7 +1607,7 @@ const GR = { idx: null, key: null, pages: {}, busy: null, err: '', pre: false };
 const b64e = u => { let s = ''; const a = new Uint8Array(u); for (let i = 0; i < a.length; i += 0x8000) s += String.fromCharCode.apply(null, a.subarray(i, i + 0x8000)); return btoa(s); };
 const b64d = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 const gOn = () => !!setts().gk && GDIRS.includes(setts().gd || 'g');
-const gShow = () => CASTOR || gOn() || hasTR();
+const gShow = () => !DEMO && (CASTOR || gOn() || hasTR());
 async function gKeyOf(raw) { return crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['decrypt']); }
 async function gOpen(buf, key) {
   const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: buf.slice(0, 12) }, key, buf.slice(12));
