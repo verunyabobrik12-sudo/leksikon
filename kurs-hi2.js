@@ -106,7 +106,10 @@ K.note = (st, o) => {
   }
   return parts;
 };
-K.make = (gens, n, o) => { const b = gens.filter(isB), r = gens.filter(g => !isB(g)); if (!b.length) return make0(r, n, o); if (!r.length) return makeB(b, n, o); const k = Math.max(1, Math.round(n * Math.min(.75, b.length / gens.length))); return shuf([...makeB(b, k, o), ...make0(r, n - k, o)]); };
+const make1 = (gens, n, o) => { const b = gens.filter(isB), r = gens.filter(g => !isB(g)); if (!b.length) return make0(r, n, o); if (!r.length) return makeB(b, n, o); const k = Math.max(1, Math.round(n * Math.min(.75, b.length / gens.length))); return shuf([...makeB(b, k, o), ...make0(r, n - k, o)]); };
+/* одна фраза — один раз за упражнение: если фраз мало, упражнение короче, а не та же фраза в другом виде (Hanna 22.12) */
+const qKey = q => q.t === 'match' ? null : String(q.ru || q.tr || q.q || q.a[0]).trim().toLowerCase();
+K.make = (gens, n, o) => { const seen = new Set(); return make1(gens, n, o).filter(q => { const k = qKey(q); if (k === null) return true; if (seen.has(k)) return false; seen.add(k); return true; }); };
 const { nrm, soft } = C;
 K.check = (v, q) => {
   if (!q.bk) return check0(v, q);
