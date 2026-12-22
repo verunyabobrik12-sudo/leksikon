@@ -66,7 +66,7 @@ K.note = (st, o) => { if (st.copy) return [{ h: st.h, copy: 1, items: st.copy.ma
       else if (kind === 'ear') Object.assign(it, { say: x.full, a: x.full, tr: x.ru });
       else Object.assign(it, { ru: x.ru, a: x.full });
       used.add(x.key); items.push(it); }
-    return { h: G.k === 'T' ? G.l[0].h : NH[kind || 'tr'], ear: kind === 'ear', items }; }).filter(p => p && p.items.length); };
+    return { h: G.nh || (G.k === 'T' ? G.l[0].h : NH[kind || 'tr']), ear: kind === 'ear', items }; }).filter(p => p && p.items.length); };
 K.make = (gens, n, o) => { const b = gens.filter(isB), r = gens.filter(g => !isB(g)); if (!b.length) return make0(r, n, o); if (!r.length) return makeB(b, n, o); const k = Math.max(1, Math.round(n * Math.min(.75, b.length / gens.length))); return shuf([...makeB(b, k, o), ...make0(r, n - k, o)]); };
 const { nrm, soft } = C;
 K.check = (v, q) => {
@@ -103,7 +103,7 @@ E.text = (t, tx, qs) => ({ k: 'text', t, tx: lines(tx), qs: lines(qs).map(l => {
 E.dlg = (t, s) => ({ k: 'dlg', t, lines: lines(s).map(l => { const [a, b] = two(l, ': '); if (a !== '—') return [a, b]; const [ru, hi] = two(b, ' = '); return ['', ru, hi.split(' // ').map(nfc)]; }) });
 E.free = (t, task, sample) => ({ k: 'free', t, task, sample: nfc(sample) });
 const KIND = { S: null, T: 'T', R: 'R', P: 'P' };
-E.bank = (id, hint, banks) => { const B = BANK[id] = BANK[id] || {}; Object.entries(banks).forEach(([n, b]) => { const k = Object.keys(b).find(x => x !== 'hint'); B[n] = { k, l: parse[k](b[k]), hint: b.hint || hint }; }); };
+E.bank = (id, hint, banks) => { const B = BANK[id] = BANK[id] || {}; Object.entries(banks).forEach(([n, b]) => { const k = Object.keys(b).find(x => x !== 'hint' && x !== 'nh'); B[n] = { k, l: parse[k](b[k]), hint: b.hint || hint, nh: b.nh }; }); };
 /* 'a:gap,spot p' → ['id.a.gap', 'id.a.spot', 'id.p.P'] */
 E.gens = (id, s) => s.split(/\s+/).flatMap(x => { const [n, t] = x.split(':'), b = BANK[id][n]; if (!b) throw new Error(id + ' нет банка ' + n); return (KIND[b.k] ? [KIND[b.k]] : t.split(',')).map(k => `${id}.${n}.${k}`); });
 E.note = (note, t) => ({ k: 'note', t: t || 'В тетрадь', note });

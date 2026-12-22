@@ -74,7 +74,7 @@ K.put({
       Venusia => краткий | долгий по положению | долгий по природе
       amīcus => долгий по природе: ī | краткий | долгий по положению
       dominus => краткий | долгий по природе | долгий по положению`] },
-    es: { hint: 'est при одном подлежащем, sunt при двух и больше.', S: `
+    es: { nh: 'Короткие фразы: переведите на латынь', hint: 'est при одном подлежащем, sunt при двух и больше.', S: `
       Quīntus {est|sunt|nōn} puer. = Квинт — мальчик.
       Pullia nūtrīx {est|sunt|et}. = Пуллия — кормилица.
       Pater et fīlius in hortō {sunt|est|nōn}. = Отец и сын в саду.
@@ -93,7 +93,7 @@ K.put({
       Vīta {bona|bonus|bonum} est. = Жизнь хороша.
       Vīlla {magna|magnus|magnum} nōn est, sed hortus {magnus|magna|magnum} est. = Усадьба не большая, но сад большой.
       Pater et māter in oppidō {sunt|est|ibi}. = Отец и мать в городке.` },
-    v: { hint: 'Глагол в 3-м лице кончается на -t и обычно стоит в конце предложения.', S: `
+    v: { nh: 'Короткие фразы: переведите на латынь', hint: 'Глагол в 3-м лице кончается на -t и обычно стоит в конце предложения.', S: `
       Dāvus in hortō {dormit|cantat|labōrat}. = Дав спит в саду.
       Pullia in culīnā {labōrat|dormit|rīdet}. = Пуллия работает на кухне.
       Quīntus in hortō {cantat|clāmat|currit}. = Квинт поёт в саду.
@@ -162,7 +162,7 @@ K.put({
       Brundisium => di
       Philippī => lip
       Lūcrētius => crē`] },
-    big1: { S: `
+    big1: { nh: 'Длинные фразы: переведите на латынь', S: `
       Quīntus est puer Rōmānus parvus, sed nōn fessus. = Квинт — маленький римский мальчик, но не усталый.
       Pater nōn est in hortō et nōn est in culīnā: pater in oppidō est. = Отца нет ни в саду, ни на кухне: отец в городке.
       Ubi sunt māter et fīlia? Māter et fīlia in vīllā sunt. = Где мать и дочь? Мать и дочь в усадьбе.
@@ -175,7 +175,7 @@ K.put({
       In vīllā est aqua, et in hortō est capella. = В усадьбе есть вода, а в саду коза. // In vīllā est aqua, sed in hortō est capella.
       Fīlius et fīlia in hortō sunt, sed nūtrīx in culīnā est. = Сын и дочь в саду, а кормилица на кухне.
       Vīta in oppidō bona est, sed vīta in vīllā semper bona est. = Жизнь в городке хорошая, но жизнь в усадьбе всегда хорошая.` },
-    big2: { S: `
+    big2: { nh: 'Длинные фразы: переведите на латынь', S: `
       Hodiē pater in oppidō labōrat, sed Quīntus in hortō cantat. = Сегодня отец работает в городке, а Квинт поёт в саду. // Hodiē pater in oppidō labōrat, et Quīntus in hortō cantat.
       Dāvus iterum dormit, et Pullia clāmat. = Дав снова спит, и Пуллия кричит.
       Subitō capella clāmat et currit. = Вдруг коза кричит и бежит.
@@ -304,7 +304,7 @@ K.put({
       aquarelle => aqua
       salut => salvē
       où => ubi`] },
-    au1: { hint: 'Подлинная латынь: слова в скобках подсказаны. Порядок слов можно взять обычный.', S: `
+    au1: { nh: 'Подлинная латынь: переведите, слова в скобках подсказаны', hint: 'Подлинная латынь: слова в скобках подсказаны. Порядок слов можно взять обычный.', S: `
       Īra furor brevis est. = Гнев — краткое безумие (гнев īra, безумие furor, краткий brevis). Гораций, «Послания» I, 2, 62
       Est modus in rēbus. = Есть мера в вещах (мера modus, в вещах in rēbus). Гораций, «Сатиры» I, 1, 106
       Ibi victōria, ubi concordia. = Там победа, где согласие (победа victōria, согласие concordia). Римская пословица
@@ -399,7 +399,7 @@ K.put({
       taverne => taberna
       mercantile => mercātor
       bien => bene`] },
-    fo: { hint: 'Связка est не опускается; прилагательное согласуется с существительным: pānis bonus, vīnum bonum, taberna parva.', S: `
+    fo: { nh: 'На рынке: переведите на латынь', hint: 'Связка est не опускается; прилагательное согласуется с существительным: pānis bonus, vīnum bonum, taberna parva.', S: `
       Pānis {bonus|bona|bonum} est. = Хлеб хороший.
       Vīnum {bonum|bonus|bona} est. = Вино хорошее.
       Taberna {parva|parvus|parvum} est. = Лавка маленькая.
@@ -412,7 +412,7 @@ K.put({
       {Quantī|Quis|Ubi} cōnstat vīnum? = Сколько стоит вино?
       Ubi est taberna? Taberna in {forō|hortō|culīnā} est. = Где лавка? Лавка на рынке.
       Hodiē Pullia in forō {emit|vendit|sedet}. = Сегодня Пуллия делает покупки на рынке. // Hodiē Pullia in forō emit.` },
-    au2: { hint: 'Подлинная латынь: слова в скобках подсказаны. Порядок слов можно взять обычный.', S: `
+    au2: { nh: 'Подлинная латынь: переведите, слова в скобках подсказаны', hint: 'Подлинная латынь: слова в скобках подсказаны. Порядок слов можно взять обычный.', S: `
       Tempus fugit. = Время бежит (время tempus, бежит, убегает fugit). По Вергилию, «Георгики» III, 284
       Hīc habitat fēlīcitās. = Здесь живёт счастье (здесь hīc, живёт habitat, счастье fēlīcitās). Надпись в Помпеях
       Quandōque bonus dormītat Homērus. = Иногда дремлет и славный Гомер (иногда quandōque, дремлет dormītat, Гомер Homērus). Гораций, «Наука поэзии» 359
@@ -429,6 +429,24 @@ K.put({
       … summa diēs. => Venit = Пришёл последний день. Вергилий
       … vacuus cōram latrōne viātor. => Cantat = Путник с пустым кошельком поёт и перед разбойником. Ювенал
       Quandōque … dormītat Homērus. => bonus = Иногда дремлет и славный Гомер. Гораций`] },
+    nt1: { T: ['Переведите на русский', `
+      Ubi est Pullia? Pullia in culīnā est, sed Dāvus in hortō est. => Где Пуллия? Пуллия на кухне, а Дав в саду.
+      Vīlla parva est, sed hortus magnus et bonus est. => Усадьба маленькая, но сад большой и хороший.
+      Quis est in viā? Fēmina et puella in viā sunt. => Кто на дороге? На дороге женщина и девочка.
+      Flaccus nōn est servus Rōmānus: Flaccus lībertīnus est. => Флакк не римский раб: Флакк вольноотпущенник.
+      Aqua in culīnā nōn est: aqua ibi est, in hortō. => На кухне воды нет: вода там, в саду.
+      Salvē, Pullia! Quid agis? — Bene! Vīta in vīllā bona est. => Здравствуй, Пуллия! Как дела? — Хорошо! Жизнь в усадьбе хорошая.
+      Ecce pater et māter! Fīlius et fīlia in oppidō nōn sunt. => Вот отец и мать! Сына и дочери в городке нет.
+      Capella in hortō est: capella nōn parva, sed magna est. => Коза в саду: коза не маленькая, а большая.`] },
+    nt2: { T: ['Переведите на русский', `
+      Hodiē pater in forō labōrat, et Quīntus in viā currit. => Сегодня отец работает на рынке, а Квинт бежит по дороге.
+      Mercātor clāmat: «Piscis magnus! Pānis bonus!» => Торговец кричит: «Рыба большая! Хлеб хороший!»
+      Pullia emit, sed nōn rīdet: pretium magnum est. => Пуллия делает покупки, но не смеётся: цена большая.
+      Subitō capella venit et in forō currit. => Вдруг приходит коза и бегает по рынку.
+      Dāvus iterum dormit, sed mox pater venit. => Дав снова спит, но скоро придёт отец.
+      Vīnum cārum est, sed pānis vīlis est. => Вино дорогое, а хлеб дешёвый.
+      Quantī cōnstat piscis? Piscis nōn cārus est. => Сколько стоит рыба? Рыба не дорогая.
+      Puella in hortō sedet et cantat, et puer rīdet. => Девочка сидит в саду и поёт, а мальчик смеётся.`] },
     p: { P: ['Соедините глагол и перевод', `
       labōrat = работает
       dormit = спит
@@ -502,7 +520,7 @@ K.put({
         > Per aspera ad astra. = Через тернии к звёздам. Пословица, восходит к Сенеке
         > Exēgī monumentum aere perennius. = Я воздвиг памятник прочнее меди. Гораций, «Оды» III, 30: этим стихотворением кончается наш курс`),
     ] },
-    { t: 'Кто где', note: 'es:tr 4, big1:tr 4', s: [
+    { t: 'Кто где', note: 'es:tr 10, big1:tr 8, au1:tr 4, nt1 8', s: [
       w(`puer = Мальчик ;  ; мужской род; фр. puéril «ребяческий»
         puella = Девочка ;  ; женский род
         pater = Отец ;  ; мужской род; фр. père
@@ -606,7 +624,7 @@ K.put({
         > Lūcānus an Āppulus anceps = луканец или апулиец, не разберёшь (Сатиры II, 1, 34)
         Сегодня это город Веноза в Базиликате. Там показывают «дом Горация», хотя на деле это остатки римских терм, и стоит памятник поэту. Имена Флакка, Пуллии и Дава в нашем рассказе взяты из жизни и стихов Горация; подробности домашней жизни мы додумали, но так, чтобы они не спорили с тем, что о нём известно.`),
     ] },
-    { t: 'Кто что делает', note: 'v:tr 4, big2:tr 4', s: [
+    { t: 'Кто что делает', note: 'v:tr 7, fo:tr 5, big2:tr 8, au2:tr 4, nt2 6', s: [
       w(`labōrat = Работает ;  ; фр. labourer «пахать»
         dormit = Спит ;  ; фр. dormir
         sedet = Сидит
