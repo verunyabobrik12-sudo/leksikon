@@ -86,7 +86,13 @@ K.put({
       Pullia et Dāvus in vīllā {sunt|est|ubi}. = Пуллия и Дав в усадьбе.
       Servus {semper|nōn|ubi} fessus est. = Раб всегда устал.
       Flaccus {lībertīnus|lībertīnī|vīlla} est. = Флакк — вольноотпущенник.
-      Fīlia in hortō {est|sunt|ecce}. = Дочь в саду.` },
+      Fīlia in hortō {est|sunt|ecce}. = Дочь в саду.
+      Aqua in culīnā {est|sunt|ubi}. = Вода на кухне.
+      Ubi est aqua? Aqua {ibi|ubi|quis} est. = Где вода? Вода там.
+      Via {nōn|et|ita} magna est. = Дорога не большая.
+      Vīta {bona|bonus|bonum} est. = Жизнь хороша.
+      Vīlla {magna|magnus|magnum} nōn est, sed hortus {magnus|magna|magnum} est. = Усадьба не большая, но сад большой.
+      Pater et māter in oppidō {sunt|est|ibi}. = Отец и мать в городке.` },
     v: { hint: 'Глагол в 3-м лице кончается на -t и обычно стоит в конце предложения.', S: `
       Dāvus in hortō {dormit|cantat|labōrat}. = Дав спит в саду.
       Pullia in culīnā {labōrat|dormit|rīdet}. = Пуллия работает на кухне.
@@ -99,7 +105,11 @@ K.put({
       Puella in vīllā {sedet|venit|clāmat}. = Девочка сидит в усадьбе.
       Servus {iterum|subitō|mox} dormit. = Раб снова спит.
       Nūtrīx {nōn|et|sed} rīdet. = Кормилица не смеётся.
-      Fīlius in oppidō {ambulat|dormit|cēnat}. = Сын гуляет по городку.` },
+      Fīlius in oppidō {ambulat|dormit|cēnat}. = Сын гуляет по городку.
+      Mercātor {vendit|emit|dormit}. = Торговец продаёт.
+      Pullia in forō {emit|vendit|cantat}. = Пуллия делает покупки на рынке.
+      Dāvus in viā {currit|sedet|cēnat}. = Дав бежит по дороге.
+      Pater hodiē in forō {labōrat|dormit|rīdet}. = Отец сегодня работает на рынке.` },
     m1: { hint: 'Смотрите на каждое слово: est или sunt, где стоит nōn, кто и где.', R: ['Что это значит?', `
       Pullia et Dāvus in vīllā sunt. => Пуллия и Дав в усадьбе. | Пуллия и Дав в саду. | Пуллия в усадьбе, а Дав нет. | Пуллии и Дава нет в усадьбе.
       Dāvus nōn est in culīnā. => Дава нет на кухне. | Дав на кухне. | На кухне не Дав, а Пуллия. | Дава нет в саду.
@@ -137,7 +147,21 @@ K.put({
       subitō => su
       candēla => dē
       fenestra => nes
-      magister => gis`] },
+      magister => gis
+      Cicerō => Ci
+      Vergilius => gi
+      Horātius => rā
+      Ovidius => vi
+      Augustus => gus
+      Catullus => tul
+      Minerva => ner
+      Neptūnus => tū
+      Rōmulus => Rō
+      Maecēnās => cē
+      Athēnae => thē
+      Brundisium => di
+      Philippī => lip
+      Lūcrētius => crē`] },
     big1: { S: `
       Quīntus est puer Rōmānus parvus, sed nōn fessus. = Квинт — маленький римский мальчик, но не усталый.
       Pater nōn est in hortō et nōn est in culīnā: pater in oppidō est. = Отца нет ни в саду, ни на кухне: отец в городке.
@@ -145,7 +169,12 @@ K.put({
       Ecce servus Dāvus: bonus est, sed semper fessus est. = Вот раб Дав: он хороший, но всегда усталый.
       Quis est in hortō? Fīlius et servus. = Кто в саду? Сын и раб. // Quis in hortō est? Fīlius et servus.
       Vīlla parva est, sed hortus magnus est. = Усадьба маленькая, но сад большой.
-      Flaccus nōn est servus: Flaccus est lībertīnus, sed Dāvus est servus. = Флакк не раб: Флакк вольноотпущенник, а Дав раб. // Flaccus nōn est servus: Flaccus est lībertīnus, et Dāvus est servus.` },
+      Flaccus nōn est servus: Flaccus est lībertīnus, sed Dāvus est servus. = Флакк не раб: Флакк вольноотпущенник, а Дав раб. // Flaccus nōn est servus: Flaccus est lībertīnus, et Dāvus est servus.
+      Ubi est via? Via ibi est, sed nōn magna est. = Где дорога? Дорога там, но она не большая.
+      Salvē, Pullia! Quid agis? Bene! = Здравствуй, Пуллия! Как дела? Хорошо!
+      In vīllā est aqua, et in hortō est capella. = В усадьбе есть вода, а в саду коза. // In vīllā est aqua, sed in hortō est capella.
+      Fīlius et fīlia in hortō sunt, sed nūtrīx in culīnā est. = Сын и дочь в саду, а кормилица на кухне.
+      Vīta in oppidō bona est, sed vīta in vīllā semper bona est. = Жизнь в городке хорошая, но жизнь в усадьбе всегда хорошая.` },
     big2: { S: `
       Hodiē pater in oppidō labōrat, sed Quīntus in hortō cantat. = Сегодня отец работает в городке, а Квинт поёт в саду. // Hodiē pater in oppidō labōrat, et Quīntus in hortō cantat.
       Dāvus iterum dormit, et Pullia clāmat. = Дав снова спит, и Пуллия кричит.
@@ -153,7 +182,253 @@ K.put({
       Mox pater venit, et Dāvus iterum labōrat. = Скоро придёт отец, и Дав снова работает.
       Puella in culīnā sedet et rīdet. = Девочка сидит на кухне и смеётся.
       Ubi est pater? Pater in oppidō ambulat. = Где отец? Отец гуляет по городку.
-      Puer nōn dormit: puer cēnat. = Мальчик не спит: мальчик ужинает.` },
+      Puer nōn dormit: puer cēnat. = Мальчик не спит: мальчик ужинает.
+      Mercātor in forō clāmat, sed Pullia nōn rīdet. = Торговец кричит на рынке, но Пуллия не смеётся.
+      Hodiē Pullia in forō emit, et mercātor vendit. = Сегодня Пуллия делает покупки на рынке, а торговец продаёт.
+      Pānis vīlis est, sed vīnum cārum est. = Хлеб дешёвый, а вино дорогое.
+      Quīntus in tabernā sedet, sed nōn cēnat. = Квинт сидит в лавке, но не ужинает.
+      Subitō Dāvus venit et iterum in tabernā dormit. = Вдруг приходит Дав и снова спит в лавке.` },
+    sp: { T: ['Запишите латинскими буквами то, что слышите. Долготы можно не ставить', `
+      [кви́нтус] => Quīntus
+      [ки́керо:] => Cicerō
+      [ка́йсар] => Caesar
+      [wи́:лла] => vīlla
+      [пуэ́лла] => puella
+      [ге́мма] => gemma
+      [кwис] => quis
+      [йам] => iam
+      [по́йна] => poena
+      [а́урум] => aurum
+      [ку́ли:на] => culīna
+      [wену́сиа] => Venusia
+      [ка́пелла] => capella
+      [ро́са] => rosa
+      [на́:тио:] => nātiō
+      [кэ́нат] => cēnat
+      [ма́гистер] => magister
+      [са́лwе:] => salvē
+      [йу́:лиус] => Iūlius
+      [кwид а́гис] => quid agis`] },
+    w1a: { hint: 'Долготы можно не ставить. Сочетания с in пишите целиком, как в карточке.', T: ['Как это по-латыни?', `
+      мальчик => puer
+      девочка => puella
+      отец => pater
+      мать => māter
+      сын => fīlius
+      дочь => fīlia
+      раб => servus
+      женщина => fēmina
+      усадьба => vīlla
+      сад => hortus
+      кухня => culīna
+      городок => oppidum
+      коза => capella
+      кормилица => nūtrīx
+      дорога => via
+      вода => aqua
+      земля => terra
+      жизнь => vīta
+      где => ubi
+      кто => quis
+      там => ibi
+      вот => ecce
+      но => sed
+      всегда => semper
+      большой => magnus
+      маленький => parvus
+      хороший => bonus
+      усталый => fessus
+      вольноотпущенник => lībertīnus
+      здравствуй => salvē
+      прощай => valē
+      хорошо => bene
+      как дела? => quid agis
+      нет, вовсе нет => minimē
+      да => ita
+      в саду => in hortō
+      на кухне => in culīnā
+      в усадьбе => in vīllā`] },
+    w1b: { hint: 'Пишите по-русски одним словом или как в карточке.', T: ['Что это значит? Напишите по-русски', `
+      puer => мальчик // ребёнок
+      puella => девочка // девушка
+      pater => отец
+      māter => мать
+      fīlius => сын
+      fīlia => дочь
+      servus => раб // слуга
+      fēmina => женщина
+      vīlla => усадьба // загородный дом // вилла
+      hortus => сад
+      culīna => кухня
+      oppidum => городок // город
+      capella => коза // козочка
+      nūtrīx => кормилица // няня
+      via => дорога // путь
+      aqua => вода
+      terra => земля
+      vīta => жизнь
+      ubi => где
+      quis => кто
+      ibi => там
+      ecce => вот
+      sed => но // а
+      semper => всегда
+      magnus => большой // великий
+      parvus => маленький // небольшой
+      bonus => хороший // добрый
+      fessus => усталый // уставший
+      Rōmānus => римский // римлянин
+      lībertīnus => вольноотпущенник
+      valē => прощай // до свидания // будь здоров
+      bene => хорошо
+      minimē => нет // вовсе нет
+      ita => да // так`] },
+    w1f: { hint: 'Французское слово выросло из латинского: ищите общий корень.', T: ['Какое латинское слово живёт во французском слове? Напишите его', `
+      père => pater
+      mère => māter
+      fils => fīlius
+      fille => fīlia
+      femme => fēmina
+      cuisine => culīna
+      nourrice => nūtrīx
+      ville => vīlla
+      horticulture => hortus
+      bon => bonus
+      magnifique => magnus
+      serf => servus
+      romain => Rōmānus
+      puéril => puer
+      terre => terra
+      voie => via
+      vie => vīta
+      aquarelle => aqua
+      salut => salvē
+      où => ubi`] },
+    au1: { hint: 'Подлинная латынь: слова в скобках подсказаны. Порядок слов можно взять обычный.', S: `
+      Īra furor brevis est. = Гнев — краткое безумие (гнев īra, безумие furor, краткий brevis). Гораций, «Послания» I, 2, 62
+      Est modus in rēbus. = Есть мера в вещах (мера modus, в вещах in rēbus). Гораций, «Сатиры» I, 1, 106
+      Ibi victōria, ubi concordia. = Там победа, где согласие (победа victōria, согласие concordia). Римская пословица
+      Ubi bene, ibi patria. = Где хорошо, там и родина (родина patria). Пословица по Цицерону, «Тускуланские беседы» V, 108
+      Fortūna caeca est. = Судьба слепа (судьба fortūna, слепая caeca). Цицерон, «О дружбе» 54
+      Nōmen est ōmen. = Имя — знак судьбы (имя nōmen, знак судьбы ōmen). Пословица по Плавту, «Перс» 625
+      Lupus in fābulā. = Лёгок на помине, буквально «волк в сказке» (волк lupus, в сказке in fābulā). Теренций, «Братья» 537
+      Mēns sāna in corpore sānō. = Здоровый дух в здоровом теле (дух mēns, здоровый sāna, в здоровом теле in corpore sānō). Ювенал, «Сатиры» X, 356
+      Salvē, lucrum! = Здравствуй, прибыль! (прибыль lucrum). Надпись на пороге дома в Помпеях
+      Errāre hūmānum est. = Ошибаться свойственно человеку (ошибаться errāre, человеческое hūmānum). Пословица по Сенеке` },
+    au1t: { T: ['Впишите пропущенное слово в подлинной латинской фразе', `
+      Īra furor brevis … . => est = Гнев — краткое безумие. Гораций
+      … modus in rēbus. => Est = Есть мера в вещах. Гораций
+      Ibi victōria, … concordia. => ubi = Там победа, где согласие. Пословица
+      Ubi bene, … patria. => ibi = Где хорошо, там и родина. Пословица
+      Fortūna caeca … . => est = Судьба слепа. Цицерон
+      Lupus … fābulā. => in = Волк в сказке, то есть лёгок на помине. Теренций
+      … , lucrum! => Salvē = Здравствуй, прибыль! Надпись в Помпеях
+      Mēns sāna … corpore sānō. => in = Здоровый дух в здоровом теле. Ювенал`] },
+    w2a: { hint: 'Долготы можно не ставить.', T: ['Как это по-латыни?', `
+      работает => labōrat
+      спит => dormit
+      сидит => sedet
+      поёт => cantat
+      кричит => clāmat
+      смеётся => rīdet
+      бежит => currit
+      приходит => venit
+      гуляет => ambulat
+      ужинает => cēnat
+      покупает => emit
+      продаёт => vendit
+      сегодня => hodiē
+      скоро => mox
+      вдруг => subitō
+      снова => iterum
+      площадь, рынок => forum
+      лавка => taberna
+      торговец => mercātor
+      хлеб => pānis
+      вино => vīnum
+      рыба => piscis
+      яблоко, плод => pōmum
+      цена => pretium
+      дорогой => cārus
+      дешёвый => vīlis
+      сколько стоит? => quantī cōnstat`] },
+    w2b: { hint: 'Пишите по-русски так, как в карточке.', T: ['Что это значит? Напишите по-русски', `
+      labōrat => работает // трудится
+      dormit => спит
+      sedet => сидит
+      cantat => поёт
+      clāmat => кричит
+      rīdet => смеётся
+      currit => бежит // бегает
+      venit => приходит // приходит
+      ambulat => гуляет // ходит
+      cēnat => ужинает
+      emit => покупает
+      vendit => продаёт
+      hodiē => сегодня
+      mox => скоро
+      subitō => вдруг // внезапно
+      iterum => снова // опять
+      taberna => лавка // таверна // магазин
+      mercātor => торговец // купец
+      pānis => хлеб
+      vīnum => вино
+      piscis => рыба
+      pōmum => яблоко // плод // фрукт
+      pretium => цена
+      cārus => дорогой
+      vīlis => дешёвый`] },
+    w2f: { hint: 'Французское слово выросло из латинского: ищите общий корень.', T: ['Какое латинское слово живёт во французском слове? Напишите его', `
+      dormir => dormit
+      chanter => cantat
+      courir => currit
+      venir => venit
+      rire => rīdet
+      labourer => labōrat
+      réclamer => clāmat
+      ambulance => ambulat
+      subit => subitō
+      vendre => vendit
+      pomme => pōmum
+      poisson => piscis
+      pain => pānis
+      vin => vīnum
+      prix => pretium
+      cher => cārus
+      vil => vīlis
+      taverne => taberna
+      mercantile => mercātor
+      bien => bene`] },
+    fo: { hint: 'Связка est не опускается; прилагательное согласуется с существительным: pānis bonus, vīnum bonum, taberna parva.', S: `
+      Pānis {bonus|bona|bonum} est. = Хлеб хороший.
+      Vīnum {bonum|bonus|bona} est. = Вино хорошее.
+      Taberna {parva|parvus|parvum} est. = Лавка маленькая.
+      Piscis {magnus|magna|magnum} est. = Рыба большая.
+      Pretium {parvum|parvus|parva} est. = Цена маленькая.
+      Mercātor in forō {clāmat|cēnat|dormit}. = Торговец кричит на рынке.
+      Mercātor {vendit|emit|venit}, Pullia {emit|vendit|venit}. = Торговец продаёт, Пуллия покупает.
+      Pānis {nōn|ubi|quis} cārus est. = Хлеб не дорогой.
+      Pōmum nōn cārum est, {sed|ubi|quis} piscis cārus est. = Яблоко не дорогое, а рыба дорогая.
+      {Quantī|Quis|Ubi} cōnstat vīnum? = Сколько стоит вино?
+      Ubi est taberna? Taberna in {forō|hortō|culīnā} est. = Где лавка? Лавка на рынке.
+      Hodiē Pullia in forō {emit|vendit|sedet}. = Сегодня Пуллия делает покупки на рынке. // Hodiē Pullia in forō emit.` },
+    au2: { hint: 'Подлинная латынь: слова в скобках подсказаны. Порядок слов можно взять обычный.', S: `
+      Tempus fugit. = Время бежит (время tempus, бежит, убегает fugit). По Вергилию, «Георгики» III, 284
+      Hīc habitat fēlīcitās. = Здесь живёт счастье (здесь hīc, живёт habitat, счастье fēlīcitās). Надпись в Помпеях
+      Quandōque bonus dormītat Homērus. = Иногда дремлет и славный Гомер (иногда quandōque, дремлет dormītat, Гомер Homērus). Гораций, «Наука поэзии» 359
+      Cantat vacuus cōram latrōne viātor. = Путник с пустым кошельком поёт и перед разбойником (пустой vacuus, перед разбойником cōram latrōne, путник viātor). Ювенал, «Сатиры» X, 22
+      Haud semper errat fāma. = Молва не всегда ошибается (не haud, ошибается errat, молва fāma). Тацит, «Агрикола» 9
+      In vīnō vēritās. = Истина в вине (в вине in vīnō, истина vēritās). Пословица, ср. Плиний Старший, «Естественная история» XIV, 141
+      Pecūnia nōn olet. = Деньги не пахнут (деньги pecūnia, пахнет olet). По Светонию, «Веспасиан» 23
+      Venit summa diēs. = Пришёл последний день (последний summa, день diēs). Вергилий, «Энеида» II, 324
+      Labor omnia vincit. = Труд побеждает всё (труд labor, всё omnia, побеждает vincit). По Вергилию, «Георгики» I, 145` },
+    au2t: { T: ['Впишите пропущенное слово в подлинной латинской фразе', `
+      Haud … errat fāma. => semper = Молва не всегда ошибается. Тацит
+      In … vēritās. => vīnō = Истина в вине. Пословица
+      Pecūnia … olet. => nōn = Деньги не пахнут. Светоний
+      … summa diēs. => Venit = Пришёл последний день. Вергилий
+      … vacuus cōram latrōne viātor. => Cantat = Путник с пустым кошельком поёт и перед разбойником. Ювенал
+      Quandōque … dormītat Homērus. => bonus = Иногда дремлет и славный Гомер. Гораций`] },
     p: { P: ['Соедините глагол и перевод', `
       labōrat = работает
       dormit = спит
@@ -188,7 +463,7 @@ K.put({
         Дифтонги произносятся одним слогом: *ae* [ай], *oe* [ой], *au* [ау]: *Caesar* [ка́йсар], *poena* [по́йна], *aurum* [а́урум]. Буква *y* в греческих словах звучит как немецкое ü или французское u.
         ! Справка: откуда «Цезарь»
         ! В III–V веках н. э. *c* перед передними гласными смягчилась и перешла в [ц], а дифтонг *ae* стянулся в [э]. Отсюда немецкое «Kaiser», заимствованное раньше, с [к], и русское «цезарь» или французское «César», пришедшие позже. Французский сохранил оба слоя: *cent* [sɑ̃] из *centum* [ке́нтум], но *car* [kaʁ] из *quārē*.`),
-      d('Как это читается', 8, 'snd'),
+      d('Как это читается и пишется', 16, 'snd sp'),
       rule('Долгота слога и ударение', `
         Латинское ударение не свободное, как в русском, а вычисляется по одному правилу. Чтобы им пользоваться, нужно различать долготу гласного и долготу слога.
         # Долгота слога
@@ -208,12 +483,24 @@ K.put({
         ! Французский унаследовал латинское ударение, но в народной речи Галлии безударные слоги после ударного ослабли и отпали. Ударный слог стал последним: *TA-bu-la* → table, *cī-vi-TĀ-tem* → cité, *can-TĀ-re* → chanter. Поэтому по французскому слову часто можно угадать, где стояло латинское ударение.`),
       tab('Слоги и ударение', 'Разделите слово на слоги через дефис и выпишите ударный слог. Долготы можно не ставить.', ['Слово', 'По слогам', 'Ударный слог'], [
         ['puella', '?pu-el-la', '?el'], ['culīna', '?cu-lī-na', '?lī'], ['oppidum', '?op-pi-dum', '?op'], ['fenestra', '?fe-nes-tra', '?nes'],
-        ['Rōmānus', '?Rō-mā-nus', '?mā'], ['dominus', '?do-mi-nus', '?do'], ['capella', '?ca-pel-la', '?pel'], ['magister', '?ma-gis-ter', '?gis']]),
+        ['Rōmānus', '?Rō-mā-nus', '?mā'], ['dominus', '?do-mi-nus', '?do'], ['capella', '?ca-pel-la', '?pel'], ['magister', '?ma-gis-ter', '?gis'],
+        ['lībertīnus', '?lī-ber-tī-nus', '?tī'], ['Venusia', '?Ve-nu-si-a', '?nu'], ['ambulat', '?am-bu-lat', '?am'], ['Horātius', '?Ho-rā-ti-us', '?rā'],
+        ['senātor', '?se-nā-tor', '?nā'], ['tabula', '?ta-bu-la', '?ta']]),
       sort('Куда падает ударение', 'Разложите слова по тому, на какой слог падает ударение.', ['на предпоследний', 'на третий от конца'], [
-        'puella, culīna, Rōmānus, capella, fenestra, amīcus, labōrat, senātor', 'oppidum, dominus, Venusia, fēmina, Italia, ambulat, iterum, tabula']),
-      d('Ударный слог', 10, 'acc'),
-      d('Долгота слога', 5, 'sy'),
-      d('Где ударение', 6, 'st'),
+        'puella, culīna, Rōmānus, capella, fenestra, amīcus, labōrat, senātor, Horātius, Augustus, Catullus, Minerva, Neptūnus, Maecēnās', 'oppidum, dominus, Venusia, fēmina, Italia, ambulat, iterum, tabula, Cicerō, Vergilius, Ovidius, Rōmulus, Brundisium, subitō']),
+      d('Ударный слог', 18, 'acc'),
+      d('Долгота и ударение', 10, 'sy st'),
+      rule('Прочитайте вслух: крылатые слова', `
+        Читайте каждую строку вслух несколько раз. Значение слов пока не важно: следите за тем, чтобы *c* звучало как [к], *v* как [w], *ae* как [ай], а ударение стояло по закону предпоследнего слога. *Carpe* и *Caesar* звучат «карпе» и «кайсар».
+        > Vēnī, vīdī, vīcī. = Пришёл, увидел, победил. Так Юлий Цезарь сообщил в Рим о победе при Зеле, 47 год до н. э. (Светоний)
+        > Ālea iacta est. = Жребий брошен. Слова Цезаря при переходе Рубикона, 49 год до н. э. (Светоний)
+        > Ō tempora! Ō mōrēs! = О времена! О нравы! Цицерон, первая речь против Катилины
+        > Carpe diem. = Лови день. Гораций, «Оды» I, 11
+        > Senātus populusque Rōmānus. = Сенат и народ римский: SPQR на знамёнах, монетах и до сих пор на крышках люков Рима
+        > Avē, imperātor, moritūrī tē salūtant. = Здравствуй, император, идущие на смерть приветствуют тебя. Светоний, «Божественный Клавдий» 21
+        > Gutta cavat lapidem. = Капля долбит камень. Овидий, «Письма с Понта» IV, 10, 5
+        > Per aspera ad astra. = Через тернии к звёздам. Пословица, восходит к Сенеке
+        > Exēgī monumentum aere perennius. = Я воздвиг памятник прочнее меди. Гораций, «Оды» III, 30: этим стихотворением кончается наш курс`),
     ] },
     { t: 'Кто где', note: 'es:tr 4, big1:tr 4', s: [
       w(`puer = Мальчик ; ; м. р. Фр. puéril
@@ -239,7 +526,11 @@ K.put({
         ubi = Где ; ; фр. où
         quis = Кто ; ; ср. фр. qui
         ecce = Вот
+        ibi = Там ; Ibi est capella.
         salvē = Здравствуй ; ; ср. фр. salut
+        valē = Прощай, до свидания ; ; буквально «будь здоров»
+        quid agis = Как дела? ; Salvē! Quid agis? ; фраза целиком, буквально «что делаешь?»
+        bene = Хорошо ; ; фр. bien
         ita = Да; так
         minimē = Нет, вовсе нет`, 'Слова карточками: где и кто'),
       w(`magnus = Большой ; ; фр. magnifique
@@ -248,7 +539,11 @@ K.put({
         fessus = Усталый
         Rōmānus = Римский; римлянин ; ; фр. romain
         lībertīnus = Вольноотпущенник ; ; бывший раб
-        semper = Всегда`, 'Слова карточками: какой'),
+        semper = Всегда
+        via = Дорога, путь ; ; ж. р. Фр. voie, voyage
+        aqua = Вода ; ; ж. р. Фр. aquarelle, eau
+        terra = Земля ; ; ж. р. Фр. terre
+        vīta = Жизнь ; ; ж. р. Фр. vie, vital`, 'Слова карточками: какой, дорога, вода, жизнь'),
       rule('Именительный падеж. Связка esse', `
         Латынь — язык флективный: отношения слов в предложении выражаются окончаниями, а не порядком слов и не предлогами. Как и в русском, у имени три рода (мужской, женский, средний), два числа и шесть падежей: *nominātīvus* (именительный), *genetīvus* (родительный), *datīvus* (дательный), *accūsātīvus* (винительный), *ablātīvus* (отложительный, вбирающий значения русского творительного и предложного) и *vocātīvus* (звательный).
         # Nominativus
@@ -264,15 +559,18 @@ K.put({
         Сочетания *in vīllā* «в усадьбе», *in hortō* «в саду» пока запоминайте целиком: это не именительный падеж, а аблатив места, о нём тема 5.
         ! Французский
         ! *est* и *sunt* живут во французском почти без изменений: est, sont. Даже орфография *est* сохранила латинское *s*, которое не произносится с XIII века.`),
-      d('Есть, где, кто', 12, 'es:gap,fix,tr'),
+      d('Есть, где, кто', 16, 'es:gap,fix,tr,ord,ear'),
       sort('Какого рода', 'Разложите слова по родам. Род у слов на -a и -us подсказывает окончание, у остальных его надо помнить.', ['мужской', 'женский', 'средний'], [
-        'puer, pater, fīlius, servus, hortus, lībertīnus', 'puella, māter, fīlia, fēmina, vīlla, culīna, capella, nūtrīx', 'oppidum']),
+        'puer, pater, fīlius, servus, hortus, lībertīnus', 'puella, māter, fīlia, fēmina, vīlla, culīna, capella, nūtrīx, via, aqua, terra, vīta', 'oppidum']),
       tab('Кто где', 'Напишите по-латыни, кто где находится.', ['Кто', 'Где', 'По-латыни'], [
         ['Квинт', 'в саду', '?Quīntus in hortō est'], ['Пуллия', 'на кухне', '?Pullia in culīnā est'], ['отец', 'в городке', '?Pater in oppidō est'],
-        ['Пуллия и Дав', 'в усадьбе', '?Pullia et Dāvus in vīllā sunt'], ['коза', 'не на кухне', '?Capella nōn est in culīnā'], ['сын и дочь', 'в саду', '?Fīlius et fīlia in hortō sunt']]),
-      d('Что это значит', 6, 'm1'),
+        ['Пуллия и Дав', 'в усадьбе', '?Pullia et Dāvus in vīllā sunt'], ['коза', 'не на кухне', '?Capella nōn est in culīnā'], ['сын и дочь', 'в саду', '?Fīlius et fīlia in hortō sunt'],
+        ['вода', 'на кухне', '?Aqua in culīnā est'], ['мать и дочь', 'не в городке', '?Māter et fīlia nōn sunt in oppidō'], ['дорога', 'там', '?Via ibi est'], ['кормилица', 'в усадьбе', '?Nūtrīx in vīllā est']]),
+      d('Слова в деле', 22, 'w1a w1b w1f m1'),
       cloze('Кто где в усадьбе', 'Вечер, вся семья дома, кроме отца. Впишите пропущенные слова: в скобках подсказка.', `
-        Pater in oppidō {est:есть}. Quīntus et Pullia in vīllā {sunt:есть}. Dāvus {nōn:не} est in culīnā. {Ubi:где} est Dāvus? Dāvus in hortō est, {sed:но} fessus est. {Quis:кто} est in culīnā? Pullia in culīnā est. Vīlla parva est, sed {bona:хорошая}. {Ecce:вот} capella {et:и} puer!`),
+        Pater in oppidō {est:есть}. Quīntus et Pullia in vīllā {sunt:есть}. Dāvus {nōn:не} est in culīnā. {Ubi:где} est Dāvus? Dāvus in hortō est, {sed:но} fessus est. {Quis:кто} est in culīnā? Pullia in culīnā est. Vīlla parva est, sed {bona:хорошая}. {Ecce:вот} capella {et:и} puer!
+        Ubi est {aqua:вода}? Aqua {ibi:там} est, in culīnā. {Via:дорога} nōn magna est, sed bona. Vīlla nōn est in {oppidō:в городке}, et {terra:земля} bona est. Fēmina in hortō {est:есть}: {nūtrīx:кормилица} est.
+        Ecce pater in vīllā! «Salvē, Pullia! {Quid agis:как дела}?» — «{Bene:хорошо}!» — «Et ubi est Dāvus?» — «Dāvus {semper:всегда} fessus est!» — «{Valē:прощай}, vīta {bona:хорошая}!»`),
       dlg('Диалог: отец вернулся из городка', `
         Flaccus: Salvē, Pullia! Ubi est Quīntus?
         —: Здравствуй! Квинт в саду. = Salvē! Quīntus in hortō est
@@ -282,8 +580,15 @@ K.put({
         —: Да, Дав всегда устал. = Ita, Dāvus semper fessus est // Ita, semper fessus est
         Flaccus: Et capella? Ubi est capella?
         —: Вот коза! Коза в саду. = Ecce capella! Capella in hortō est
-        Flaccus: Bona capella!`),
-      d('Длинные фразы', 6, 'big1:tr'),
+        Flaccus: Bona capella! Et aqua? Aqua in culīnā est?
+        —: Нет, воды на кухне нет: вода там, в саду. = Minimē, aqua nōn est in culīnā: aqua ibi est, in hortō // Minimē, aqua in culīnā nōn est: aqua ibi est, in hortō
+        Flaccus: Quis est in viā? Fīlius?
+        —: Да, это сын. Квинт не устал: Квинт всегда хороший мальчик. = Ita, fīlius est. Quīntus nōn est fessus: Quīntus semper puer bonus est // Ita, fīlius. Quīntus fessus nōn est: Quīntus semper bonus puer est
+        Flaccus: Bene! Quid agis, Pullia?
+        —: Хорошо! Жизнь в усадьбе хорошая. = Bene! Vīta in vīllā bona est
+        Flaccus: Valē, Pullia!
+        —: Прощай! = Valē!`),
+      d('Длинные фразы', 10, 'big1:tr'),
       R1,
       qs('Вопросы к главе', R1, `
         Где находится Венузия? => в Апулии | в Риме | на Сицилии
@@ -294,6 +599,7 @@ K.put({
         Ubi est pater? Ответьте по-латыни. => in oppidō // pater in oppidō est
         Ubi est Dāvus? Ответьте по-латыни. => in hortō // Dāvus in hortō est // sub arbore // Dāvus in hortō est, sub arbore
         Каким рабом выглядит Дав? => ленивым: он всегда устал | строгим | очень хорошим`),
+      d('Латынь римлян', 12, 'au1:tr au1t'),
       culture('Венузия', `
         Квинт Гораций Флакк родился 8 декабря 65 года до н. э. в Венузии, на границе Апулии и Лукании, в той части Италии, которую на карте видно как подъём «сапога». Город был римской колонией: в 291 году до н. э., после войн с самнитами, сюда вывели около двадцати тысяч поселенцев, чтобы держать в руках горную область. Через Венузию прошла *Via Appia*, главная дорога из Рима на юг, к портам Брундизия и к Греции.
         Сам Гораций шутил, что не знает, апулиец он или луканец: колонисты Венузии пахали землю по обе стороны границы.
@@ -314,7 +620,20 @@ K.put({
         hodiē = Сегодня ; ; фр. aujourd'hui
         mox = Скоро
         subitō = Вдруг ; ; фр. subit
-        iterum = Снова`),
+        iterum = Снова
+        emit = Покупает
+        vendit = Продаёт ; ; фр. vendre
+        forum = Площадь, рынок ; in forō ; ср. р. Центр каждого римского города
+        taberna = Лавка ; in tabernā ; ж. р. Фр. taverne
+        mercātor = Торговец ; ; м. р. Фр. mercantile
+        pānis = Хлеб ; ; м. р. Фр. pain
+        vīnum = Вино ; ; ср. р. Фр. vin
+        piscis = Рыба ; ; м. р. Фр. poisson
+        pōmum = Плод, яблоко ; ; ср. р. Фр. pomme
+        pretium = Цена ; ; ср. р. Фр. prix
+        cārus = Дорогой ; ; фр. cher
+        vīlis = Дешёвый ; ; фр. vil «низкий, подлый»: дешёвое стало презренным
+        quantī cōnstat = Сколько стоит? ; Quantī cōnstat piscis? ; фраза целиком`, 'Слова карточками: что делают и на рынке'),
       rule('Глагол: третье лицо настоящего времени', `
         Латинская глагольная форма собирается из основы и личного окончания. Окончание *-t* обозначает третье лицо единственного числа: «он, она, оно». Отдельное местоимение-подлежащее не нужно, лицо уже выражено окончанием: *labōrat* «(он, она) работает».
         > Pullia labōrat. = Пуллия работает.
@@ -327,13 +646,16 @@ K.put({
         Обычный порядок латинской прозы: подлежащее в начале, глагол в конце, всё остальное между ними: *Dāvus sub arbore dormit*. Но порядок свободен, потому что смысл держится на окончаниях: перестановка меняет только то, что выделено. *Dormit Dāvus* скорее «Спит-то Дав». В переводах на латынь курс принимает любой порядок верных слов.
         ! Французский
         ! В современном французском латинское *-t* третьего лица выпало из произношения и местами из письма: *cantat* → il chante. Но в *est-il*, *dit-il*, *fait-il* (из *est*, *dīcit*, *facit*) оно слышно до сих пор. По их образцу -t- стали вставлять и туда, где оно давно исчезло: *a-t-il*, *chante-t-il*.`),
-      d('Что делают', 12, 'v:gap,fix,tr'),
+      d('Что делают', 18, 'v:gap,fix,tr,ord,ear fo:gap,tr,fix'),
       tab('Кто что делает', 'Составьте фразу по-латыни.', ['Кто', 'Где', 'Что делает', 'По-латыни'], [
         ['Пуллия', 'на кухне', 'работает', '?Pullia in culīnā labōrat'], ['Дав', 'в саду', 'спит', '?Dāvus in hortō dormit'], ['отец', 'в городке', 'гуляет', '?Pater in oppidō ambulat'],
-        ['дочь', 'в усадьбе', 'поёт', '?Fīlia in vīllā cantat'], ['коза', 'в саду', 'бегает', '?Capella in hortō currit'], ['мальчик', 'на кухне', 'ужинает', '?Puer in culīnā cēnat']]),
+        ['дочь', 'в усадьбе', 'поёт', '?Fīlia in vīllā cantat'], ['коза', 'в саду', 'бегает', '?Capella in hortō currit'], ['мальчик', 'на кухне', 'ужинает', '?Puer in culīnā cēnat'],
+        ['торговец', 'на рынке', 'продаёт', '?Mercātor in forō vendit'], ['Пуллия', 'в лавке', 'делает покупки', '?Pullia in tabernā emit'], ['Квинт', 'на дороге', 'бежит', '?Quīntus in viā currit'], ['торговец', 'в лавке', 'спит', '?Mercātor in tabernā dormit']]),
       cloze('Вечер в усадьбе', 'Впишите глаголы в нужной форме: в скобках перевод.', `
-        Pater in oppidō {ambulat:гуляет}. Fīlia in hortō {sedet:сидит} et {cantat:поёт}. Māter in culīnā {cēnat:ужинает}. Subitō capella {currit:бежит} et {clāmat:кричит}. Servus nōn {labōrat:работает}; servus {iterum:снова} {dormit:спит}. Puer {rīdet:смеётся}.`),
-      d('Что это значит', 6, 'm2'),
+        Pater in oppidō {ambulat:гуляет}. Fīlia in hortō {sedet:сидит} et {cantat:поёт}. Māter in culīnā {cēnat:ужинает}. Subitō capella {currit:бежит} et {clāmat:кричит}. Servus nōn {labōrat:работает}; servus {iterum:снова} {dormit:спит}. Puer {rīdet:смеётся}.
+        {Hodiē:сегодня} Pullia et Quīntus in {forō:на рынке} sunt. Forum magnum est, et {mercātor:торговец} clāmat: «Pānis bonus! {Piscis:рыба} magnus!» Pullia {emit:покупает}, mercātor {vendit:продаёт}.
+        «{Quantī cōnstat:сколько стоит} vīnum?» — «Vīnum {cārum:дорогое} est, sed {pānis:хлеб} vīlis est.» Quīntus in {tabernā:в лавке} sedet et {rīdet:смеётся}: {pōmum:яблоко} bonum est. {Mox:скоро} Pullia et Quīntus in vīllā sunt.`),
+      d('Слова в деле', 22, 'w2a w2b w2f m2 p'),
       dlg('Диалог: как прошёл день', `
         Flaccus: Salvē, Pullia! Ubi est Quīntus?
         —: Квинт в саду: сидит и поёт. = Quīntus in hortō est: sedet et cantat // Quīntus in hortō sedet et cantat
@@ -342,8 +664,20 @@ K.put({
         Flaccus: Iterum! Et capella?
         —: Коза бегает по саду и кричит. = Capella in hortō currit et clāmat
         Flaccus: Capella clāmat, Dāvus dormit… ecce vīlla Rōmāna!`),
-      d('Длинные фразы', 6, 'big2:tr'),
-      d('Соедините', 1, 'p'),
+      dlg('Диалог: на рынке в Венузии. Вы — Пуллия, торговец расхваливает рыбу', `
+        Mercātor: Salvē, fēmina! Ecce pānis bonus! Ecce piscis magnus!
+        —: Здравствуй! Сколько стоит рыба? = Salvē! Quantī cōnstat piscis? // Salvē! Piscis quantī cōnstat?
+        Mercātor: Piscis? Pretium parvum est!
+        —: Цена не маленькая: рыба дорогая! = Pretium nōn parvum est: piscis cārus est // Pretium parvum nōn est: piscis cārus est
+        Mercātor: Minimē! Piscis bonus est, et nōn cārus.
+        —: А хлеб? Хлеб хороший? = Et pānis? Pānis bonus est? // Et pānis? Bonus est pānis?
+        Mercātor: Ita! Pānis bonus et vīlis est.
+        —: Хорошо! А где Квинт? = Bene! Et ubi est Quīntus? // Bene! Ubi est Quīntus?
+        Mercātor: Puer? Ecce puer: in tabernā sedet!
+        —: Квинт! Сын не работает, а сидит в лавке! = Quīntus! Fīlius nōn labōrat, sed in tabernā sedet // Quīntus! Fīlius nōn labōrat: in tabernā sedet
+        Mercātor: Puer bonus est. Valē, fēmina!
+        —: Прощай, торговец! = Valē, mercātor! // Valē!`),
+      d('Длинные фразы', 10, 'big2:tr'),
       R1b,
       qs('Вопросы к главе', R1b, `
         Кто работает в городке? => отец | Дав | Пуллия
@@ -354,14 +688,20 @@ K.put({
         Quis in hortō cantat? Ответьте по-латыни. => Quīntus // Quīntus cantat // Quīntus in hortō cantat
         Quis sub arbore dormit? Ответьте по-латыни. => Dāvus // Dāvus dormit // Dāvus sub arbore dormit
         Почему отец смеётся? => Дав делает вид, что всегда работает | коза поёт | Квинт упал`),
-      free('Мой дом', 'Опишите по-латыни свой дом и семью: кто где и что делает. Пять-шесть фраз из знакомых слов.', 'Ecce vīlla parva, sed bona. Pater in oppidō labōrat. Māter in culīnā est et cantat. Fīlius in hortō currit et rīdet. Fīlia nōn dormit: fīlia sedet. Servus nōn est in vīllā.'),
+      d('Латынь римлян', 12, 'au2:tr au2t'),
+      free('Мой дом', 'Опишите по-латыни свой дом и семью: кто где и что делает. Пять-шесть фраз из знакомых слов.', 'Ecce vīlla parva, sed bona. Pater in oppidō labōrat. Māter in culīnā est et cantat. Fīlius in hortō currit et rīdet. Fīlia nōn dormit: fīlia sedet. Servus nōn est in vīllā. Hodiē māter in forō emit: pānis vīlis est, sed vīnum cārum est.'),
       culture('Сын вольноотпущенника', `
         Отец Горация родился рабом. Как он попал в рабство, неизвестно: возможно, в Союзническую войну 91–88 годов до н. э., когда Рим подавлял восставших италиков и брал в плен целые общины. Получив свободу, он стал *lībertīnus*, вольноотпущенником, и взял имя бывшего господина или общины: отсюда родовое имя *Horātius*.
         Вольноотпущенник был римским гражданином, но не полноправным: на высшие должности путь был закрыт, а происхождение помнили. Сын такого отца рождался уже свободным, однако за ним ещё долго тянулось прозвище. Гораций сам пишет о себе в Сатирах: *libertīnō patre nātum* «рождённого от отца-вольноотпущенника» — и повторяет эти слова трижды, с вызовом.
-        Флакк служил *coāctor*, сборщиком платежей на аукционах: брал небольшой процент с покупателей и продавцов. Денег хватило на усадьбу и, позднее, на лучшую школу Рима для сына. Гораций никогда не стыдился отца и писал, что, будь у него выбор, другого бы не взял.`),
+        Флакк служил *coāctor*, сборщиком платежей на аукционах: брал небольшой процент с покупателей и продавцов. Денег хватило на усадьбу и, позднее, на лучшую школу Рима для сына. Гораций никогда не стыдился отца и писал, что, будь у него выбор, другого бы не взял.
+        # Форум римского городка
+        Работа Флакка шла на форуме: так называлась главная площадь каждого римского города. Вокруг форума стояли храмы, базилика для суда и сделок и ряды *tabernae*, лавок: тесное помещение с широким проёмом на улицу, где днём торговали, а ночью запирали товар деревянными ставнями. Каждый восьмой день, *nūndinae*, крестьяне со всей округи свозили на форум свой товар, и в такой день шли и торги, на которых служил Флакк.
+        За мерами и весами следили выборные чиновники, эдилы. В Помпеях на форуме сохранился каменный стол с выемками разного объёма, эталонами мер для зерна и масла: покупатель мог проверить, не обманывает ли торговец.
+        Мелкой монетой был медный асс; сестерций стоил четыре асса, серебряный денарий — шестнадцать. На стене помпейской таверны хозяйка Гедона написала прейскурант: за асс вино, за два асса вино получше, за четыре фалернское.
+        > Assibus hīc bibitur; dipundium sī dederis, meliōra bibēs; quartum sī dederis, vīna Falerna bibēs = Здесь пьют за асс; дашь два — выпьешь лучшего; дашь четыре — будешь пить фалернское (Помпеи, CIL IV 1679)`),
     ] },
   ],
-  test: 'acc snd es:fix,tr m1 v:fix,tr m2 big1:tr big2:tr',
+  test: 'acc sp snd es:fix,tr w1a w1f m1 au1t v:fix,tr fo:tr,fix w2a w2f m2 au2t big1:tr big2:tr',
 });
 
 K.pool = Object.values(K.themes).flatMap(T => T.words.map(x => x[0]));

@@ -413,20 +413,49 @@ const IMG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-w
 const HOME_LOC = { hi: ['hi-in'], en: ['en-us', 'en-gb'], es: ['es-es'], fr: ['fr-fr'], de: ['de-de'], it: ['it-it'], pt: ['pt-pt', 'pt-br'], zh: ['zh-cn'] };
 const BAD_VOICE = /compact|eloquence|espeak|albert|bad news|bahh|bells|boing|bubbles|cellos|good news|jester|organ|superstar|trinoids|whisper|wobble|zarvox|grandma|grandpa|rocko|shelley|sandy|reed|flo\b|eddy|fred|junior|kathy|ralph/i;
 function bestVoice(list, lang) {
+  if (lang === 'la') lang = 'it';
   const loc = v => String(v.lang || '').toLowerCase().replace('_', '-');
   const score = v => { const n = v.name + ' ' + (v.voiceURI || ''); return (/premium/i.test(n) ? 8 : /enhanced|улучш|neural|natural/i.test(n) ? 6 : /google|siri/i.test(n) ? 4 : 0) + ((HOME_LOC[lang] || [lang + '-' + lang]).includes(loc(v)) ? 2 : 0) + (v.localService ? 1 : 0) - (BAD_VOICE.test(n) ? 10 : 0); };
   return list.filter(v => loc(v).split('-')[0] === lang && (v.localService || navigator.onLine)).sort((a, b) => score(b) - score(a))[0];
 }
+/* латынь: голоса латыни в устройствах нет, читает итальянский голос. Перед чтением слово переписывается итальянской орфографией
+   по классическому произношению (c и g всегда твёрдые, ae → ai, v → u), ударный гласный помечается знаком ударения по закону предпоследнего слога */
+const LA_LONG = { 'ā': 'a', 'ē': 'e', 'ī': 'i', 'ō': 'o', 'ū': 'u', 'ȳ': 'i' }, LA_ACC = { a: 'à', e: 'è', i: 'ì', o: 'ò', u: 'ù' };
+function laWord(w0) {
+  const s = w0.toLowerCase().replace(/ph/g, 'p').replace(/th/g, 't').replace(/rh/g, 'r').replace(/ch/g, 'c').replace(/y/g, 'i'), U = [];
+  const base = c => LA_LONG[c] || c, isV = c => !!c && 'aeiou'.includes(base(c));
+  for (let i = 0; i < s.length;) {
+    const c = s[i], n = s[i + 1] || '';
+    if ((c === 'q' || (c === 'g' && s[i - 1] === 'n')) && base(n) === 'u' && isV(s[i + 2])) { U.push({ t: 'c', s: c + 'u' }); i += 2; continue; }
+    if (isV(c)) {
+      const d = base(c) + n;
+      if (!LA_LONG[c] && ['ae', 'oe', 'au'].includes(d)) { U.push({ t: 'v', s: d, long: 1 }); i += 2; continue; }
+      if ((c === 'i' || c === 'u') && isV(n) && (!U.length || U[U.length - 1].t === 'v')) { U.push({ t: 'c', s: c }); i++; continue; }   // i, u перед гласным в начале слова и между гласными — согласные
+      U.push({ t: 'v', s: base(c), long: !!LA_LONG[c] }); i++; continue;
+    }
+    U.push({ t: 'c', s: c === 'v' ? 'u' : c === 'j' ? 'i' : c, dbl: c === 'x' || c === 'z' }); i++;
+  }
+  const V = U.map((u, i) => u.t === 'v' ? i : -1).filter(i => i >= 0); let st = -1;
+  if (V.length === 2) st = V[0];
+  else if (V.length > 2) { const p = V[V.length - 2], c = U.slice(p + 1, V[V.length - 1]).filter(u => u.s !== 'h'), n = c.reduce((a, u) => a + (u.dbl ? 2 : 1), 0),
+    mcl = c.length === 2 && 'bpdtgcf'.includes(c[0].s) && 'lr'.includes(c[1].s); st = U[p].long || (n >= 2 && !mcl) ? p : V[V.length - 3]; }
+  return U.map((u, i) => { const x = u.s;
+    if (u.t === 'v') return i === st ? (x.length === 2 ? LA_ACC[x[0]] + (x === 'au' ? 'u' : 'i') : LA_ACC[x]) : x === 'ae' ? 'ai' : x === 'oe' ? 'oi' : x;
+    if (x === 'h') return '';
+    const nx = U[i + 1]; return (x === 'c' || x === 'g') && nx && nx.t === 'v' && (nx.s === 'e' || nx.s === 'i') ? x + 'h' : x; }).join('');
+}
+const laSay = t => String(t).normalize('NFC').replace(/[a-zA-ZāēīōūȳĀĒĪŌŪȲ]+/g, w => laWord(w.normalize('NFC').toLowerCase().replace(/[ĀĒĪŌŪȲ]/g, c => c.toLowerCase())));
 function speak(text, lang) {
   if (!text || !window.speechSynthesis) return;
   if (isRu(text) && !CYR_LANGS.includes(lang)) return;   // русский не озвучиваем: учим другой язык
+  if (lang === 'la') { text = laSay(text); lang = 'it'; }
   try {
     const u = new SpeechSynthesisUtterance(text);
     if (lang && lang !== 'xx') { u.lang = lang; const v = bestVoice(speechSynthesis.getVoices(), lang); if (v) { u.voice = v; u.lang = v.lang.replace('_', '-'); } }
     u.rate = setts().rate; speechSynthesis.cancel(); speechSynthesis.speak(u);
   } catch (e) {}
 }
-const canSpeak = !!window.speechSynthesis && !FIBER;   // голоса латыни в устройствах нет, чужой голос читает неверно
+const canSpeak = !!window.speechSynthesis;   // латынь читает итальянский голос по правилам классического произношения (laSay)
 // озвучиваем всегда иностранную сторону: в некоторых наборах слово и перевод занесены наоборот
 const CYR_LANGS = ['ru', 'uk', 'be', 'bg', 'sr', 'kk'];
 const isRu = t => /[а-яё]/i.test(String(t || '').replace(/\([^)]*\)/g, ''));
