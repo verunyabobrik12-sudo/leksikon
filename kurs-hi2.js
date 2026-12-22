@@ -88,7 +88,7 @@ K.note = (st, o) => {
   const used = new Set(parts.flatMap(p => p.items.map(x => x.key)));
   for (const [list, title] of notePool(st)) {
     const S = { h: title ? title + ': переведите письменно' : 'Ещё перевод: переведите письменно', items: [] }, Tp = {};
-    const av = list.map(b => { const [id, n] = b.split('.'), G = BANK[id][n]; return { id, n, G, l: shuf(G.l).filter(x => !used.has('§' + x.key) && (G.k === 'T' || x.full)) }; });
+    const av = list.map(b => { const [id, n] = b.split('.'), G = BANK[id][n]; return { id, n, G, l: shuf(G.l).filter(x => !used.has('§' + x.key) && (G.k === 'T' || (x.full && bare(x.full).split(' ').length >= 2))) }; });   // в перевод — предложения, не отдельные слова
     for (let pass = 0; n0() + S.items.length + Object.values(Tp).reduce((a, p) => a + p.items.length, 0) < K.noteGoal && av.some(b => b.l.length); pass++)
       for (const b of av) { for (let k = 0; k < 3 && b.l.length; k++) {
         if (n0() + S.items.length + Object.values(Tp).reduce((a, p) => a + p.items.length, 0) >= K.noteGoal) break;
@@ -96,7 +96,8 @@ K.note = (st, o) => {
         if (b.G.k === 'S') S.items.push({ key, sk: [b.id], ru: x.ru, a: x.full });
         else (Tp[b.id + b.n] = Tp[b.id + b.n] || { h: (title ? title + ': ' : '') + (b.G.nh || x.h), items: [] }).items.push({ key, sk: [b.id], q: x.q, ru: '', a: x.a[0], tr: x.ru });
       } }
-    if (S.items.length) parts.push(S); parts.push(...Object.values(Tp).filter(p => p.items.length));
+    if (S.items.length) parts.push(S);
+    Object.values(Tp).filter(p => p.items.length).forEach(p => { const same = parts.find(q => q.h === p.h && !q.ear); if (same) same.items.push(...p.items); else parts.push(p); });   // тот же банк, что уже в тетради: дописываем в его часть
     if (n0() >= K.noteGoal) break;
   }
   return parts;
