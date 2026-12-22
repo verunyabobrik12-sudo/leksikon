@@ -145,8 +145,12 @@ const SIT = [
 const NAMES = ['Ali', 'Murat', 'Ayşe', 'Elif'];
 /* имена: [по-русски, ответы, вопрос ли, слова] */
 const NM = [
-  ...[['Ali', 'Али'], ['Murat', 'Мурат'], ['Ayşe', 'Айше'], ['Elif', 'Элиф']].flatMap(([t, r], i) => [
-    [`Меня зовут ${r}.`, [`Adım ${t}`, `Benim adım ${t}`], 0], [`Я ${r}.`, [`Ben ${t}`], 0], [`${i < 2 ? 'Его' : 'Её'} зовут ${r}.`, [`Adı ${t}`, `Onun adı ${t}`], 0]]),
+  // каждая модель один раз: Hanna 22.12 «зачем десяток предложений „меня зовут“, где отличается только имя»
+  ['Меня зовут Али.', ['Adım Ali', 'Benim adım Ali'], 0], ['Я Айше.', ['Ben Ayşe'], 0], ['Её зовут Элиф.', ['Adı Elif', 'Onun adı Elif'], 0],
+  ['Привет! Я Мурат. А тебя как зовут?', ['Merhaba! Ben Murat. Adın ne', 'Merhaba! Ben Murat. Senin adın ne'], 1],
+  ['Здравствуйте! Меня зовут Элиф. Приятно познакомиться.', ['Merhaba! Adım Elif. Memnun oldum', 'Merhaba! Benim adım Elif. Memnun oldum'], 0],
+  ['Меня зовут Айше. А вас?', ['Adım Ayşe. Ya siz', 'Adım Ayşe. Sizin adınız ne', 'Adım Ayşe. Adınız ne', 'Benim adım Ayşe. Ya siz'], 1],
+  ['Мурат, приятно познакомиться!', ['Memnun oldum, Murat', 'Murat, memnun oldum'], 0],
   ['Как тебя зовут?', ['Adın ne', 'Senin adın ne'], 1], ['Как вас зовут?', ['Adınız ne', 'Sizin adınız ne'], 1], ['Как его зовут?', ['Adı ne', 'Onun adı ne'], 1], ['Приятно познакомиться.', ['Memnun oldum'], 0], ['Мне тоже приятно.', ['Ben de memnun oldum', 'Ben de'], 0],
 ];
 const HOW = [
@@ -246,7 +250,7 @@ const T01 = {
         ${kx([['Ben Murat.', 'Я Мурат.'], ['Memnun oldum.', 'Приятно познакомиться.'], ['Ben de.', 'Мне тоже.']])}
         <h3>Нюансы</h3>
         <ul><li><b lang="tr">Sen</b> говорят друзьям, детям и родным, <b lang="tr">siz</b> незнакомым, старшим и нескольким людям сразу.</li><li>В турецком нет рода: <b lang="tr">o</b> это и он, и она.</li><li>Пока запомните четыре формы целиком. Само правило будет в теме про семью.</li></ul>` },
-      { k: 'drill', t: 'Тренажёр: имена', n: 14, gens: ['nm'] },
+      { k: 'drill', t: 'Тренажёр: имена', n: 10, gens: ['nm'] },
       { k: 'dlg', t: 'Диалог: знакомство', lines: [
         ['Murat', 'Merhaba! Ben Murat. Adınız ne?'], ['', 'Меня зовут Элиф.', ['Adım Elif', 'Benim adım Elif', 'Ben Elif']], ['Murat', 'Memnun oldum.'], ['', 'Мне тоже приятно.', ['Ben de memnun oldum', 'Ben de']],
         ['Murat', 'İyi günler, görüşürüz!'], ['', 'Увидимся!', ['Görüşürüz', 'İyi günler, görüşürüz']]] },
