@@ -95,6 +95,7 @@ put({
   les: [
     { t: 'Мой, твой, наш', note: 'f 6, a:tr 5, a:ear 3', s: [
       w(`aile = Семья
+        anne = Мама
         baba = Папа, отец
         kardeş = Брат или сестра (младшие) ; kız kardeş, сестра
         erkek = Мужчина, мужской ; erkek kardeş, брат
