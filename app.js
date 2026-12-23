@@ -2147,7 +2147,8 @@ function vKex() {
   const back = E.train ? kPath(['Тренировка']) : `<div class="kwhere">${kPath([kNum(E.id), `data-act="theme" data-id="${E.id}"`], [L0.s.length > 1 ? 'Занятие ' + (E.l + 1) : 'Проверка'])}${L0.s.length > 1 ? `<p class="sm mut">Шаг ${E.s + 1} из ${L0.s.length}, ${esc(kLow(st.t))}</p>` : ''}</div>`;
   const pic = st.img && !(E.qs && E.i >= E.qs.length) ? `<figure class="kimg"><img src="${esc(st.img)}" alt="" data-act="kZoomImg"></figure>` : '';
   const wrap = h => `<section class="band"><div class="study gex">${back}${pic}${h}</div></section>`;
-  if (st.k === 'rule') return wrap(`<h2>${esc(st.t)}</h2>${kBook(st)}<div class="row"><button class="btn pri big-go" data-act="kRead">${esc(st.btn || 'Понятно, к упражнениям')}</button></div>`);
+  if (st.k === 'rule') { const last = !L0 || E.s + 1 >= L0.s.length;   // правило последним шагом занятия: дальше упражнений нет, кнопка ведёт к следующему занятию
+    return wrap(`<h2>${esc(st.t)}</h2>${kBook(st)}${E.shown ? kNextBtn() : `<div class="row"><button class="btn pri big-go" data-act="kRead">${esc(st.btn || (last ? 'Прочитано' : 'Понятно, к упражнениям'))}</button></div>`}`); }
   if (st.k === 'words') { if (kDone(E.id, E.l, E.s) == null) kSave(100); return wrap(`<h2>${esc(st.t)}</h2><p class="sm mut">Эти слова уже есть в ваших карточках и приходят на повторение.</p><ul class="kshow">${st.list.map(([w, ru, , , note], i) => `<li><b lang="${KL()}">${esc(w)}</b><span>${esc(ru)}${note ? `, ${esc(note)}` : ''}</span>${canSpeak ? `<button class="btn" data-act="kWordSay" data-i="${i}" aria-label="Послушать: ${esc(w)}">${SPK}</button>` : ''}</li>`).join('')}</ul><div class="row"><button class="btn" data-act="kLearnAll">Повторить карточками</button></div>${kNextBtn()}`); }
   if (st.k === 'free') return wrap(`<h2>${esc(st.t)}</h2><p>${esc(st.task)}</p><textarea id="kfree" rows="7" lang="${KL()}" autocapitalize="sentences" autocorrect="off" spellcheck="false" placeholder="${st.ph || KURS.ph}">${esc(kRec(E.id)[st.fk || 'free'] || '')}</textarea>${E.shown ? '' : accKeys(KL())}
     ${E.shown ? `<div class="fb ok">Образец<br><span lang="${KL()}">${esc(st.sample)}</span></div><p class="sm mut">Сам по себе такой текст приложение не проверяет. Скопируйте его и пришлите Claude: он разберёт ошибки.</p><div class="row"><button class="btn" data-act="kCopy">Скопировать для проверки</button></div>${kNextBtn()}` : '<div class="row"><button class="btn pri" data-act="kFree">Сохранить и показать образец</button></div>'}`);
@@ -2156,7 +2157,7 @@ function vKex() {
     post = () => { const i = $('.kdi') || (P && $('#gnext')); if (i) i.focus({ preventScroll: true }); };
     const body = st.lines.map(([who, t, a]) => { if (who) return `<div class="kl"><b>${esc(who)}</b><span lang="${KL()}">${esc(t)}</span></div>`; n++; const p = P && P[n];
       return `<div class="kl kme"><span class="sm">${esc(t)}</span>${p ? `${p.ok ? `<b lang="${KL()}" class="kok">${esc(p.v)}</b>` : `${p.v ? `<s lang="${KL()}">${esc(p.v)}</s>` : ''}<b lang="${KL()}">${esc(a[0])}</b>${p.note ? `<span class="sm">${esc(p.note)}</span>` : ''}`}` : `<input type="text" class="kdi" lang="${KL()}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="${esc(t)}">`}</div>`; }).join('');
-    return wrap(`<h2>${esc(st.t)}</h2><p class="sm mut">Ваши реплики справа: напишите их ${KURS.by2}.</p><form id="kdf" class="kdlg">${body}${P ? '' : `${accKeys(KL())}<div class="row"><button class="btn pri">Проверить</button></div>`}</form>${P ? `<div class="fb ${ok === P.length ? 'ok' : 'no'}">Верно ${ok} из ${P.length}</div><div class="row">${canSpeak ? `<button class="btn" data-act="kDlgSay">${SPK} Послушать целиком</button>` : ''}<button class="btn" data-act="kDlgAgain">Ещё раз</button></div>${kNextBtn()}` : ''}`);
+    return wrap(`<h2>${esc(st.t)}</h2>${st.task ? `<p>${esc(st.task)}</p>` : ''}<p class="sm mut">Ваши реплики справа: напишите их ${KURS.by2}.</p><form id="kdf" class="kdlg">${body}${P ? '' : `${accKeys(KL())}<div class="row"><button class="btn pri">Проверить</button></div>`}</form>${P ? `<div class="fb ${ok === P.length ? 'ok' : 'no'}">Верно ${ok} из ${P.length}</div><div class="row">${canSpeak ? `<button class="btn" data-act="kDlgSay">${SPK} Послушать целиком</button>` : ''}<button class="btn" data-act="kDlgAgain">Ещё раз</button></div>${kNextBtn()}` : ''}`);
   }
   if (st.k === 'note') { let n = -1; const N = E.parts0, tot = N.reduce((a, p) => a + p.items.length, 0), wrong = Object.values(E.bad).filter(Boolean).length, copy = !!st.copy;
     post = () => { const b = E.done && $('#gnext'); if (b) b.focus({ preventScroll: true }); };
@@ -2195,7 +2196,7 @@ Object.assign(A, {
   kZoomImg: b => b.parentElement.classList.toggle('big'),
   kTrain: b => { kTrainGo(); },
   kGloss: b => b.classList.toggle('on'),   // латынь: слово с подсказкой открывает перевод прямо в тексте
-  kRead: () => { const E = view; kSave(100); const nx = [E.l, E.s + 1]; kStart(E.id, nx[0], nx[1]); },
+  kRead: () => { const E = view; kSave(100); if (E.s + 1 < KURS.themes[E.id].les[E.l].s.length) kStart(E.id, E.l, E.s + 1); else { E.shown = true; render(); } },
   kPick: b => { const q = view.qs[view.i], v = q.opts[+b.dataset.i]; kAnswer(q.sk[0] === 'w' || q.eq ? { ok: v === q.a[0] } : KURS.check(v, q), v); },
   kNoteOpen: () => { view.open = true; render(); window.scrollTo(0, 0); },
   kNoteBad: b => { const k = b.dataset.k; view.bad[k] = !view.bad[k]; render(); },
