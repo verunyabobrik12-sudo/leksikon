@@ -2109,7 +2109,7 @@ function kAnswer(R, given) {
 function kSubmit() { const v = $('#kans').value; if (v.trim()) kAnswer(KURS.check(v, view.qs[view.i]), v.trim()); }
 // таблица форм, текст с пропусками, разбор по группам: поля в порядке показа
 const kGap = t => { const [o, lem] = t.slice(1, -1).split(':'), a = o.split('|'); return a.length > 1 ? { a: [a[0]], o: a.slice().sort() } : { a: a[0].split('/'), lem: lem || '' }; };
-const kLow = t => /^[A-Z][a-zā-ū]* [IVXL]+\b/.test(t) ? t : t.charAt(0).toLowerCase() + t.slice(1);   // «Caput I» в латыни остаётся с заглавной   // «день Мурата»: имена внутри заголовка остаются с заглавной
+const kLow = t => /^([A-Z][a-zā-ū]* [IVXL]+\b|Bölüm \d|Турци)/.test(t) ? t : t.charAt(0).toLowerCase() + t.slice(1);   // «Caput I» в латыни остаётся с заглавной   // «день Мурата»: имена внутри заголовка остаются с заглавной
 const kFields = st => st.form === 'tab' ? st.rows.flatMap(r => r.slice(1)).filter(c => c[0] === '?').map(c => ({ a: c.slice(1).split('/') })) : st.form === 'cloze' ? st.tx.flatMap(p => (p.match(/\{[^}]*\}/g) || []).map(kGap)) : st.items.map(([w, i]) => ({ a: [st.cols[i]], o: st.cols, w }));
 function kFormSubmit() {
   const E = view, F = kFields(E.step), vals = $$('.kfi').map(i => i.value.trim()); if (!vals.some(Boolean)) return;
