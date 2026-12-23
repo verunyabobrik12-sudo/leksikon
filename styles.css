@@ -910,3 +910,4 @@ body.focus .study:has(.dkb)>.flash{min-height:130px}
 
 /* подпись под «Продолжить»: длинное название шага переносится внутри кнопки, а не вылезает за края */
 .big-go small{white-space:normal;max-width:100%;text-wrap:balance;text-align:center}
+.kjump{margin-top:12px}
