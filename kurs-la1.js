@@ -1,5 +1,5 @@
 'use strict';
-/* Латынь, темы 1–3. Формат банков описан в kurs-hi2.js, глава для чтения в kurs-la.js (E.read). */
+/* Латынь, тема 1. Формат банков описан в kurs-hi2.js, глава для чтения в kurs-la.js (E.read). */
 if (window.KURSLA) (() => {
 const K = window.KURSLA, { rule, w, tab, cloze, sort, dlg, free, d, read, qs, culture } = K._.E;
 
