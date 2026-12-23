@@ -1,24 +1,11 @@
 'use strict';
 /* Турецкий: сквозной сюжет «Пансион Martı» (план — story-turkish.md). В каждом занятии глава из жизни семьи Аксой,
    вопросы к ней, «Как говорят турки» (подлинный турецкий) и заметка «Турция и турки».
-   Глава: строки — абзацы; [турецкое|подсказка] — перевод по нажатию; строка в скобках — ремарка по-русски; после --- перевод.
+   Глава, вопросы и заметка — общие E.read, E.qs, E.culture (kurs-hi2.js).
    Перестроенная тема получает свою отметку шагов (v = 's…'): прежние отметки о пройденном к ней не относятся. */
 if (window.KURS) (() => {
 const K = window.KURS, E = K._.E, nfc = s => String(s).normalize('NFC').trim();
-const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
-const P = s => s.split('\n').map(nfc).filter(Boolean), unG = s => s.replace(/\[([^\]|]+)\|[^\]]+\]/g, '$1');
-
-const read = (t, src) => {
-  const [tr, ru = ''] = src.split(/\n\s*---\s*\n/);
-  const word = p => esc(p).replace(/\[([^\]|]+)\|([^\]]+)\]/g, (_, w, g) => `<span class="lgw" data-act="kGloss" data-g="${g.trim()}">${w}</span>`);
-  const line = p => /^\(.*\)$/.test(p) ? `<p class="kst" lang="ru">${esc(p.slice(1, -1))}</p>` : (m => m ? `<p><b>${esc(m[1])}:</b> ${word(m[2])}</p>` : `<p>${word(p)}</p>`)(p.match(/^([^:[(]{2,24}): (.*)$/));
-  const html = `<p class="sm mut">Слова с точечным подчёркиванием можно нажать: появится перевод. Остальное вы уже знаете.</p><div class="lread kcl" lang="tr">${P(tr).map(line).join('')}</div>`
-    + (ru ? `<details class="ltr"><summary>Перевод</summary>${P(ru).map(p => `<p>${esc(p)}</p>`).join('')}</details>` : '');
-  return { k: 'rule', t, btn: 'Прочитано, дальше', html, plain: P(tr).filter(p => !/^\(.*\)$/.test(p)).map(unG) };
-};
-/* вопросы к главе: «вопрос => верный | неверный | …» — выбор; «вопрос => ответ // другой верный» — ответ вписывают */
-const qs = (t, R, src) => { const T = E.text(t, R.plain.join('\n'), ''); T.qs = P(src).map(l => { const i = l.indexOf(' => '), q = l.slice(0, i).trim(), r = l.slice(i + 4); return r.includes(' | ') ? [q, [r.split(' | ')[0].trim()], r.split(' | ').map(nfc)] : [q, r.split(' // ').map(nfc)]; }); return T; };
-const culture = (t, s) => ({ ...E.rule(t, s), btn: 'Дальше' });
+const { read, qs, culture } = E, P = s => s.split('\n').map(nfc).filter(Boolean);
 const W = s => P(s).map(l => { const [w, r] = l.split(' = '), [ru, ex = '', note = ''] = r.split(' ; ').map(nfc); return [nfc(w), ru, undefined, ex, note]; });
 
 const T = id => K.themes[id];

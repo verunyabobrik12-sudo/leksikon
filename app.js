@@ -461,6 +461,7 @@ function noVoice(lang) {
   const n = VOICE_LANG[lang] || 'нужный';
   modal(`<h3>Нет ${lang === 'la' ? 'голоса для латыни' : 'голоса'}</h3><p>${lang === 'la' ? 'Латынь читает итальянский голос устройства, а на этом устройстве его нет.' : `На этом устройстве нет голоса «${esc(n)}».`} Голос бесплатный, скачивается один раз и потом работает без интернета.</p>${VOICE_HOW(lang)}<div class="row" style="justify-content:flex-end"><button class="btn pri" data-act="close" autofocus>Понятно</button></div>`);
 }
+let readTok = 0;
 function speak(text, lang) {
   if (!text || !window.speechSynthesis) return;
   if (isRu(text) && !CYR_LANGS.includes(lang)) return;   // русский не озвучиваем: учим другой язык
@@ -476,7 +477,7 @@ function speak(text, lang) {
     }
     u.rate = setts().rate;
     if (speechSynthesis.paused) speechSynthesis.resume();   // после сворачивания iPhone иногда оставляет речь на паузе
-    speechSynthesis.cancel(); speechSynthesis.speak(u);
+    speechSynthesis.cancel(); speechSynthesis.speak(u); return u;
   } catch (e) {}
 }
 // строка в настройках: каким голосом читается язык приложения
@@ -2134,7 +2135,7 @@ function kAnswer(R, given) {
 function kSubmit() { const v = $('#kans').value; if (v.trim()) kAnswer(KURS.check(v, view.qs[view.i]), v.trim()); }
 // таблица форм, текст с пропусками, разбор по группам: поля в порядке показа
 const kGap = t => { const [o, lem] = t.slice(1, -1).split(':'), a = o.split('|'); return a.length > 1 ? { a: [a[0]], o: a.slice().sort() } : { a: a[0].split('/'), lem: lem || '' }; };
-const kLow = t => /^([A-Z][a-zā-ū]* [IVXL]+\b|Bölüm \d|Турци)/.test(t) ? t : t.charAt(0).toLowerCase() + t.slice(1);   // «Caput I» в латыни остаётся с заглавной   // «день Мурата»: имена внутри заголовка остаются с заглавной
+const kLow = t => /^([A-Z][a-zā-ū]* [IVXL]+\b|Bölüm \d|Турци|Инди)/.test(t) ? t : t.charAt(0).toLowerCase() + t.slice(1);   // «Caput I» в латыни остаётся с заглавной   // «день Мурата»: имена внутри заголовка остаются с заглавной
 const kFields = st => st.form === 'tab' ? st.rows.flatMap(r => r.slice(1)).filter(c => c[0] === '?').map(c => ({ a: c.slice(1).split('/') })) : st.form === 'cloze' ? st.tx.flatMap(p => (p.match(/\{[^}]*\}/g) || []).map(kGap)) : st.items.map(([w, i]) => ({ a: [st.cols[i]], o: st.cols, w }));
 function kFormSubmit() {
   const E = view, F = kFields(E.step), vals = $$('.kfi').map(i => i.value.trim()); if (!vals.some(Boolean)) return;
@@ -2242,6 +2243,8 @@ Object.assign(A, {
   kLearnAll: () => kLearn(view.id, view.l, view.s, true),
   kNext: () => { const E = view; E.i++; E.ans = null; E.m = null; E.picked = []; if (E.i >= E.qs.length) kSave(E.cnt ? Math.round(E.ok / E.cnt * 100) : 100); render(); window.scrollTo(0, 0); },
   kMine: () => { const E = view, q = E.qs[E.i]; if (!E.ans || E.ans.ok) return; E.ans = { ...E.ans, ok: true, note: 'Засчитано по вашему слову' }; if (!q.again) { E.ok++; E.miss = E.miss.filter(x => x !== q); } if (E.back) { E.qs.splice(Math.min(E.i + 4, E.qs.length - 1), 1); E.back = false; } put('gram', { ...kSk(), ...E.undo }); kLog(true, q, []); render(); },
+  kReadSay: () => { const L = (view.step.plain || []).map(x => x.replace(/^[^:]{1,24}: /, '')), tok = ++readTok; let i = 0; const next = () => { if (tok !== readTok || i >= L.length) return; const u = speak(L[i++], KL()); if (u) u.onend = next; }; next(); },   // глава целиком, абзац за абзацем
+  kReadStop: () => { readTok++; if (window.speechSynthesis) speechSynthesis.cancel(); },
   kSay: () => { const t = kSayTxt(view.qs[view.i]); if (t) speak(t, KL()); },
   // задания на слух с текущего и дальше убираем без ошибки; через 15 минут курс снова их даёт
   kNoEar: () => { const E = view, cut = E.qs.map((q, i) => i >= E.i && q.t === 'listen'); E.base -= cut.filter((x, i) => x && i < E.base).length; E.qs = E.qs.filter((_, i) => !cut[i]); E.ans = null; E.said = null; earPause();
