@@ -101,3 +101,25 @@ Saturday morning in guest room No. 5: a small bright room with a bed, a window o
 Morning sun in the wooden bay window (cumba) of the guesthouse, a breakfast table seen from the side: white cheese, black and green olives, a jar of honey, boiled eggs in a bowl, a salt shaker, a basket of bread, sliced tomatoes and cucumbers, tulip-shaped tea glasses on saucers. HASAN in an apron pours dark red tea from a two-tier Turkish teapot (çaydanlık), shaking his head in mock horror at a lemon slice. New guests from Ankara: ORHAN BEY, about 70, thin, neat grey moustache, glasses, tweed jacket, holding up a slice of lemon with a polite smile; SEDA HANIM, about 68, elegant, short auburn-dyed hair, pearl necklace, a small cup of milky coffee in her hand. MURAT sits with a tea glass, grinning. ALİ with his school backpack reaches across the table for bread with honey. In the kitchen doorway NERMIN watches Hasan with arms crossed and a stern look.
 ```
 Что видно: стол с хлебом, сыром, маслинами, мёдом, яйцами и солью; Хасан разливает чай из двухэтажного чайника и косится на лимон; Орхан-бей с ломтиком лимона; Седа-ханым с чашкой кофе с молоком; Мурат со стаканом чая; Али тянется к хлебу с мёдом; Нермин в дверях кухни скрестила руки.
+
+---
+
+## Сцены темы 3
+
+### `tr-b07.png`: Bölüm 7. Ev turu (экскурсия по дому)
+```
+Sunday morning in the hallway of the guesthouse. ALİ (from the reference sheet) stands on a wooden chair and proudly points at framed photos on the wall: one shows a white Istanbul ferry with a yellow funnel and HASAN in his captain's cap on deck; another shows NERMIN younger, in front of a school blackboard; a third shows a smiling young man in a sailor's work overall on a ship. MURAT stands next to the chair, holding his notebook, looking where Ali points with amused interest. On a shelf below the photos: an old wooden valve radio and an old rotary telephone. Through the open front door a POSTMAN in a blue uniform with a shoulder bag holds out a small parcel and a pen for signing. PAMUK the white cat sniffs the parcel.
+```
+Что видно: Али на стуле показывает на фото; фото парома с Хасаном, фото Нермин у доски, фото моряка (Керем); Мурат с блокнотом; старое радио и старый телефон на полке; почтальон в дверях с посылкой и ручкой; кошка нюхает посылку.
+
+### `tr-b08.png`: Bölüm 8. Fotoğraflar (фотографии)
+```
+Evening, the wooden bay window (cumba) of the guesthouse, warm lamp light, the lights of the Golden Horn outside. ELİF and MURAT sit side by side on the cushioned window seat with a big open family photo album on their knees. Elif laughs and points at a photo of a tiny girl with pigtails in front of the same green door; Murat looks at Elif rather than at the album, smiling shyly. Other photos in the album show only small blurred figures. In the background, through the kitchen doorway, NERMIN peeks at them with a finger on her lips, a dropped spoon on the floor at her feet, and HASAN behind her pretends to read a newspaper.
+```
+Что видно: Элиф и Мурат с альбомом в эркере; Элиф смеётся и показывает фото девочки с косичками; Мурат смотрит на Элиф; Нермин подглядывает из кухни, у её ног упавшая ложка; Хасан делает вид, что читает газету.
+
+### `tr-b09.png`: Bölüm 9. Eski radyo (старое радио)
+```
+Daytime in the hallway of the guesthouse. AYŞE, in rubber gloves, packs old things into a big cardboard box by the door: a brass lamp, an old clock, chipped teacups. HASAN holds the old wooden valve radio tightly in his arms like a child, with a stubborn face. MURAT kneels by the radio, turning its knob; small musical notes float out of the speaker. NERMIN stands in the kitchen doorway with a tea towel, frozen, a soft dreamy smile on her face as she hears the song. ALİ looks from his grandfather to his mother, curious. A new modern lamp in its packaging leans against the wall.
+```
+Что видно: Айше в перчатках собирает старые вещи в коробку; Хасан прижимает к себе старое радио; Мурат крутит ручку, из радио идёт музыка; Нермин в дверях кухни слушает песню и улыбается; Али смотрит на деда и маму; новая лампа в коробке у стены.
