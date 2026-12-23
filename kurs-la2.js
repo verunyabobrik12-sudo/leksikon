@@ -407,6 +407,40 @@ K.put({
       … dī dīligunt, adulēscēns moritur. => Quem = Кого любят боги, тот умирает молодым. Плавт
       Lupus pilum mūtat, … mentem. => nōn = Волк меняет шерсть, но не нрав. Пословица
       Graecia capta ferum … cēpit. => victōrem = Покорённая Греция покорила дикого победителя (victor). Гораций`] },
+    pk3: { hint: 'Ответ можно дать коротко (Cāseum) или полной фразой (Capella cāseum cōnsūmit).', T: ['Посмотрите на картинку и ответьте по-латыни', `
+      Quid capella cōnsūmit? => Capella cāseum cōnsūmit // Cāseum cōnsūmit // Cāseum = Что ест коза?
+      Ubi est capella? => Capella in culīnā est // In culīnā est // In culīnā // Capella in mēnsā est // In mēnsā = Где коза?
+      Quis baculum portat? => Pullia baculum portat // Pullia = Кто несёт палку?
+      Quem Pullia videt? => Pullia capellam videt // Capellam videt // Capellam = Кого видит Пуллия?
+      Quem Pullia terret? => Pullia capellam terret // Capellam terret // Capellam = Кого пугает Пуллия?
+      Quis clāmat? => Pullia clāmat // Pullia = Кто кричит?
+      Ubi est Dāvus? => Dāvus in hortō est // In hortō est // In hortō // Dāvus in hortō dormit = Где Дав?
+      Dāvus labōrat? => Minimē, Dāvus dormit // Minimē, Dāvus nōn labōrat // Dāvus dormit // Minimē = Дав работает?
+      Ubi est pānis? => Pānis in mēnsā est // In mēnsā est // In mēnsā = Где хлеб?`] },
+    pk3f: { hint: 'Исправьте одно слово или напишите фразу заново.', T: ['Неверно! Исправьте по картинке', `
+      Capella pānem cōnsūmit. => Capella cāseum cōnsūmit // Capella nōn pānem, sed cāseum cōnsūmit = Коза ест хлеб.
+      Dāvus capellam terret. => Pullia capellam terret // Dāvus dormit // Dāvus capellam nōn terret = Дав пугает козу.
+      Pullia rīdet. => Pullia clāmat // Pullia nōn rīdet // Pullia nōn rīdet, sed clāmat = Пуллия смеётся.
+      Pullia rosam portat. => Pullia baculum portat // Pullia nōn rosam, sed baculum portat = Пуллия несёт розу.
+      Dāvus in culīnā labōrat. => Dāvus in hortō dormit // Dāvus nōn labōrat, sed dormit // Dāvus in hortō est = Дав работает на кухне.
+      Capella in hortō est. => Capella in culīnā est // Capella in mēnsā est // Capella nōn est in hortō = Коза в саду.
+      Pullia capellam nōn videt. => Pullia capellam videt = Пуллия не видит козу.`] },
+    pk4: { hint: 'Ответ можно дать коротко (Tunicam) или полной фразой (Vīcīnus tunicam habet).', T: ['Посмотрите на картинку и ответьте по-латыни', `
+      Quis īrātus est? => Vīcīnus īrātus est // Vīcīnus // Flaccus īrātus est // Flaccus // Pater = Кто сердит?
+      Quid vīcīnus habet? => Vīcīnus tunicam habet // Tunicam habet // Tunicam = Что держит сосед?
+      Quid capella cōnsūmit? => Capella herbam cōnsūmit // Herbam cōnsūmit // Herbam = Что ест коза?
+      Quem Quīntus custōdit? => Quīntus capellam custōdit // Capellam custōdit // Capellam = Кого охраняет Квинт?
+      Quem Dāvus timet? => Dāvus vīcīnum timet // Vīcīnum timet // Vīcīnum = Кого боится Дав?
+      Ubi sunt vīcīnus et Flaccus? => Vīcīnus et Flaccus in hortō sunt // In hortō sunt // In hortō = Где сосед и Флакк?
+      Tunica nova est? => Minimē, tunica nova nōn est // Tunica nova nōn est // Minimē = Туника новая?`] },
+    pk4f: { hint: 'Исправьте одно слово или напишите фразу заново.', T: ['Неверно! Исправьте по картинке', `
+      Vīcīnus laetus est. => Vīcīnus īrātus est // Vīcīnus nōn laetus est // Vīcīnus nōn laetus, sed īrātus est = Сосед весёлый.
+      Capella tunicam cōnsūmit. => Capella herbam cōnsūmit // Capella nōn tunicam, sed herbam cōnsūmit = Коза ест тунику.
+      Flaccus rīdet. => Flaccus nōn rīdet // Flaccus īrātus est // Flaccus nōn rīdet: īrātus est = Флакк смеётся.
+      Quīntus capellam terret. => Quīntus capellam custōdit // Quīntus capellam amat // Quīntus capellam nōn terret = Квинт пугает козу.
+      Dāvus vīcīnum nōn timet. => Dāvus vīcīnum timet = Дав не боится соседа.
+      Vīcīnus pānem habet. => Vīcīnus tunicam habet // Vīcīnus nōn pānem, sed tunicam habet = У соседа в руках хлеб.
+      Vīcīnus in forō est. => Vīcīnus in hortō est // Vīcīnus nōn est in forō = Сосед на рынке.`] },
   },
   les: [
     { t: 'Кого? Что?', note: 'ac:tr 10, big3:tr 8, au3:tr 4, nt3 8', s: [
@@ -513,6 +547,7 @@ K.put({
         Почему Дав не отзывается? => он спит под деревом | его нет дома | он на рынке
         Quid Dāvus quaerit? Ответьте по-латыни. => tunicam // tunicam quaerit // Dāvus tunicam quaerit
         Почему Пуллии не смешно? => нет ни ужина, ни сыра | Дав работает | коза спит`),
+      d('По картинке: коза на кухне', 12, 'pk3 pk3f'),
       d('Латынь римлян', 12, 'au3:tr au3t'),
       culture('Дав и Сатурналии', `
         Имя Дав (*Dāvus*, греч. Δᾶος) — одно из самых частых рабских имён новой аттической комедии и её римских подражателей. У Менандра и в «Девушке с Андроса» Теренция Дав — хитрый раб, который морочит голову старому хозяину и устраивает дела молодого. Рабов нередко называли по стране, откуда их привезли, и Даос, по-видимому, было таким племенным именем. Римский зритель, услышав «Дав», сразу ждал плутовства.
@@ -598,6 +633,7 @@ K.put({
         —: Но Квинт плачет: Квинт любит козу. = Sed Quīntus lacrimat: Quīntus capellam amat // Sed Quīntus lacrimat, quia capellam amat
         Vīcīnus: Puer miser… Valē!
         —: Прощай! = Valē!`),
+      d('По картинке: сосед жалуется', 12, 'pk4 pk4f'),
       d('Длинные фразы', 10, 'big4:tr'),
       R2b,
       qs('Вопросы к главе', R2b, `
@@ -623,6 +659,7 @@ K.put({
         Pullia: Dāvus semper dormit… Quis Dāvum excitat?
         —: Коза будит Дава! Коза никогда не спит. = Capella Dāvum excitat! Capella numquam dormit // Dāvum capella excitat! Capella numquam dormit`),
       d('Латынь римлян', 12, 'au4:tr au4t'),
+      { ...free('Опишите картинку', 'Посмотрите на картинку и опишите по-латыни, кто что делает: кто спит, кто что ест, кто смеётся, кто сердит. Пять-шесть коротких фраз, дополнение в винительном падеже.', 'Dāvus in hortō sedet et dormit. Dāvus capellam nōn custōdit! Capella nōn dormit: capella pānem et cāseum cōnsūmit. Quīntus Dāvum spectat et rīdet; pater quoque rīdet. Sed Pullia nōn rīdet: Pullia in culīnā est et īrāta est.'), fk: 'freePic' },
       free('Утро в моём доме', 'Опишите по-латыни утро в своём доме: кто кого будит, кто что ищет, готовит, несёт, любит. Пять-шесть фраз, дополнение в винительном падеже.', 'Hodiē māter fīlium excitat. Fīlius patrem salūtat. Pater cibum bonum parat. Fīlia aquam portat, et puer lac quaerit. Capella nōn est in vīllā, sed amīcus capellam habet. Nunc pater mātrem laudat, quia cēna bona est.'),
       culture('Что ели в Венузии', `
         Основой стола была *puls*, густая каша из полбы, и хлеб; к ним шли овощи, бобы, нут, оливки, сыр. Мясо простые люди ели по праздникам, после жертвоприношений. Ели три раза в день: лёгкий завтрак *ientāculum*, перекус в полдень *prandium* и *cēna* — главная еда после полудня, когда кончалась работа.
@@ -636,5 +673,12 @@ K.put({
   test: 'ac:fix,tr af w3a w3f m3 au3t kk:fix,tr em w4a w4f m4 au4t big3:tr big4:tr',
 });
 
+/* картинки: сцена над шагом (по названию шага в своём занятии) */
+{ const P = [{ 'Винительный падеж. Прямое дополнение': 'c02-excitat', 'Caput II. Capella': 'c02-cheese', 'По картинке: коза на кухне': 'c02-cheese',
+      'Диалог: где коза? Вы — Квинт, Пуллия ищет козу': 'c02-tunic', 'Диалог: на рынке. Вы — Квинт, Пуллия послала вас за сыром': 'c02-market', 'Дав и Сатурналии': 'c02-saturnalia' },
+    { 'Слова карточками: кого, куда и что делают': 'c02-characters', 'Винительный III склонения. Где и куда': 'c02-in', 'Диалог: сосед жалуется. Вы — Флакк': 'c02-neighbour',
+      'По картинке: сосед жалуется': 'c02-neighbour', 'Caput II. Capella (pars altera)': 'c02-bread', 'Диалог: вечером Пуллия расспрашивает. Вы — Квинт': 'c02-bread',
+      'Опишите картинку': 'c02-guard', 'Что ели в Венузии': 'c02-cena' }];
+  K.themes.c02.les.forEach((L, i) => L.s.forEach(st => { if ((P[i] || {})[st.t]) st.img = 'assets/la/' + P[i][st.t] + '.webp'; })); }
 K.pool = Object.values(K.themes).flatMap(T => T.words.map(x => x[0]));
 })();
