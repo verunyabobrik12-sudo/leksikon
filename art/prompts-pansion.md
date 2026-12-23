@@ -77,3 +77,27 @@ Morning sunlight in the small hallway of the guesthouse. A wooden reception desk
 Morning on the steep cobbled street in front of the guesthouse (same house as the reference). HASAN kneels on the bottom stone step, fixing it with a hammer, one hand on his lower back as if it hurts. Across the street, MEHMET BEY sits on a low stool outside his tiny grocery shop with a tea glass in his hand, raising it in greeting. NERMIN comes out of the green door carrying a tray with a golden pastry (börek) cut into squares. MURAT stands in the doorway with his notebook, looking surprised. ALİ runs down the street with his school backpack, waving goodbye over his shoulder. PAMUK sits on the windowsill of the bay window, watching everyone. Seagulls in the sky, the Golden Horn at the bottom of the street.
 ```
 Что видно: Хасан чинит ступеньку и держится за спину; Мехмет-бей с чаем на табурете у лавки; Нермин с подносом бёрека; Мурат в дверях с блокнотом; Али бежит в школу и машет; кошка на подоконнике эркера; чайки.
+
+---
+
+## Сцены темы 2
+
+Как и раньше: перед промптом вставить «Общий стиль», прикрепить оба листа персонажей. Новые гости из Анкары, Орхан-бей и Седа-ханым, описаны прямо в промпте сцены `tr-b06`.
+
+### `tr-b04.png`: Bölüm 4. Dikte (диктант)
+```
+Evening in the cosy hallway-lounge of the guesthouse, warm lamp light. ALİ (from the reference sheet) sits at a small wooden table with an open school notebook, pencil in his fist, tongue out in concentration, frowning at the page. Next to him NERMIN stands upright like a teacher, reading glasses on the tip of her nose, a red pen in one hand and a finger raised, dictating. In an armchair in the background MURAT hides half his face behind an open book and whispers a hint to Ali with a hand at his mouth; Nermin glances at him sternly over her glasses. From the kitchen door HASAN comes in with a tray: two tulip-shaped tea glasses, a glass of milk and a plate of bread. PAMUK the white cat sits on the table and watches the pencil. The notebook shows only wavy scribbles, no readable letters.
+```
+Что видно: Али пишет в тетради за столом; Нермин в очках с красной ручкой диктует; Мурат в кресле шепчет подсказку и прячется за книгой; Нермин строго смотрит на него; Хасан несёт поднос с чаем, молоком и хлебом; кошка на столе.
+
+### `tr-b05.png`: Bölüm 5. Kitaplar (книги)
+```
+Saturday morning in guest room No. 5: a small bright room with a bed, a window onto the Golden Horn and a tiny desk already buried under books. In the middle of the floor, a big open cardboard box full of books, notebooks and pens; books stacked in towers around it. PAMUK the white cat lies inside the box on top of the notebooks, looking very pleased with herself. ALİ kneels by the box holding up a framed photograph towards MURAT (the photo shows only small smiling silhouettes by the sea) and grins slyly. MURAT, holding an old thick dictionary, blushes bright red and waves his free hand: "no, no". In the doorway HASAN carries in a big old wooden table on his back, pretending not to listen.
+```
+Что видно: коробка с книгами, тетрадями и ручками; маленький стол завален книгами; кошка лежит в коробке на тетрадях; Али показывает фото и хитро улыбается; Мурат со старым словарём краснеет и машет рукой; Хасан вносит большой старый стол.
+
+### `tr-b06.png`: Bölüm 6. Kahvaltı (завтрак)
+```
+Morning sun in the wooden bay window (cumba) of the guesthouse, a breakfast table seen from the side: white cheese, black and green olives, a jar of honey, boiled eggs in a bowl, a salt shaker, a basket of bread, sliced tomatoes and cucumbers, tulip-shaped tea glasses on saucers. HASAN in an apron pours dark red tea from a two-tier Turkish teapot (çaydanlık), shaking his head in mock horror at a lemon slice. New guests from Ankara: ORHAN BEY, about 70, thin, neat grey moustache, glasses, tweed jacket, holding up a slice of lemon with a polite smile; SEDA HANIM, about 68, elegant, short auburn-dyed hair, pearl necklace, a small cup of milky coffee in her hand. MURAT sits with a tea glass, grinning. ALİ with his school backpack reaches across the table for bread with honey. In the kitchen doorway NERMIN watches Hasan with arms crossed and a stern look.
+```
+Что видно: стол с хлебом, сыром, маслинами, мёдом, яйцами и солью; Хасан разливает чай из двухэтажного чайника и косится на лимон; Орхан-бей с ломтиком лимона; Седа-ханым с чашкой кофе с молоком; Мурат со стаканом чая; Али тянется к хлебу с мёдом; Нермин в дверях кухни скрестила руки.
