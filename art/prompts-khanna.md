@@ -84,3 +84,21 @@ Evening at the shop entrance, warm lamp light, the lane outside blue with dusk a
 Morning at the foot of the narrow staircase that leads from the shop up to the family home. ANITA, with her cloth bag full of exercise books, bends down and touches DADI JI's feet with her right hand. DADI JI, leaning on her stick, places her hand on Anita's head in blessing, smiling. IRA stands on the stairs with a cup of chai, watching with curiosity. RAJ leans out of the doorway with his doctor's bag, grinning and teasing his sister. A small framed picture of Ganesha and a marigold garland hang by the stairs.
 ```
 Что видно: Анита касается ног Дади-джи, рука бабушки у Аниты на голове, Ира на лестнице с чаем, Радж в дверях с сумкой дразнит сестру, картинка Ганеши у лестницы.
+
+---
+
+## Сцены темы «Род»
+
+Как и раньше: перед промптом вставить «Общий стиль», прикрепить оба листа персонажей.
+
+### `hi-a05.png`: अध्याय 5. इरा का कमरा (комната Иры)
+```
+Evening in a small, very clean rooftop room on the third floor of the old house. A big open window shows flat Old Delhi rooftops, colourful kites in the sky and the domes of a large old mosque in the distance at sunset. Inside: a narrow bed with a bright block-printed bedspread, an old dark wooden desk with carved legs, and on it a thick old book wrapped in red cloth. IRA has just put down her suitcase and stands at the window with arms wide open in delight. ANITA, laughing, pushes the old wooden door, which is clearly creaking (small motion lines near the hinge, no text). In the doorway behind them, a glimpse of a narrow steep staircase going down.
+```
+Что видно: маленькая чистая комната, большое окно, крыши, воздушные змеи и купола за окном, старый стол, старая книга в красной ткани, Ира у окна, Анита открывает скрипучую дверь.
+
+### `hi-a06.png`: अध्याय 6. आँगन (внутренний дворик)
+```
+Early morning in the small inner courtyard of the house, open to the sky. In the centre, a tulsi (holy basil) bush grows in a square raised brick-and-plaster planter painted white and saffron. DADI JI in a white sari pours water on it from a small copper pot, with a tiny clay lamp burning at its base. IRA, in a kurta, has stretched out her hand towards a tulsi leaf, and DADI JI gently moves her hand away with a kind but firm look. From a kitchen doorway, MAMA leans out holding two steaming glasses of milky tea. Down the stairs runs RAJ in a white doctor's coat with a stethoscope, waving cheerfully. Morning light, pigeons on the parapet.
+```
+Что видно: тулси на кирпичной тумбе, Дади-джи поливает из медного кувшина, лампадка, Ира тянется к листику и Дади-джи отводит её руку, мама с двумя стаканами чая, Радж в белом халате сбегает по лестнице, голуби.
