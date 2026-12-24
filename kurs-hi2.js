@@ -55,12 +55,14 @@ function makeB(gens, n, o) {
 const make0 = K.make, check0 = K.check;
 /* тетрадь: письменная работа с ключом. note: 'a:tr 6, t 5, a:lem 5, a:ear 4' */
 const NH = { tr: 'Переведите письменно', lem: 'Перепишите, поставив слово в скобках в нужную форму', ear: 'Диктант: слушайте и записывайте' };
+// m — та же фраза для памяти курса: ошибка из тетради возвращается в повторение
+const noteMem = (id, nm, x) => BANK[id][nm].k === 'T' ? { q: x.q, a: x.a, g: `${id}.${nm}.T` } : { a: [x.full], g: `${id}.${nm}.tr` };
 K.note = (st, o) => { if (st.copy) return [{ h: st.h, copy: 1, items: st.copy.map(([q, ru]) => ({ q, ru, a: '' })) }];
   const used = new Set(); return st.note.split(',').map(p => { const [g, n] = p.trim().split(/\s+/);
-    if (g.startsWith('!')) { const l = make0(g.slice(1).split('+'), +n, { ...o, ear: false }); return { h: l.length && l.every(q => q.q) ? l[0].h : NH.tr, items: l.map(q => ({ q: q.q || '', ru: q.ru, a: q.a[0] + (q.end || ''), key: q.ws[0], sk: q.sk })) }; }
+    if (g.startsWith('!')) { const l = make0(g.slice(1).split('+'), +n, { ...o, ear: false }); return { h: l.length && l.every(q => q.q) ? l[0].h : NH.tr, items: l.map(q => ({ q: q.q || '', ru: q.ru, a: q.a[0] + (q.end || ''), key: q.ws[0], sk: q.sk, m: { q: q.q, say: q.say, a: q.a, g: q.g } })) }; }
     const [id, nm, kind] = g.includes('.') ? g.split('.') : [st.gid, ...g.split(':')], G = BANK[id][nm], items = [];
     if (kind === 'ear' && !o.ear) return null;
-    for (const x of shuf(G.l)) { if (items.length >= +n) break; if (used.has(x.key)) continue; const it = { key: '§' + x.key, sk: [id] };
+    for (const x of shuf(G.l)) { if (items.length >= +n) break; if (used.has(x.key)) continue; const it = { key: '§' + x.key, sk: [id], m: noteMem(id, nm, x) };
       if (G.k === 'T') Object.assign(it, { q: x.q, ru: '', a: x.a[0], tr: x.ru });
       else if (kind === 'lem') { const i = x.g.findIndex(y => y.lem); if (i < 0) continue; Object.assign(it, { q: x.fill(i, `(${x.g[i].lem})`), ru: '', a: x.full, tr: x.ru }); }
       else if (kind === 'ear') Object.assign(it, { say: x.full, a: x.full, tr: x.ru });
@@ -79,7 +81,7 @@ function notePool(st) {
   const ids = K.ROUTE.filter(t => t.les).map(t => t.id); let T = null, l = -1, si = -1;
   for (const id of ids) { const t = K.themes[id]; if (!t) continue; t.les.forEach((L, li) => { const i = L.s.indexOf(st); if (i >= 0) { T = t; l = li; si = i; } }); if (T) break; }
   if (!T) return [];
-  const g = [], add = s => { if (s.k === 'drill' && Array.isArray(s.gens)) g.push(...s.gens); };
+  const g = [], add = s => { if (s.k === 'drill' && Array.isArray(s.gens) && !s.img) g.push(...s.gens); };
   let stop = false; T.les[l].s.forEach((s, i) => { if (i > si && s.k === 'words') stop = true; if (i < si || (i > si && !stop)) add(s); });   // шаги после тетради — только до следующих новых слов
   for (let j = l - 1; j >= 0; j--) T.les[j].s.forEach(add);
   const cur = g.splice(0), pi = ids.indexOf(T.id) - 1; if (pi >= 0 && K.themes[ids[pi]]) K.themes[ids[pi]].les.forEach(L => L.s.forEach(add));
@@ -96,9 +98,9 @@ K.note = (st, o) => {
     for (let pass = 0; n0() + S.items.length + Object.values(Tp).reduce((a, p) => a + p.items.length, 0) < K.noteGoal && av.some(b => b.l.length); pass++)
       for (const b of av) { for (let k = 0; k < 3 && b.l.length; k++) {
         if (n0() + S.items.length + Object.values(Tp).reduce((a, p) => a + p.items.length, 0) >= K.noteGoal) break;
-        const x = b.l.shift(), key = '§' + x.key; if (used.has(key)) continue; used.add(key);
-        if (b.G.k === 'S') S.items.push({ key, sk: [b.id], ru: x.ru, a: x.full });
-        else (Tp[b.id + b.n] = Tp[b.id + b.n] || { h: (title ? title + ': ' : '') + (b.G.nh || x.h), items: [] }).items.push({ key, sk: [b.id], q: x.q, ru: '', a: x.a[0], tr: x.ru });
+        const x = b.l.shift(), key = '§' + x.key, m = noteMem(b.id, b.n, x); if (used.has(key)) continue; used.add(key);
+        if (b.G.k === 'S') S.items.push({ key, sk: [b.id], m, ru: x.ru, a: x.full });
+        else (Tp[b.id + b.n] = Tp[b.id + b.n] || { h: (title ? title + ': ' : '') + (b.G.nh || x.h), items: [] }).items.push({ key, sk: [b.id], m, q: x.q, ru: '', a: x.a[0], tr: x.ru });
       } }
     if (S.items.length) parts.push(S);
     Object.values(Tp).filter(p => p.items.length).forEach(p => { const same = parts.find(q => q.h === p.h && !q.ear); if (same) same.items.push(...p.items); else parts.push(p); });   // тот же банк, что уже в тетради: дописываем в его часть
@@ -161,7 +163,8 @@ E.read = (t, src) => {
   return { k: 'rule', t, btn: 'Прочитано, дальше', html, plain: lines(txt).filter(p => !/^\(.*\)$/.test(p)).map(unG) };
 };
 /* вопросы к главе: «вопрос => верный | неверный | …» — выбор; «вопрос => ответ // другой верный» — ответ вписывают */
-E.qs = (t, R, src) => { const T = E.text(t, R.plain.join('\n'), ''); T.qs = lines(src).map(l => { const i = l.indexOf(' => '), q = l.slice(0, i).trim(), r = l.slice(i + 4); return r.includes(' | ') ? [q, [r.split(' | ')[0].trim()], r.split(' | ').map(nfc)] : [q, r.split(' // ').map(nfc)]; }); return T; };
+// «* » перед вопросом: ответить можно и без текста главы, поэтому ошибка возвращается в повторение
+E.qs = (t, R, src) => { const T = E.text(t, R.plain.join('\n'), ''); T.qs = lines(src).map(l => { const i = l.indexOf(' => '), own = l.startsWith('* '), q = l.slice(own ? 2 : 0, i).trim(), r = l.slice(i + 4); return r.includes(' | ') ? [q, [r.split(' | ')[0].trim()], r.split(' | ').map(nfc)] : [q, r.split(' // ').map(nfc), ...(own ? [null, 1] : [])]; }); return T; };
 E.culture = (t, s) => ({ ...E.rule(t, s), btn: 'Дальше' });
 const KIND = { S: null, T: 'T', R: 'R', P: 'P' };
 E.bank = (id, hint, banks) => { const B = BANK[id] = BANK[id] || {}; Object.entries(banks).forEach(([n, b]) => { const k = Object.keys(b).find(x => x !== 'hint' && x !== 'nh'); B[n] = { k, l: parse[k](b[k]), hint: b.hint || hint, nh: b.nh }; }); };
