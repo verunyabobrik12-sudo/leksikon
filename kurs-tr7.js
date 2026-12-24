@@ -801,7 +801,7 @@ const B10 = read('Bölüm 10. Nerede?', `
   Ayşe: [Anne|мама], [rezervasyon dosyası|папка с бронями] nerede?
   Nermin: Mutfakta, dolapta.
   (Сверху кричит Али.)
-  Ali: Anneanne! Şemsiye nerede? [Yağmur var|идёт дождь]!
+  Ali: Anneanne! Şemsiye nerede? [Öğleden sonra yağmur var|после обеда дождь]!
   Nermin: Koridorda, kapıda.
   (Мурат спускается к завтраку с газетой.)
   Murat: Günaydın! Gazete burada. Ama… Pamuk nerede?
@@ -821,7 +821,7 @@ const B10 = read('Bölüm 10. Nerede?', `
   Хасан: Нет, нет!
   Айше: Мама, где папка с бронями?
   Нермин: На кухне, в шкафу.
-  Али: Бабушка! Где зонт? Идёт дождь!
+  Али: Бабушка! Где зонт? После обеда дождь!
   Нермин: В коридоре, у двери.
   Мурат: Доброе утро! Газета здесь. Но… где Памук?
   Али: В саду?
@@ -936,7 +936,7 @@ after('t4', 0, 'Фразы', B10, qs('Вопросы к главе', B10, `
   Что ищет Хасан? Напишите по-турецки. => Gözlük
   Где папка с бронями, по словам Нермин? => на кухне в шкафу | на столе в гостиной | в коридоре у двери
   Где зонт? Напишите по-турецки. => Koridorda // Koridorda, kapıda // Kapıda
-  Зачем Али зонт? => идёт дождь | для фотографии | для бабушки
+  Зачем Али зонт? => после обеда будет дождь | для фотографии | для бабушки
   Кого никто не видел с утра? => Памук | Мурата | Мехмет-бея
   Где Памук? => в кухонном шкафу, на папке | в саду | на улице
   Где на самом деле очки Хасана? => у него на голове | на столе | на полке
@@ -1598,6 +1598,125 @@ tail('t03', 0, { ...E.d('По картинке: экскурсия', 6, 'pc0'), 
 tail('t03', 1, { ...E.d('По картинке: альбом', 5, 'pc1'), img: IMG('b08') });
 tail('t03', 2, { ...E.d('По картинке: старое радио', 5, 'pc2'), img: IMG('b09') },
   { ...E.free('Опишите картинку', 'Что старое, а что новое? Что дорогое, а что дешёвое? Напишите пять-шесть предложений.', 'Bu radyo eski ama güzel. Bu lamba yeni. Bu yeni bir lamba. Bunlar eski eşyalar. Radyo büyük değil. Lamba pahalı mı? Hayır, ucuz.'), img: IMG('b09') });
+
+/* картинки тем 4–6: задания в конце занятия */
+B10.img = IMG('b10'); B11.img = IMG('b11'); B12.img = IMG('b12'); B13.img = IMG('b13'); B14.img = IMG('b14'); B15.img = IMG('b15'); B16.img = IMG('b16'); B17.img = IMG('b17'); B18.img = IMG('b18');
+E.bank('t4', '', {
+  pc0: { hint: 'На вопрос «где?» отвечает аффикс -da, -de, -ta, -te.', T: ['Посмотрите на картинку и скажите по-турецки', `
+    Хасан ищет очки. Спросите за него, где они. => Gözlük nerede
+    Где висит зонт? => Koridorda // Kapıda // Koridorda, kapıda // Şemsiye koridorda // Şemsiye kapıda // Şemsiye koridorda, kapıda
+    Где спит кошка? => Dolapta // Mutfakta // Mutfakta, dolapta // Pamuk dolapta // Pamuk mutfakta // Kedi dolapta // Kedi mutfakta // Pamuk mutfakta, dolapta
+    Айше искала этот предмет, а на нём спит кошка. Что это? => dosya // rezervasyon dosyası
+    Где стоит Нермин? => Mutfakta // Nermin mutfakta // Anneanne mutfakta // O mutfakta
+    Что Айше держит в руке? => telefon // cep telefonu
+    Где ищет Али? Напишите «на полке». => rafta`] },
+  pc1: { hint: '«Есть» по-турецки var, «нет» yok.', T: ['Посмотрите на картинку и скажите по-турецки', `
+    Скажите, что в комнате есть кровать. => Odada yatak var // Odada bir yatak var
+    На стене висит зеркало. Скажите, что оно есть в комнате. => Odada ayna var // Odada bir ayna var
+    Кондиционера на картинке не видно. Спросите, есть ли он. => Klima var mı // Odada klima var mı
+    Есть ли в комнате телевизор? => Yok // Hayır, yok // Televizyon yok // Hayır, televizyon yok // Odada televizyon yok // Hayır, odada televizyon yok
+    Где лежит кошка? => Yatakta // Pamuk yatakta // Kedi yatakta
+    Что Айше протягивает гостье? => anahtar // bir anahtar
+    Селин смотрит в окно. Скажите за неё: «Вид очень красивый!» => Manzara çok güzel`] },
+  pc2: { hint: '«У кого» по-турецки аффикс -da, -de, -ta, -te: bende, sende, Ali’de.', T: ['Посмотрите на картинку и скажите по-турецки', `
+    У кого ключ? => Mehmet Bey'de // Anahtar Mehmet Bey'de
+    Мехмет-бей поднял ключ. Что он говорит гостям? => Anahtar bende // Bende
+    Али вывернул карманы. Скажите за него, что денег у него нет. => Bende para yok // Para yok
+    Пять минут назад Селин заметила, что ключа у неё нет. Что она сказала? => Anahtar bende değil // Bende değil // Bende anahtar yok // Anahtar yok
+    Где стоят Айше, Мурат и Хасан: дома или на улице? => Sokakta // Onlar sokakta
+    Ключ нашёлся. Поблагодарите за Селин. => Çok teşekkürler // Teşekkürler // Teşekkür ederim // Çok teşekkür ederim`] },
+});
+E.bank('t05', '', {
+  pc0: { hint: 'После числа слово стоит без -lar и -ler.', T: ['Посмотрите на картинку и скажите по-турецки', `
+    Сколько гостей стоит в дверях? => İki // İki kişi // İki misafir
+    Сколько людей на картинке? Сосчитайте всех. => Altı // Altı kişi
+    Сколько симитов в руках у Али? => Bir // Bir tane // Bir simit
+    Сколько кошек за столом? => Bir // Bir kedi // Bir tane
+    Нермин пересчитывает посуду. Спросите за неё, сколько тарелок. => Kaç tabak // Kaç tabak var // Kaç tane tabak // Kaç tane tabak var
+    Пришли новые гости. Спросите, сколько человек. => Kaç kişi // Kaç kişi var`] },
+  pc1: { hint: 'О цене спрашивают ne kadar.', T: ['Посмотрите на картинку и скажите по-турецки', `
+    Спросите, сколько стоят помидоры. => Domates ne kadar // Domates kaç lira // Domates kaç para
+    Что белое лежит на доске? => peynir // beyaz peynir
+    Что в расписной миске? => zeytin // zeytinler
+    Нермин скрестила руки: дорого! Что она говорит? => Pahalı // Çok pahalı // Bu pahalı // Bu çok pahalı
+    Попросите скидку: спросите, есть ли она. => İndirim var mı
+    Купите полкило сыра. => Yarım kilo peynir, lütfen // Yarım kilo peynir // Yarım kilo beyaz peynir, lütfen
+    Мурат считает на пальцах. Спросите за него, сколько всё вместе. => Hepsi ne kadar // Toplam ne kadar // Toplam kaç lira`] },
+  pc2: { hint: '«Который по счёту» — аффикс -ıncı, -inci, -uncu, -üncü.', T: ['Посмотрите на картинку и скажите по-турецки', `
+    Мужчины стоят на террасе, это третий этаж. Напишите «на третьем этаже». => üçüncü katta // Teras üçüncü katta
+    Сание-ханым довольна: её комната с садом. Напишите «на первом этаже». => birinci katta // Oda birinci katta
+    Что у Хасана в руках? => çay // iki çay // iki bardak çay
+    Хюсню-бей запыхался: шестьдесят ступенек. Спросите за него, есть ли в доме лифт. => Asansör var mı // Binada asansör var mı // Evde asansör var mı
+    Лифта нет. Ответьте ему. => Maalesef yok // Yok // Hayır, yok // Asansör yok // Maalesef asansör yok // Hayır, asansör yok
+    Спросите, на каком этаже комната. => Oda kaçıncı katta`] },
+});
+E.bank('t06', '', {
+  pc0: { hint: 'Я — -ım, -im, -um, -üm; мы — -ız, -iz, -uz, -üz; у «он, она» аффикса нет.', T: ['Посмотрите на картинку и скажите по-турецки', `
+    Кто по профессии мужчина с набором ножей? => Aşçı // Kemal aşçı // O aşçı
+    У рыжей Дерьи на кофте часы медсестры. Назовите за неё свою профессию. => Hemşireyim // Ben hemşireyim
+    У Тунджая за спиной тубус с чертежами. Назовите за него свою профессию. => Mimarım // Ben mimarım
+    Али увидел Севги и поднял самолётик. Скажите за него: «Я тоже пилот!» => Ben de pilotum
+    Спросите за Айше, сколько гостей приехало. Обращайтесь к ним на «вы». => Kaç kişisiniz
+    Ответьте за гостей, сколько их. => Dört kişiyiz // Biz dört kişiyiz
+    Гости узнали Нермин. Как они к ней обращаются? => Öğretmenim`] },
+  pc1: { hint: 'Я — aç-ım, tok-um; ты — aç-sın, tok-sun; «не» — değil.', T: ['Посмотрите на картинку и скажите по-турецки', `
+    Элиф всё съела. Скажите за неё, что она сыта. => Tokum // Ben tokum // Artık tokum
+    Какое у Элиф настроение? Скажите за неё: «Я счастлива». => Mutluyum // Ben mutluyum // Çok mutluyum // Ben çok mutluyum
+    Нермин ставит суп Мурату. Скажите ему за неё: «Ты тоже голоден». => Sen de açsın
+    Мурат поднял палец и спорит. Скажите за него, что он не голоден. => Aç değilim // Ben aç değilim // Hayır, aç değilim // Hayır, ben aç değilim
+    Что в тарелке у Нермин? => çorba // sıcak çorba
+    Али выглядывает с лестницы. Спросите его, не устал ли он. => Yorgun musun // Ali, yorgun musun // Sen yorgun musun`] },
+  pc2: { hint: '«С волосами» — saçlı, «ростом» — boylu: uzun saçlı, kısa boylu.', T: ['Посмотрите на картинку и скажите по-турецки', `
+    Какие волосы у Дерьи? Напишите «с рыжими волосами». => kızıl saçlı // Derya kızıl saçlı
+    Какие волосы у Элиф? Напишите «с длинными волосами». => uzun saçlı // Elif uzun saçlı
+    Хасан обиделся на слово «старый». Возразите за него. => Ben yaşlı değilim // Yaşlı değilim // Hayır, ben yaşlı değilim // Hayır, yaşlı değilim
+    Мехмет-бей машет руками: он не болтун! Скажите это за него. => Ben geveze değilim // Geveze değilim // Hayır, ben geveze değilim
+    Али читает чужой блокнот. Какой он: тихий или шаловливый? => yaramaz // Ali yaramaz // Ali çok yaramaz // çok yaramaz
+    Памук спит при любом шуме. Напишите «ленивая». => tembel // Pamuk tembel // çok tembel // Pamuk çok tembel`] },
+});
+tail('t4', 0, { ...E.d('По картинке: где что', 7, 'pc0'), img: IMG('b10') });
+tail('t4', 1, { ...E.d('По картинке: комната с видом', 7, 'pc1'), img: IMG('b11') });
+tail('t4', 2, { ...E.d('По картинке: у кого ключ', 6, 'pc2'), img: IMG('b12') },
+  { ...E.free('Опишите картинку', 'Кто где и у кого что? Напишите по-турецки пять-шесть предложений.', "Anahtar Mehmet Bey'de. Selin Hanım sokakta. Ayşe, Murat ve Hasan da sokakta. Ali'de para yok. Bakkalda domates ve limon var. Dondurma da var!"), img: IMG('b12') });
+tail('t05', 0, { ...E.d('По картинке: сколько нас', 6, 'pc0'), img: IMG('b13') });
+tail('t05', 1, { ...E.d('По картинке: рынок', 7, 'pc1'), img: IMG('b14') },
+  { ...E.free('Опишите картинку', 'Вы на рынке вместо Нермин. Спросите цены, попросите скидку и купите помидоры, сыр и маслины: шесть-восемь реплик.', 'Merhaba! Domates ne kadar? — Kilosu kırk lira. — Pahalı! İndirim var mı? — Otuz beş lira. — Tamam. İki kilo, lütfen. Yarım kilo peynir ve yarım kilo zeytin, lütfen. Hepsi ne kadar? — İki yüz elli lira. — Teşekkürler!'), img: IMG('b14') });
+tail('t05', 2, { ...E.d('По картинке: терраса', 6, 'pc2'), img: IMG('b15') });
+tail('t06', 0, { ...E.d('По картинке: одноклассники', 7, 'pc0'), img: IMG('b16') });
+tail('t06', 1, { ...E.d('По картинке: суп', 6, 'pc1'), img: IMG('b17') });
+tail('t06', 2, { ...E.d('По картинке: кто это', 6, 'pc2'), img: IMG('b18') },
+  { ...E.free('Опишите картинку', 'Выберите троих и опишите: внешность и характер. Напишите по-турецки пять-шесть предложений.', 'Derya kızıl saçlı, sessiz ve çok çalışkan. Kemal neşeli. Ali kısa boylu, yaramaz ama çok zeki. Elif uzun saçlı ve cesur. Hasan yaşlı değil, dinç! Pamuk çok tembel.'), img: IMG('b18') });
+
+/* Разговорная часть темы 1 (Hanna 24.12: «скоро заговорить»): сначала ответ вслух, потом образец; рассказ три раза подряд; задание для живого разговора */
+const say = (t, src) => ({ k: 'say', t, items: P(src).map(l => { const [head, a] = l.split(' => '), m = head.match(/^\[(.+?): (.+?)\] (.+)$/), [a0, alt] = a.split(' // ').map(nfc); return { ...(m ? { who: m[1], cue: m[2] } : {}), ru: m ? m[3] : head, a: [a0], ...(alt ? { alt } : {}) }; }) });
+tail('t01', 0, say('Вслух: первый вечер в пансионе', `
+  [Nermin: İyi akşamlar! Hoş geldiniz!] Вы новая гостья. Поздоровайтесь и ответьте, как отвечает гость. => İyi akşamlar! Hoş bulduk!
+  [Nermin: Buyurun, çay.] Поблагодарите за чай, полной фразой. => Teşekkür ederim.
+  [Ali: Hapşu!] Али чихнул. Что вы ему скажете? => Çok yaşa!
+  [Nermin: Kahve?] Вежливо откажитесь и пожелайте спокойной ночи. => Hayır, teşekkürler. İyi geceler!
+  [Hasan: Günaydın! Buyurun, kahve!] Утро. Поздоровайтесь и согласитесь: да, пожалуйста. => Günaydın! Evet, lütfen.
+  [Ali: Güle güle! İyi yolculuklar!] Вы уезжаете. Поблагодарите Али, попрощайтесь и скажите «до встречи». => Sağ ol, Ali! Hoşça kal! Görüşmek üzere!`));
+tail('t01', 1, say('Вслух: знакомство за завтраком', `
+  [Elif: Merhaba! Ben Elif.] Скажите, что вам приятно, и назовите себя полной фразой: «меня зовут…» => Memnun oldum. Benim adım Anna. // Memnun oldum. Adım Anna.
+  [Ali: Senin adın ne?] Ответьте коротко, «я …», и спросите, как зовут его. => Ben Anna. Senin adın ne? // Ben Anna. Adın ne?
+  К завтраку выходит незнакомый пожилой гость. Поздоровайтесь и спросите, как его зовут. => Günaydın! Sizin adınız ne? // Günaydın! Adınız ne?
+  [Orhan Bey: Benim adım Orhan. Memnun oldum.] Скажите, что вам тоже приятно, и обратитесь к нему по имени. => Ben de memnun oldum, Orhan Bey.
+  За соседним столом кто-то пишет в блокноте. Спросите Али, кто это и как его зовут. => O kim? Adı ne?
+  Представьте Мурата Орхану-бею: его зовут Мурат, он гость. => Adı Murat. O misafir. // Onun adı Murat. O misafir.`));
+tail('t01', 2, say('Вслух: утро на улице', `
+  [Elif: Günaydın! Nasılsın?] Скажите, что всё хорошо, поблагодарите и спросите о том же. С Элиф вы на «ты». => İyiyim, teşekkürler. Ya sen?
+  [Hasan: Eh işte. Bu aralar biraz yorgunum. Belim ağrıyor.] У Хасана болит спина. Посочувствуйте, назовите его капитаном. => Geçmiş olsun, kaptan!
+  Мехмет-бей таскает ящики. Скажите то, что говорят работающему, и спросите, как у него дела. => Kolay gelsin, Mehmet Bey! Nasılsınız?
+  [Mehmet Bey: İyiyim, sağ olun. Ya siz?] Скажите, что неплохо, и добавьте, что немного устали. => Fena değil. Biraz yorgunum.
+  [Nermin: Buyurun, börek.] Вы попробовали пирог. Похвалите руки хозяйки. => Elinize sağlık, Nermin Hanım! // Elinize sağlık!
+  [Ali: Ne haber?] Ответьте, что всё хорошо, и пожелайте ему успехов на уроках. => İyilik sağlık. İyi dersler, Ali! // İyiyim. İyi dersler, Ali!`),
+  { k: 'tell', t: 'Рассказ «Это я»', task: 'Вечер, вся семья за столом. Представьтесь: скажите всё подряд, одним рассказом.', lines: [
+    ['поздоровайтесь со всеми, уже вечер', 'приветствие', 'İyi akşamlar!'],
+    ['назовите имя и фамилию', 'имя, фамилия', 'Benim adım Anna, soyadım Novak.'],
+    ['скажите, что вам приятно познакомиться', 'приятно', 'Memnun oldum.'],
+    ['расскажите, как вы: всё хорошо, немного устали', 'как дела', 'İyiyim. Biraz yorgunum.'],
+    ['похвалите ужин и пожелайте спокойной ночи', 'ужин, прощание', 'Elinize sağlık! İyi geceler!']] },
+  { k: 'chat', t: 'Разговор с Нермин', lead: 'Пять минут настоящего разговора на словах первой темы. Роль Нермин возьмёт Claude в голосовом режиме.', ask: 'Давай поговорим по-турецки голосом. Мой уровень — самое начало A1, я прошла первую тему. Ты Нермин-ханым, хозяйка маленького пансиона «Martı» в Стамбуле, я новая гостья и только что вошла. Говори медленно, короткими фразами, по одной за раз, и жди моего ответа. Поздоровайся, познакомься со мной, спроси, как дела, предложи чай, представь мне внука Али и попрощайся. Если я ошибусь, коротко скажи по-русски, как правильно, попроси повторить и продолжай. Если я молчу, подскажи первое слово. После десяти моих ответов закончи и назови по-русски три вещи, которые мне стоит повторить.' });
 
 reset('t01');
 })();

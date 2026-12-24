@@ -555,7 +555,7 @@ function follow() {
   if (d) setSpace(spOf(d)); else if (['gram', 'lesson', 'gex'].includes(v.name)) setSpace('tr');
 }
 function render() {
-  post = null; follow();
+  post = null; follow(); recWatch();
   const guest = SYNC_ON && !sess;
   document.body.classList.toggle('guest', guest);
   if (guest) { if (timer) { clearInterval(timer); timer = null; } view = { name: 'login' }; document.body.classList.remove('focus'); modalKeep(); app.innerHTML = vLogin(); return; }
@@ -2035,11 +2035,11 @@ function vTheme() {
   setKT(view.id); const T = KURS && KURS.themes[view.id]; if (!T) return vKurs();
   const nx = kNext(T.id);
   return `<section class="band"><div class="wrap gwrap">${kPath([kNum(T.id)])}<h2>${esc(T.t)}</h2>${T.d ? `<p class="kd" lang="${KL()}">${esc(T.d)}</p>` : ''}<p>${esc(T.can)}</p>
-  ${nx ? `<button class="btn go big-go" ${kGo(T.id, nx)}>${nx.join() === '0,0' ? 'Начать' : 'Продолжить'}<small>${T.les[nx[0]].s.length > 1 ? `Занятие ${nx[0] + 1}, ` : ''}${esc(kLow(T.les[nx[0]].s[nx[1]].t))}</small></button>` : `<p class="fb ok">Тема пройдена</p>${kNextTheme()}`}
+  ${nx ? `<button class="btn go big-go" ${kGo(T.id, nx)}>${nx.join() === '0,0' ? 'Начать' : 'Продолжить'}<small>${T.les[nx[0]].s.length > 1 ? `Занятие ${nx[0] + 1}, ` : ''}${esc(kLow(T.les[nx[0]].s[nx[1]].t))}</small></button>` : `<p class="fb ok">Тема пройдена</p>${kTalks(T.id).length ? `<button class="btn go big-go" ${kGo(T.id, kTalks(T.id)[0])}>Говорить вслух<small>${esc(T.les[kTalks(T.id)[0][0]].s[kTalks(T.id)[0][1]].t)}</small></button>` : ''}${kNextTheme()}`}
   ${nx && kJumpIds(T.id).length ? `<button class="btn big-go kjump" data-act="kJump" data-id="${T.id}">Перейти к этой теме<small>Одна проверка по ${kJumpIds(T.id).length === 1 ? 'теме' : 'темам'} ${kNums(kJumpIds(T.id))}: что знаете, закроется</small></button>` : ''}
   ${nx && nx.join() !== kTestAt(T.id).join() ? `<button class="link" ${kGo(T.id, kTestAt(T.id))}>Я это знаю, сразу к проверке</button>` : ''}
   ${nx ? `<button class="link" data-act="kMark" data-id="${T.id}">Отметить тему пройденной</button>` : Object.values(kRec(T.id).hand || {}).some(Boolean) ? `<button class="link sm" data-act="kUnmark" data-id="${T.id}">Снять отметку «пройдена»</button>` : ''}
-  ${T.les.map((L, l) => `<div class="kles"><h3>${L.s.length > 1 ? `Занятие ${l + 1}. ` : ''}${esc(L.t)}</h3>${KURS.lesWords && L.s.length > 1 ? `<button class="link kwset" data-act="kLesW" data-l="${l}">Все слова занятия карточками: ${KURS.lesWords(T.id, l).length}</button>` : ''}<div class="llist">${L.s.map((s, i) => { const v = kDone(T.id, l, i); return `<button class="lrow${v != null ? ' done' : ''}" ${kGo(T.id, [l, i])}><span class="ln">${v != null ? '✓' : i + 1}</span><span class="lt"><b>${esc(s.t)}</b></span><span class="ls">${v != null && !['rule', 'free', 'words'].includes(s.k) && !(kRec(T.id).hand || {})[kKey(T.id, l, i)] ? `<b class="${v >= 80 ? 'ok' : 'mid'}">${v}%</b>` : ''}</span></button>`; }).join('')}</div></div>`).join('')}
+  ${T.les.map((L, l) => `<div class="kles"><h3>${L.s.length > 1 ? `Занятие ${l + 1}. ` : ''}${esc(L.t)}</h3>${KURS.lesWords && L.s.length > 1 ? `<button class="link kwset" data-act="kLesW" data-l="${l}">Все слова занятия карточками: ${KURS.lesWords(T.id, l).length}</button>` : ''}<div class="llist">${L.s.map((s, i) => { const v = kDone(T.id, l, i); return `<button class="lrow${v != null ? ' done' : ''}" ${kGo(T.id, [l, i])}><span class="ln">${v != null ? '✓' : i + 1}</span><span class="lt"><b>${esc(s.t)}</b></span><span class="ls">${v != null && !['rule', 'free', 'words', ...TALK].includes(s.k) && !(kRec(T.id).hand || {})[kKey(T.id, l, i)] ? `<b class="${v >= 80 ? 'ok' : 'mid'}">${v}%</b>` : ''}</span></button>`; }).join('')}</div></div>`).join('')}
   <div class="row"><button class="btn" data-act="kWords">Слова темы в карточки</button>${gOn() && T.gram ? `<button class="btn" data-act="lesson" data-id="${T.gram}">Подробная грамматика</button>` : ''}</div></div></section>`;
 }
 // вопрос по картинке приходит вместе с картинкой и в повторении, и в тренировке
@@ -2334,7 +2334,7 @@ function kAfterCards(K) { const nx = kNext(K.id); return `${nx ? `<button class=
 function kNextBtn() {
   const E = view; if (E.rev) { const n = kDueN(), f = todayPlan().fresh.length, id = kCur(), nx = id && kNext(id); return `<div class="row">${n ? `<button class="btn pri" id="gnext" data-act="kRev">Ещё ${n} ${pl(n, 'фраза', 'фразы', 'фраз')}</button><button class="btn" data-act="home">На сегодня хватит</button>` : `${nx ? `<button class="btn pri" id="gnext" ${kGo(id, nx)}>Дальше по курсу: ${esc(kLow(KURS.themes[id].les[nx[0]].s[nx[1]].t))}</button>` : ''}${f ? `<button class="btn" data-act="learnNew">Новые слова: ${f}</button>` : ''}<button class="btn" data-act="home"${nx ? '' : ' id="gnext"'}>На главную</button>`}</div>`; }
   if (E.train) { const n = kDueN(); return `<div class="row">${n ? `<button class="btn pri" id="gnext" data-act="kTrain">Ещё: к повторению ${n} ${pl(n, 'фраза', 'фразы', 'фраз')}</button><button class="btn" data-act="kurs">На сегодня хватит</button>` : '<button class="btn pri" id="gnext" data-act="kurs">Готово</button>'}</div>`; }
-  const nx = kNext(E.id), here = nx && nx[0] === E.l;
+  const tk = E.step && TALK.includes(E.step.k) && kPassed(E.id) && kTalks(E.id)[0], nx = tk || kNext(E.id), here = nx && (tk || nx[0] === E.l);
   return `<div class="row">${nx ? `<button class="btn pri" id="gnext" ${kGo(E.id, nx)}>${here ? 'Дальше: ' : 'Следующее занятие: '}${esc(kLow(KURS.themes[E.id].les[nx[0]].s[nx[1]].t))}</button>` : kNextTheme()}<button class="btn" data-act="theme" data-id="${E.id}">К плану темы</button></div>`;
 }
 // теория: сначала объяснение, под ним страницы учебника, если они загружены в аккаунт
@@ -2342,6 +2342,52 @@ function kBook(st) {
   const own = `<article class="ltext" lang="ru">${st.html}</article>`; if (!st.bk) return own;
   const L = st.bk.map(b => S.gram['bk:' + b]).filter(Boolean); if (!L.length) return own + '<div class="row"><button class="link sm" data-act="pickBackup">Загрузить теорию из учебника (файл)</button></div>';
   return `${own}<h3>То же в учебнике</h3><p class="sm mut">Нажмите на страницу, чтобы увеличить.</p>` + L.map(b => `<figure class="bkp"><figcaption class="sm mut">Практическая грамматика хинди, ${esc(b.book)}, урок ${b.n}</figcaption>${b.pages.map(p => `<div class="bks"><img src="${esc(p)}" alt="${esc(b.t)}" data-act="kZoom"></div>`).join('')}</figure>`).join('');
+}
+/* Разговорная часть: say — реплики вслух, tell — один рассказ три раза подряд, chat — задание для живого разговора.
+   Порядок «сначала сама, потом образец», без самооценки: приложение речь не распознаёт и памяти фраз не меняет.
+   Запись живёт только на экране: никуда не отправляется и пропадает при выходе из шага */
+const TALK = ['say', 'tell', 'chat'], REC = { r: null, v: null, urls: [], au: null, t: null };
+const canRec = () => !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder);
+const kTalks = id => KURS.themes[id].les.flatMap((L, l) => L.s.map((x, s) => [x, l, s])).filter(([x, l, s]) => TALK.includes(x.k) && kDone(id, l, s) == null).map(x => [x[1], x[2]]);
+const kTalkL = st => st.k === 'say' ? st.items : ['с подсказками', 'только опорные слова', 'без подсказок'].map((n, i) => ({ h: `${['Первый', 'Второй', 'Третий'][i]} раз: ${n}`, ru: i ? '' : st.task, cues: i < 2 ? st.lines.map(x => x[i]) : [], a: st.lines.map(x => x[2]) }));
+const sayNow = () => kTalkL(view.step)[view.si || 0];
+function recQuiet() { if (window.speechSynthesis) speechSynthesis.cancel(); if (REC.au) { REC.au.pause(); REC.au = null; } }
+// ушла с шага: микрофон выключить, записи стереть
+function recWatch() { if (!REC.v || view === REC.v) return; REC.v = null; if (REC.r) try { REC.r.stop(); } catch (e) {} if (REC.au) { REC.au.pause(); REC.au = null; } REC.urls.forEach(u => URL.revokeObjectURL(u)); REC.urls = []; }
+function sayCheck(E) { E.ph = 'check'; render(); setTimeout(() => { if (view === E && E.ph === 'check') speak(sayNow().a.join(' '), KL()); }, 450); }   // пауза: iPad переключает звук с микрофона на динамик
+async function recStart() {
+  const E = view; if (REC.r || E.ph === 'wait') return; recQuiet(); E.ph = 'wait'; E.norec = '';
+  try {
+    const s = await navigator.mediaDevices.getUserMedia({ audio: true }), off = () => s.getTracks().forEach(t => t.stop()); if (view !== E) return off();
+    const type = ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm'].find(t => MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(t)), m = new MediaRecorder(s, type ? { mimeType: type } : {}), parts = [];
+    m.ondataavailable = e => { if (e.data && e.data.size) parts.push(e.data); };
+    m.onstop = () => { off(); clearTimeout(REC.t); REC.r = null; if (view !== E) return; if (parts.length) { const u = URL.createObjectURL(new Blob(parts, { type: m.mimeType || type || 'audio/mp4' })); REC.urls.push(u); E.recs[E.si || 0] = u; } sayCheck(E); };
+    m.start(); REC.r = m; REC.t = setTimeout(recStop, 9e4); E.ph = 'rec'; render();
+  } catch (e) { if (view !== E) return; E.ph = 'ask'; E.norec = e && e.name === 'NotAllowedError' ? 'Микрофон закрыт. Разрешите доступ, когда iPad спросит, или отвечайте без записи.' : 'Не получилось включить микрофон. Можно отвечать без записи.'; render(); }
+}
+function recStop() { if (REC.r && REC.r.state !== 'inactive') REC.r.stop(); }
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') recStop(); });
+function vSay(E, st, wrap) {
+  const L = kTalkL(st), i = E.si || 0, lg = `lang="${KL()}"`; E.recs = E.recs || {}; E.ph = E.ph || 'ask'; REC.v = E;
+  if (i >= L.length) { const two = st.k === 'tell' && E.recs[0] && E.recs[2]; post = () => { const b = $('#gnext'); if (b) b.focus({ preventScroll: true }); };
+    return wrap(`<h2>${esc(st.t)}: готово</h2>${two ? `<p>Послушайте себя в первый и в третий раз: где меньше пауз?</p><div class="row"><button class="btn" data-act="sayMine" data-i="0">${SPK} Первый раз</button><button class="btn" data-act="sayMine" data-i="2">${SPK} Третий раз</button></div>` : `<p>Вы сказали вслух: ${L.length} ${pl(L.length, 'раз', 'раза', 'раз')}.</p>`}<div class="row"><button class="btn" data-act="sayRedo">Пройти ещё раз</button></div>${kNextBtn()}`); }
+  const x = L[i], ph = E.ph, my = E.recs[i];
+  post = () => { const b = $('#gnext') || $('.say-go'); if (b) b.focus({ preventScroll: true }); if (x.cue && ph === 'ask' && E.said !== i) { E.said = i; speak(x.cue, KL()); } };
+  const cue = x.cue ? `<div class="kl"><b>${esc(x.who)}</b><span ${lg}>${esc(x.cue)}</span></div>` : '', rec = canRec();
+  const go = ph === 'rec' ? '<p class="recdot" role="status">Идёт запись, говорите</p><div class="row"><button class="btn pri big-go say-go" data-act="sayStop">Закончить</button></div>'
+    : ph === 'check' ? `<div class="fb ok">Можно сказать так<br>${x.a.map(t => `<b ${lg}>${esc(t)}</b>`).join('<br>')}${x.alt ? `<br><span class="sm">Или: <span ${lg}>${esc(x.alt)}</span></span>` : ''}</div>
+    <div class="row">${canSpeak ? `<button class="btn sm" data-act="sayModel">${SPK} Образец</button>` : ''}${my ? `<button class="btn sm" data-act="sayMine" data-i="${i}">${SPK} Моя запись</button>` : ''}<button class="btn sm" data-act="sayAgain">Сказать ещё раз</button></div><div class="row"><button class="btn pri" id="gnext" data-act="sayNext">${i + 1 < L.length ? 'Дальше' : 'Готово'}</button></div>`
+    : `${E.norec ? `<p class="sm">${esc(E.norec)}</p>` : ''}<div class="row">${rec ? `<button class="btn pri big-go say-go" data-act="sayRec">${E.norec ? 'Включить микрофон ещё раз' : 'Записать ответ'}</button>` : ''}<button class="${rec ? 'link' : 'btn pri big-go say-go'}" data-act="sayShow">${rec ? 'Без записи: показать образец' : 'Показать образец'}</button></div>`;
+  return wrap(`<div class="prog"><span>${i + 1} / ${L.length}</span><div class="bar"><span style="width:${i / L.length * 100}%;background:var(--co)"></span></div></div>
+  ${!i && ph === 'ask' ? `<p class="sm mut">Сначала скажите сами, потом услышите образец. Оценивать себя не нужно, запись остаётся на этом экране и нигде не сохраняется.</p>` : ''}
+  ${cue ? `<div class="kdlg">${cue}</div>${canSpeak && ph === 'ask' ? `<div class="row"><button class="btn" data-act="sayCue">${SPK} Послушать ещё раз</button></div>` : ''}` : ''}
+  <div class="panel gq"><p class="sm mut">${esc(x.h || 'Скажите вслух ' + KURS.by2)}</p>${x.ru ? `<p class="gqq">${esc(x.ru)}</p>` : ''}${x.cues && x.cues.length ? `<ul class="saycue">${x.cues.map(c => `<li>${esc(c)}</li>`).join('')}</ul>` : ''}${x.cues && !x.cues.length ? '<p class="gqq">Теперь по памяти, от начала до конца.</p>' : ''}${go}</div>`);
+}
+function kChatText(st, T) { return `${st.ask}\n\nИспользуй в основном эти слова: ${[...new Set(T.words.map(w => w[0]))].join(', ')}.`; }
+function vChat(E, st, wrap) {
+  return wrap(`<h2>${esc(st.t)}</h2><p>${esc(st.lead)}</p><ol class="saycue"><li>Нажмите «Скопировать задание».</li><li>Откройте приложение Claude, начните новый чат и вставьте текст.</li><li>Включите голосовой режим и говорите. Если он слышит вас по-русски, выберите турецкий: «Настройки», раздел о голосе, «Язык».</li></ol>
+  <textarea id="kchat" rows="9" readonly>${esc(kChatText(st, KURS.themes[E.id]))}</textarea><p class="sm mut">С живым собеседником можно так же: пусть он сыграет Нермин и говорит медленно, короткими фразами.</p>
+  <div class="row"><button class="btn pri big-go" data-act="kChatCopy">Скопировать задание</button></div>${E.shown ? kNextBtn() : ''}`);
 }
 function vKex() {
   const E = view, st = E.step; if (!st) { view = { name: 'theme', id: E.id }; return vTheme(); }
@@ -2354,6 +2400,8 @@ function vKex() {
   if (st.k === 'words') { if (kDone(E.id, E.l, E.s) == null) kSave(100); return wrap(`<h2>${esc(st.t)}</h2><p class="sm mut">Эти слова уже есть в ваших карточках и приходят на повторение.</p><ul class="kshow">${st.list.map(([w, ru, , , note], i) => `<li><b lang="${KL()}">${esc(w)}</b><span>${esc(ru)}${note ? `, ${esc(note)}` : ''}</span>${canSpeak ? `<button class="btn" data-act="kWordSay" data-i="${i}" aria-label="Послушать: ${esc(w)}">${SPK}</button>` : ''}</li>`).join('')}</ul><div class="row"><button class="btn" data-act="kLearnAll">Повторить карточками</button></div>${kNextBtn()}`); }
   if (st.k === 'free') return wrap(`<h2>${esc(st.t)}</h2><p>${esc(st.task)}</p><textarea id="kfree" rows="7" lang="${KL()}" autocapitalize="sentences" autocorrect="off" spellcheck="false" placeholder="${st.ph || KURS.ph}">${esc(kRec(E.id)[st.fk || 'free'] || '')}</textarea>${E.shown ? '' : accKeys(KL())}
     ${E.shown ? `<div class="fb ok">Образец<br><span lang="${KL()}">${esc(st.sample)}</span></div><p class="sm mut">Сам по себе такой текст приложение не проверяет. Скопируйте его и пришлите Claude: он разберёт ошибки.</p><div class="row"><button class="btn" data-act="kCopy">Скопировать для проверки</button></div>${kNextBtn()}` : '<div class="row"><button class="btn pri" data-act="kFree">Сохранить и показать образец</button></div>'}`);
+  if (st.k === 'say' || st.k === 'tell') return vSay(E, st, wrap);
+  if (st.k === 'chat') return vChat(E, st, wrap);
   if (st.k === 'dlg') {
     let n = -1; const P = E.parts, ok = P && P.filter(p => p.ok).length;
     post = () => { const i = $('.kdi') || (P && $('#gnext')); if (i) i.focus({ preventScroll: true }); };
@@ -2406,6 +2454,16 @@ Object.assign(A, {
   kGloss: b => b.classList.toggle('on'),   // латынь: слово с подсказкой открывает перевод прямо в тексте
   kRead: () => { const E = view; kSave(100); if (E.s + 1 < KURS.themes[E.id].les[E.l].s.length) kStart(E.id, E.l, E.s + 1); else { E.shown = true; render(); } },
   kPick: b => { const q = view.qs[view.i], v = q.opts[+b.dataset.i]; kAnswer(q.sk[0] === 'w' || q.eq ? { ok: v === q.a[0] } : KURS.check(v, q), v); },
+  sayRec: () => { recStart(); },
+  sayStop: () => recStop(),
+  sayShow: () => { recQuiet(); sayCheck(view); },
+  sayCue: () => { recQuiet(); speak(sayNow().cue, KL()); },
+  sayModel: () => { recQuiet(); speak(sayNow().a.join(' '), KL()); },
+  sayMine: b => { const u = view.recs[+b.dataset.i]; if (!u) return; recQuiet(); REC.au = new Audio(u); REC.au.play().catch(() => toast('Не получилось включить запись')); },
+  sayAgain: () => { recQuiet(); view.ph = 'ask'; canRec() && !view.norec && view.recs[view.si || 0] ? recStart() : render(); },
+  sayNext: () => { const E = view; recQuiet(); E.si = (E.si || 0) + 1; E.ph = 'ask'; if (E.si >= kTalkL(E.step).length) kSave(100); render(); window.scrollTo(0, 0); },
+  sayRedo: () => kStart(view.id, view.l, view.s),
+  kChatCopy: async () => { const E = view, t = $('#kchat'); try { await navigator.clipboard.writeText(t.value); toast('Задание скопировано'); } catch (e) { t.select(); toast('Не получилось скопировать, текст выделен'); } kSave(100); E.shown = true; render(); },
   kNoteOpen: () => { view.open = true; render(); window.scrollTo(0, 0); },
   kNoteBad: b => { const k = b.dataset.k; view.bad[k] = !view.bad[k]; render(); },
   kNoteSay: b => { const x = view.parts0.flatMap(p => p.items)[+b.dataset.k]; speak(x.say, KL()); },
