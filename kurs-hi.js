@@ -105,7 +105,7 @@ function make(gens, n, o) {
   for (let i = 0; out.length < n && i < n * 40; i++) {
     const g = pick(gens.length > 1 ? gens.filter(x => x !== last) : gens, wG), want = i % 2 ? 'f' : 'm';
     const pool = prs.filter(x => N[x[0]][0] === want && (!VAR.includes(g) || isVar(x[1])));   // мужской и женский род чередуются
-    const q = G[g](OB.includes(g) ? C : ME.includes(g) ? [] : pick(pool.length ? pool : prs, x => wP(x[0]) + wP(x[1]))), key = (q.t === 'order' ? 'o' : '') + (q.ru || q.q) + q.a[0];
+    const q = { ...G[g](OB.includes(g) ? C : ME.includes(g) ? [] : pick(pool.length ? pool : prs, x => wP(x[0]) + wP(x[1]))), g }, key = (q.t === 'order' ? 'o' : '') + (q.ru || q.q) + q.a[0];
     if (used.has(key) || (out.length && out[out.length - 1].ws[0] === q.ws[0])) continue;
     used.add(key); last = g; out.push({ ...q, g });
   }

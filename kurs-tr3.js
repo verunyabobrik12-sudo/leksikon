@@ -15,9 +15,9 @@ put({
       İki şişe su ve yarım kilo peynir, lütfen, toplam ne kadar? = Две бутылки воды и полкило сыра, пожалуйста, сколько всего?
       Binada asansör yok ama daire altıncı katta. = В здании нет лифта, а квартира на шестом этаже.
       Üçüncü sınıfta kaç öğrenci var? Yirmi sekiz. = Сколько студентов в третьей аудитории? Двадцать восемь.
-      Son sokakta küçük bir kafe var, kahve orada altmış lira. = На последней улице есть маленькое кафе, кофе там шестьдесят лир.
+      İkinci sokakta küçük bir kafe var, kahve orada altmış lira. = На второй улице есть маленькое кафе, кофе там шестьдесят лир.
       Bu kaçıncı ders? On birinci ders. = Который это урок? Одиннадцатый урок.` },
-    n: { T: ['Напишите ответ словом', `
+    n: { hint: 'Числа до десяти: bir, iki, üç, dört, beş, altı, yedi, sekiz, dokuz, on.', T: ['Напишите ответ словом', `
       5 + 2 => yedi
       4 + 4 => sekiz
       10 - 1 => dokuz
@@ -39,7 +39,7 @@ put({
       Mutfakta {dokuz|sekiz|on} sandalye var. = На кухне девять стульев. // Mutfakta dokuz tane sandalye var.
       Evde kaç {kişi|kişiler|tane} var? = Сколько человек дома?
       Burada {on|sıfır|altı} araba var. = Здесь десять машин. // Burada on tane araba var.` },
-    p: { P: ['Соедините число и слово', `
+    p: { hint: 'Десятки лучше запомнить карточками: они не похожи на единицы.', P: ['Соедините число и слово', `
       20 = yirmi
       30 = otuz
       40 = kırk
@@ -94,7 +94,7 @@ put({
       Daire {dokuzuncu|dokuz|dokuzda} katta. = Квартира на девятом этаже.
       Banka {birinci|bir|birde} sokakta. = Банк на первой улице.
       Asansör {yok|var|değil}, daire altıncı katta. = Лифта нет, а квартира на шестом этаже.` },
-    q: { R: ['Выберите ответ', `
+    q: { hint: 'Kaç lira и ne kadar спрашивают о цене, kaçıncı о номере, kaç о количестве.', R: ['Выберите ответ', `
       Bu kaç lira? => Kırk beş lira. | Kırk beşinci lira. | Beş kişi.
       Ofis kaçıncı katta? => Dördüncü katta. | Dört katta. | Dört kat var.
       Evde kaç kişi var? => Üç kişi. | Üçüncü kişi. | Üç lira.
@@ -148,8 +148,8 @@ put({
         toplam = Всего, итого
         kilo = Килограмм ; bir kilo elma
         şişe = Бутылка ; iki şişe su
-        yarım = Половина, пол- ; yarım kilo
-        buçuk = С половиной ; iki buçuk kilo
+        yarım kilo = Полкило
+        iki buçuk kilo = Два с половиной кило
         indirim = Скидка
         pazar = Рынок ; pazarda
         tamam = Хорошо, ладно`),
@@ -252,12 +252,12 @@ put({
       Siz {müdürsünüz|müdürüz|müdürsün:müdür}. = Вы директор.` },
     t: { hint: 'Гласная аффикса зависит от последней гласной слова; после гласной в первом лице вставляется y.', T: ['Скажите это о себе', `
       Sen turistsin. => Ben turistim. = Я турист.
-      Murat şoför. => Ben şoförüm. = Я водитель.
-      Elif öğrenci. => Ben öğrenciyim. = Я студентка.
+      Hüseyin şoför. => Ben şoförüm. = Я водитель.
+      Zeynep öğrenci. => Ben öğrenciyim. = Я студентка.
       Sen memursun. => Ben memurum. = Я служащий.
       Siz emeklisiniz. => Ben emekliyim. = Я на пенсии.
       Ali aşçı. => Ben aşçıyım. = Я повар.
-      Ayşe avukat. => Ben avukatım. = Я адвокат.`] },
+      Elif avukat. => Ben avukatım. = Я адвокат.`] },
     n: { hint: 'В отрицании личный аффикс получает değil: iyi değilim.', S: `
       Ben mutlu {değilim|değil|değilsin}. = Я не счастлив.
       Biz hazır {değiliz|değilim|yok}. = Мы не готовы.
@@ -298,7 +298,7 @@ put({
       Murat uzun {boylu|biri|saçlı}. = Мурат высокого роста.
       Elif çok {çalışkan|tembel|kibar}. = Элиф очень трудолюбивая.
       Ali kibar {biri|bir|kişi}. = Али вежливый человек. // Ali kibar bir insan.
-      Ayşe uzun {saçlı|boylu|gözlü}, esmer. = У Айше длинные волосы, она смуглая.
+      Elif uzun {saçlı|boylu|gözlü}, esmer. = У Элиф длинные волосы, она темноволосая.
       Kedi hem {tembel|çalışkan|sessiz} hem komik. = Кошка и ленивая, и смешная.
       Ben biraz {tembelim|tembelsin|tembel:tembel}. = Я немного ленивый.
       Murat şişman değil, {zayıf|kısa|genç}. = Мурат не толстый, а худой.

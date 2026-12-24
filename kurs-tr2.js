@@ -61,7 +61,7 @@ bank('t01', 'Вспомните, кто говорит и в какое врем
     Güle {güle|kal|günler}! = Пока! (вы остаётесь)
     İyi {akşamlar|geldiniz|kal}! = Добрый вечер!
     Hoş {geldiniz|bulduk|kal}! = Добро пожаловать!
-    Hoş {bulduk|geldiniz|ederim}! = Ответ гостя на «добро пожаловать»
+    Hoş {bulduk|geldiniz|ederim}! = Рады быть у вас! (гость отвечает на «добро пожаловать»)
     Rica {ederim|bulduk|lütfen}. = Не за что.
     {Evet|Hayır|Pardon}, lütfen. = Да, пожалуйста.
     {Hayır|Evet|Lütfen}, teşekkürler. = Нет, спасибо.` },
@@ -82,14 +82,14 @@ bank('t01', 'Вспомните, кто говорит и в какое врем
     Fena {değil|oldum|kal}, ya sen? = Неплохо, а ты?
     İyiyim, ya {siz|sen|ben}? = Хорошо, а вы?
     Ben {de|ya|ne} iyiyim. = У меня тоже всё хорошо.` },
-  q: { P: ['Соедините реплику и ответ', `
+  q: { hint: 'На каждую вежливую фразу есть свой готовый ответ.', P: ['Соедините реплику и ответ', `
     Nasılsın? = İyiyim, ya sen?
     Adınız ne? = Adım Murat.
     Teşekkürler! = Rica ederim.
     Hoş geldiniz! = Hoş bulduk!
     Hoşça kal! = Güle güle!
     Memnun oldum. = Ben de.`] },
-  v: { T: ['Обратитесь на «вы»', `
+  v: { hint: 'На «вы»: nasılsın → nasılsınız, adın → adınız, sen → siz.', T: ['Обратитесь на «вы»', `
     Nasılsın? => Nasılsınız? = Как у вас дела?
     Adın ne? => Adınız ne? = Как вас зовут?
     İyiyim, ya sen? => İyiyim, ya siz? = Хорошо, а вы?
@@ -166,7 +166,7 @@ bank('t02', 'Смотрите на последнюю гласную слова.
     AĞAÇ => ağaç = дерево
     SÜT => süt = молоко
     KÖPEK => köpek = собака`] },
-  p: { P: ['Соедините слово и перевод', `
+  p: { hint: 'Эти слова есть на карточках темы.', P: ['Соедините слово и перевод', `
     cam = стекло
     çay = чай
     ışık = свет
@@ -239,7 +239,7 @@ bank('t03', 'Посмотрите, где стоит слово: порядок 
   big: { S: `
       Bu yeni bir telefon değil, eski ama çok güzel. = Это не новый телефон, он старый, но очень красивый.
       Bu araba büyük ve pahalı, şu araba küçük ve ucuz. = Эта машина большая и дорогая, а та маленькая и дешёвая.
-      Bu kim? Bu Murat, o doktor değil, öğretmen. = Кто это? Это Мурат, он не врач, а учитель.
+      Bu kim? Bu Nermin Hanım, o doktor değil, öğretmen. = Кто это? Это Нермин-ханым, она не врач, а учительница.
       Bu çanta güzel mi? Evet, ama çok pahalı. = Эта сумка красивая? Да, но очень дорогая.
       Şu pencere değil, büyük bir kapı. = Вон то не окно, а большая дверь.` },
   a: { hint: 'О вещах и животных спрашивают ne, о людях kim.', S: `
@@ -247,23 +247,23 @@ bank('t03', 'Посмотрите, где стоит слово: порядок 
     Bu {kim|ne|şu}? = Кто это?
     {Şu|Kim|Ne} telefon. = Вон то телефон. // O telefon.
     Bu {anahtar|çanta|telefon}. = Это ключ.
-    Murat {garson|doktor|öğrenci}. = Мурат официант.
-    Ayşe {öğrenci|öğretmen|garson}. = Айше студентка.
+    Emre {garson|doktor|öğrenci}. = Эмре официант.
+    Zeynep {öğrenci|öğretmen|garson}. = Зейнеп студентка.
     Bu {bilgisayar|telefon|defter}. = Это компьютер.
     {Kim|Ne|Bu} öğretmen? = Кто учитель? // Öğretmen kim?` },
-  q: { T: ['Задайте вопрос к ответу: что это или кто это?', `
+  q: { hint: 'О вещах и животных спрашивают ne, о людях kim.', T: ['Задайте вопрос к ответу: что это или кто это?', `
     Bu çanta. => Bu ne? = Что это?
     Bu Murat. => Bu kim? = Кто это?
     Şu telefon. => Şu ne? // O ne? = Что вон там?
     Bu kedi. => Bu ne? = Кто это? (о животном)
     Bu öğretmen. => Bu kim? = Кто это?
     O garson. => O kim? = Кто он?`] },
-  p: { P: ['Соедините вопрос и ответ', `
+  p: { hint: 'На ne отвечают вещью, на kim человеком.', P: ['Соедините вопрос и ответ', `
     Bu ne? = Bu çanta.
     Bu kim? = Bu Elif.
     Adınız ne? = Adım Ali.
     Nasılsınız? = Çok iyiyim.
-    Kim doktor? = Murat doktor.
+    Kim doktor? = Burak doktor.
     Çay sütlü mü? = Hayır, limonlu.`] },
   d: { hint: 'değil стоит после слова, которое отрицаем; частица вопроса подстраивается под последнюю гласную.', S: `
     Bu kapı {değil|yanlış|hayır}, pencere. = Это не дверь, а окно.
@@ -272,20 +272,20 @@ bank('t03', 'Посмотрите, где стоит слово: порядок 
     Murat doktor {mu|mü|mı}? = Мурат врач?
     Doğru {mu|mü|mı}? = Верно?
     {Hayır|Evet|Değil}, bu fotoğraf değil. = Нет, это не фотография.
-    Elif garson {değil|yanlış|mi}, öğretmen. = Элиф не официантка, а учительница.` },
-  x: { T: ['Ответьте «нет» и поправьте, слово в скобках', `
+    Nermin garson {değil|yanlış|mi}, öğretmen. = Нермин не официантка, а учительница.` },
+  x: { hint: 'Образец: Hayır, … değil, …. Сначала то, что неверно, потом верное.', T: ['Ответьте «нет» и поправьте, слово в скобках', `
     Bu kapı mı? (pencere) => Hayır, kapı değil, pencere. // Hayır, bu kapı değil, pencere. = Нет, не дверь, а окно.
     Bu kalem mi? (anahtar) => Hayır, kalem değil, anahtar. // Hayır, bu kalem değil, anahtar. = Нет, не ручка, а ключ.
-    Ali doktor mu? (turist) => Hayır, doktor değil, turist. // Hayır, Ali doktor değil, turist. = Нет, не врач, а турист.
-    Elif garson mu? (öğrenci) => Hayır, garson değil, öğrenci. // Hayır, Elif garson değil, öğrenci. = Нет, не официантка, а студентка.
+    Selin doktor mu? (turist) => Hayır, doktor değil, turist. // Hayır, Selin doktor değil, turist. = Нет, не врач, а туристка.
+    Ali garson mu? (öğrenci) => Hayır, garson değil, öğrenci. // Hayır, Ali garson değil, öğrenci. = Нет, не официант, а школьник.
     Bu köpek mi? (kedi) => Hayır, köpek değil, kedi. // Hayır, bu köpek değil, kedi. = Нет, не собака, а кошка.`] },
-  m: { T: ['Превратите в вопрос', `
+  m: { hint: 'Частица пишется отдельно, её гласная зависит от последней гласной слова: mı, mi, mu, mü.', T: ['Превратите в вопрос', `
     Bu anahtar. => Bu anahtar mı? = Это ключ?
-    Elif öğretmen. => Elif öğretmen mi? = Элиф учительница?
-    Ali doktor. => Ali doktor mu? = Али врач?
+    Nermin öğretmen. => Nermin öğretmen mi? = Нермин учительница?
+    Burak doktor. => Burak doktor mu? = Бурак врач?
     Bu telefon. => Bu telefon mu? = Это телефон?
     Bu çanta. => Bu çanta mı? = Это сумка?
-    Murat turist. => Murat turist mi? = Мурат турист?`] },
+    Selin turist. => Selin turist mi? = Селин туристка?`] },
   e: { hint: 'Bu ev yeni «этот дом новый», bu yeni bir ev «это новый дом».', S: `
     Bu {yeni bir|bir yeni|yeni ve} ev. = Это новый дом.
     {Bunlar|Ne|Kim} kitap. = Это книги.
@@ -295,20 +295,20 @@ bank('t03', 'Посмотрите, где стоит слово: порядок 
     Bu telefon yeni {mi|mı|mu}? = Этот телефон новый?
     Bu pencere {küçük|büyük|güzel} değil. = Это окно не маленькое.
     Ev büyük {ve|ama|değil} güzel. = Дом большой и красивый.` },
-  g: { P: ['Найдите противоположности', `
+  g: { hint: 'Противоположности: yeni и eski, büyük и küçük, pahalı и ucuz.', P: ['Найдите противоположности', `
     yeni = eski
     büyük = küçük
     pahalı = ucuz
     doğru = yanlış
     evet = hayır`] },
-  s: { T: ['Перестройте: из «этот … какой» в «это какой …»', `
+  s: { hint: 'Прилагательное, потом bir, потом предмет: yeni bir ev.', T: ['Перестройте: из «этот … какой» в «это какой …»', `
     Bu ev yeni. => Bu yeni bir ev. = Это новый дом.
     Bu çanta güzel. => Bu güzel bir çanta. = Это красивая сумка.
     Bu araba eski. => Bu eski bir araba. = Это старая машина.
     Bu telefon pahalı. => Bu pahalı bir telefon. = Это дорогой телефон.
     Bu pencere büyük. => Bu büyük bir pencere. = Это большое окно.
     Bu lamba küçük. => Bu küçük bir lamba. = Это маленькая лампа.`] },
-  o: { T: ['Скажите противоположное', `
+  o: { hint: 'Замените только прилагательное, остальное оставьте как есть.', T: ['Скажите противоположное', `
     Bu çanta pahalı. => Bu çanta ucuz. = Эта сумка дешёвая.
     Bu ev büyük. => Bu ev küçük. = Этот дом маленький.
     Bu telefon yeni. => Bu telefon eski. = Этот телефон старый.
@@ -329,8 +329,8 @@ more('t03', 1,
     Ali: Hayır, doktor değil, {öğretmen|kapı|lamba}.
     Elif: Şu köpek {mi|mı|mu}?
     Ali: {Hayır|Evet|Değil}, köpek değil, kedi!
-    Elif: Bu Murat. {Doğru|Turist|Pencere} mu?
-    Ali: {Evet|Hayır|Yanlış}, doğru.`),
+    Elif: Bu Murat {mı|mi|mu}?
+    Ali: {Evet|Hayır|Değil}, bu Murat abi!`),
   note('x 4, m 3, d:tr 4, d:ear 3'));
 more('t03', 2,
   d('Какой: разное', 14, 'g s o e:gap,fix,ord'),
@@ -357,14 +357,14 @@ bank('t4', 'Гласная a или e по последней гласной с�
     Murat {ofiste|ofisde|ofista:ofis}. = Мурат в офисе.
     Öğrenci {sınıfta|sınıfda|sınıfte:sınıf}. = Студент в аудитории.
     Anahtar {nerede|ne|kim}? = Где ключ? // Nerede anahtar?
-    Elif {okulda|okulde|okulta:okul}. = Элиф в школе.
+    Ali {okulda|okulde|okulta:okul}. = Али в школе.
     Gazete {sandalyede|sandalyeda|sandalyete:sandalye}. = Газета на стуле.
     Gözlük {rafta|rafda|rafte:raf}. = Очки на полке.
     Kedi {mutfakta|mutfakda|mutfakte:mutfak}. = Кошка на кухне.
     Şemsiye {evde|evda|evte:ev}. = Зонт дома.
-    Ali {İstanbul'da|İstanbul'de|İstanbul'ta:İstanbul}. = Али в Стамбуле.
-    Ayşe {Paris'te|Paris'de|Paris'ta:Paris}. = Айше в Париже.` },
-  p: { P: ['Соедините вещь и место, где она обычно', `
+    Murat {İstanbul'da|İstanbul'de|İstanbul'ta:İstanbul}. = Мурат в Стамбуле.
+    Zeynep {Paris'te|Paris'de|Paris'ta:Paris}. = Зейнеп в Париже.` },
+  p: { hint: 'Подумайте, где эта вещь бывает чаще всего.', P: ['Соедините вещь и место, где она обычно', `
     ekmek = mutfakta
     kitap = rafta
     öğrenci = sınıfta
@@ -387,7 +387,7 @@ bank('t4', 'Гласная a или e по последней гласной с�
     Çantada para var. => Para çantada. = Деньги в сумке.
     Sandalyede kedi var. => Kedi sandalyede. = Кошка на стуле.
     Rafta dosya var. => Dosya rafta. = Папка на полке.`] },
-  y: { T: ['Скажите, что этого нет', `
+  y: { hint: 'Замените var на yok, остальное не меняется.', T: ['Скажите, что этого нет', `
     Odada televizyon var. => Odada televizyon yok. = В комнате нет телевизора.
     Burada kafe var. => Burada kafe yok. = Здесь нет кафе.
     Otelde klima var. => Otelde klima yok. = В отеле нет кондиционера.
@@ -403,13 +403,13 @@ bank('t4', 'Гласная a или e по последней гласной с�
     Para {onlarda|onlarde|onlarta:onlar} değil. = Деньги не у них.
     Elif şimdi {orada|nerede|kimde}. = Элиф сейчас там. // Şimdi Elif orada.
     Dosya {Ayşe'de|Ayşe'da|Ayşe'te:Ayşe}. = Папка у Айше.` },
-  x: { T: ['Ответьте «нет» и скажите, где это на самом деле', `
+  x: { hint: 'Hayır, не там + değil, потом верное место. Окончание -da, -de, -ta, -te нужно обоим словам.', T: ['Ответьте «нет» и скажите, где это на самом деле', `
     Kitap masada mı? (çanta) => Hayır, masada değil, çantada. // Hayır, kitap masada değil, çantada. = Нет, не на столе, а в сумке.
     Murat evde mi? (ofis) => Hayır, evde değil, ofiste. // Hayır, Murat evde değil, ofiste. = Нет, не дома, а в офисе.
     Anahtar sende mi? (Elif) => Hayır, bende değil, Elif'te. // Hayır, anahtar bende değil, Elif'te. = Нет, не у меня, а у Элиф.
     Saat duvarda mı? (raf) => Hayır, duvarda değil, rafta. // Hayır, saat duvarda değil, rafta. = Нет, не на стене, а на полке.
     Bilet dolapta mı? (dosya) => Hayır, dolapta değil, dosyada. // Hayır, bilet dolapta değil, dosyada. = Нет, не в шкафу, а в папке.`] },
-  r: { R: ['Выберите ответ', `
+  r: { hint: 'Kimde спрашивает, у кого вещь, nerede где она, ne что это; на var mı отвечают var или yok.', R: ['Выберите ответ', `
     Anahtar kimde? => Ayşe'de. | Dolapta. | Evet, var.
     Çantada ne var? => Para ve bilet. | Çanta masada. | Hayır, değil.
     Murat nerede? => Şimdi bankada. | Murat kim? | Evet, Murat.
@@ -419,15 +419,15 @@ bank('t4', 'Гласная a или e по последней гласной с�
 K.SK.t4 = 'Где что находится: во фразах';
 more('t4', 0,
   sort('Четыре вида одного окончания', 'Какое окончание «где» примет слово?', ['-da', '-de', '-ta', '-te'], ['masa, okul, oda, duvar', 'ev, sandalye, defter', 'dolap, raf, mutfak, sınıf', 'ofis, Paris']),
-  tab('Таблица форм', 'Впишите форму «где», потом фразу «Элиф там».', ['Слово', 'Где', 'Фраза «Элиф …»'], [['okul', '?okulda', '?Elif okulda'], ['ofis', '?ofiste', '?Elif ofiste'], ['ev', '?evde', '?Elif evde'], ['mutfak', '?mutfakta', '?Elif mutfakta'], ['İzmir', "?İzmir'de", "?Elif İzmir'de"]]),
+  tab('Таблица форм', 'Впишите форму «где», потом фразу «Зейнеп там».', ['Слово', 'Где', 'Фраза «Zeynep …»'], [['okul', '?okulda', '?Zeynep okulda'], ['ofis', '?ofiste', '?Zeynep ofiste'], ['ev', '?evde', '?Zeynep evde'], ['mutfak', '?mutfakta', '?Zeynep mutfakta'], ['İzmir', "?İzmir'de", "?Zeynep İzmir'de"]]),
   d('Где это: разное', 12, 'p l:gap,lem,fix'),
-  cloze('Утро в офисе', 'Утро: кто где и где что лежит. Поставьте слова в форму «где».', `
+  cloze('Утро: кто где', 'Мурат уже в офисе, Али в школе, Айше дома. Поставьте слова в форму «где».', `
     Murat {ofiste:ofis}. Dosya {rafta:raf}, kalem {masada:masa}. Anahtar nerede? Anahtar {çantada:çanta}. Çanta {sandalyede:sandalye}.
-    Elif {okulda:okul}. Çocuklar {sınıfta:sınıf}. Ali {evde:ev}. Ali {mutfakta:mutfak}: çay ve kahve {dolapta:dolap}.`),
+    Ali {okulda:okul}. Çocuklar {sınıfta:sınıf}. Ayşe {evde:ev}. Ayşe {mutfakta:mutfak}: çay ve kahve {dolapta:dolap}.`),
   note('l:lem 4, l:tr 5, l:ear 3'));
 more('t4', 1,
   d('Есть, нет, где', 14, 'w y v:gap,fix,ord'),
-  cloze('Номер в отеле', 'Элиф заселилась в отель и описывает его подруге. Выберите слово, а где дано слово, поставьте его в форму «где».', `
+  cloze('Номер в отеле', 'Зейнеп заселилась в отель и описывает его подруге. Выберите слово, а где дано слово, поставьте его в форму «где».', `
     Bu otel büyük. Alt {katta:kat} lokanta {var|değil|ne}. Üst katta oda var. {Odada:oda} yatak ve dolap var.
     Televizyon var {mı|mi|mu}? Evet, var. Klima var mı? Hayır, klima {yok|değil|var}. Ayna {duvarda:duvar}. Çiçek {masada:masa}. Oda küçük {ama|mı|yok} güzel.`),
   note('v:tr 5, w 4, y 3, v:ear 3'));

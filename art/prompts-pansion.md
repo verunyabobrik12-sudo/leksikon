@@ -123,3 +123,63 @@ Evening, the wooden bay window (cumba) of the guesthouse, warm lamp light, the l
 Daytime in the hallway of the guesthouse. AYŞE, in rubber gloves, packs old things into a big cardboard box by the door: a brass lamp, an old clock, chipped teacups. HASAN holds the old wooden valve radio tightly in his arms like a child, with a stubborn face. MURAT kneels by the radio, turning its knob; small musical notes float out of the speaker. NERMIN stands in the kitchen doorway with a tea towel, frozen, a soft dreamy smile on her face as she hears the song. ALİ looks from his grandfather to his mother, curious. A new modern lamp in its packaging leans against the wall.
 ```
 Что видно: Айше в перчатках собирает старые вещи в коробку; Хасан прижимает к себе старое радио; Мурат крутит ручку, из радио идёт музыка; Нермин в дверях кухни слушает песню и улыбается; Али смотрит на деда и маму; новая лампа в коробке у стены.
+
+---
+
+## Сцены тем 4–6
+
+Как и раньше: перед промптом вставить «Общий стиль», прикрепить оба листа персонажей (для уличных сцен ещё и фасад). Начинать лучше с b14, b16, b17, b18: в них больше всего действия. Остальные по желанию.
+
+### `tr-b10.png`: Bölüm 10. Nerede? (где что)
+```
+Early morning chaos in the hallway of the guesthouse. HASAN, in his cardigan, looks under a sofa cushion for his glasses, which are clearly sitting on top of his head. AYŞE holds her phone and points towards an umbrella hanging by the front door. ALİ, half-dressed for school, searches a shelf. NERMIN in her tulip apron watches from the kitchen doorway, amused. PAMUK the white cat sleeps inside an open kitchen cupboard, on top of a paper folder.
+```
+Что видно: очки на голове у Хасана; зонт у двери; Памук спит в кухонном шкафу на папке; Али ищет на полке.
+
+### `tr-b11.png`: Bölüm 11. Yeni misafir (новая гостья)
+```
+A cosy upstairs guest room in the evening: a bed with two pillows, a wardrobe, a mirror, a big open window with the lights of the Golden Horn. AYŞE holds out a key to a new guest, SELIN: about 30, short curly dark hair, freckles, khaki jacket, big backpack, a camera around her neck. SELIN looks in delight at the bed, where PAMUK the white cat lies stretched out in the very middle like the owner of the room.
+```
+Что видно: кровать, шкаф, зеркало, большое окно; Айше протягивает ключ; Селин с рюкзаком и фотоаппаратом; Памук посреди кровати.
+
+### `tr-b12.png`: Bölüm 12. Anahtar kimde? (у кого ключ)
+```
+Evening street in front of MEHMET BEY's tiny grocery shop: crates of lemons and tomatoes, water bottles, a lit window. MEHMET BEY stands on the doorstep in his brown apron, grinning and holding up a room key. SELIN (short curly dark hair, khaki jacket, camera around her neck) claps her hands to her face in relief. Behind her a small search party from the guesthouse: AYŞE, MURAT, and HASAN with a torch. ALİ looks longingly at an ice-cream freezer and shows his empty trouser pockets turned inside out.
+```
+Что видно: Мехмет-бей поднимает ключ; Селин рада; Айше, Мурат, Хасан; Али у морозильника вывернул пустые карманы.
+
+### `tr-b13.png`: Bölüm 13. Kaç kişi? (сколько нас)
+```
+Saturday morning at a long breakfast table. NERMIN counts a stack of plates, pointing with one finger. HASAN and ALİ sit side by side, each solemnly holding one ring-shaped simit, disappointed. A big basket of simit in the middle, a bowl with boiled eggs, one egg on every plate. AYŞE stands at the open front door with an apologetic smile: two new guests with suitcases have just arrived. PAMUK sits on a chair at the table like one more guest.
+```
+Что видно: Нермин считает тарелки; у Хасана и Али по одному симиту; на каждой тарелке яйцо; в дверях двое гостей; Памук на стуле.
+
+### `tr-b14.png`: Bölüm 14. Çarşamba Pazarı (рынок)
+```
+A crowded Istanbul street market under colourful awnings: piles of tomatoes, olives in big bowls, round white cheeses. A cheese seller with a moustache holds out a small piece of cheese on the tip of a knife to NERMIN, who looks at him sternly with her arms crossed, bargaining. MURAT stands behind her, loaded with two huge shopping bags, counting on his fingers with a worried face. Price tags are blank.
+```
+Что видно: помидоры, маслины, сыр; продавец даёт попробовать сыр; Нермин торгуется; Мурат с двумя сумками считает на пальцах.
+
+### `tr-b15.png`: Bölüm 15. İkinci kat (второй этаж)
+```
+The rooftop terrace of the guesthouse at sunset, view over the Golden Horn with ferries and mosque silhouettes. HÜSNÜ BEY, about 70, round, bald, grey moustache, beige vest, out of breath, leans on the railing at the top of the stairs and stares at the view with an open mouth. HASAN stands next to him with two tulip-shaped tea glasses. Down below in the small garden, seen from above, SANİYE HANIM, about 68, in a flowered headscarf, sits comfortably in a chair and waves up to him.
+```
+Что видно: терраса, Золотой Рог, паромы; Хюсню-бей запыхался; Хасан с двумя чаями; Сание-ханым внизу в саду машет рукой.
+
+### `tr-b16.png`: Bölüm 16. Yeni misafirler (одноклассники)
+```
+The hallway of the guesthouse in the evening. Four guests in their forties with suitcases stand in a perfect straight line like schoolchildren, suddenly serious: KEMAL, stout, short beard, a chef's knife roll under his arm; DERYA, long red hair, gentle face, a nurse's watch pinned to her cardigan; TUNCAY, thin, glasses, a cardboard tube for drawings on his back; SEVGİ, tall, short black hair, navy pilot's jacket with wings on the chest. Facing them, NERMIN in her tulip apron comes out of the kitchen with her hands on her hips, trying to look strict but smiling. ALİ gazes at Sevgi in awe and holds up a paper aeroplane. Behind the desk AYŞE holds a pile of blank forms.
+```
+Что видно: четверо стоят по струнке; повар Кемаль, рыжая Дерья, архитектор Тунджай с тубусом, пилот Севги; Нермин руки в боки; Али с бумажным самолётиком; Айше с анкетами.
+
+### `tr-b17.png`: Bölüm 17. Kızgın mısın? (суп)
+```
+Late evening in the guesthouse kitchen, warm lamp. ELİF in her work clothes sits at the table with a happy, relieved face and a spoon in her hand, an empty soup bowl in front of her. NERMIN puts a full steaming bowl of orange lentil soup with a slice of lemon in front of MURAT, who has raised one finger to object. In front of Murat lies a sheet of paper that is completely blank and a pencil. ALİ in pyjamas peeks in from the stairs. Elif's bag has been thrown on a chair.
+```
+Что видно: у Элиф пустая тарелка и довольное лицо; Нермин ставит суп Мурату; чистый лист и карандаш; Али в пижаме на лестнице; брошенная сумка.
+
+### `tr-b18.png`: Bölüm 18. Kim bu? (кто это)
+```
+The rooftop terrace on a warm evening with string lights, tea glasses on a table. ALİ stands on a chair and reads aloud from a small notebook with a mischievous face. MURAT lunges across the table to grab the notebook, blushing bright red. ELİF stands right behind Murat's chair with her arms folded and one eyebrow raised, hiding a smile. HASAN points at himself, offended; MEHMET BEY talks and waves both hands. KEMAL (stout, short beard) and DERYA (long red hair) laugh over an old class photograph showing only small blurred figures. PAMUK the white cat sleeps on the railing side bench with one eye open.
+```
+Что видно: Али на стуле читает блокнот; Мурат краснеет и тянется к нему; Элиф за его спиной; Хасан обижен; Мехмет-бей машет руками; Кемаль и Дерья со старой фотографией; Памук с одним открытым глазом.

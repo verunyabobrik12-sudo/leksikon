@@ -78,7 +78,7 @@ function make(gens, n, o) {
     else if (PER.includes(g)) { if (!carry.length) continue; arg = ['', pick(carry, wP)]; }
     else if (!prs.length) continue;
     else arg = pick(prs, x => wP(x[0]) + wP(x[1]));
-    const q = G[g](arg, undefined, skip), key = (q.t === 'order' ? 'o' : '') + (q.ru || q.q) + q.a[0];
+    const q = { ...G[g](arg, undefined, skip), g }, key = (q.t === 'order' ? 'o' : '') + (q.ru || q.q) + q.a[0];
     if (used.has(key) || (out.length && q.ws.length && out[out.length - 1].ws[0] === q.ws[0])) continue;
     if (!/^loc/.test(g) && q.ws.some(w => skip.has(w))) continue;
     used.add(key); last = g; out.push({ ...q, g });
@@ -233,11 +233,11 @@ const T01 = {
         <h3>Нюансы</h3>
         <ul><li><b lang="tr">İyi günler</b> и <b lang="tr">iyi akşamlar</b> говорят и при встрече, и на прощание, например выходя из магазина.</li><li><b lang="tr">İyi geceler</b> только прощание. Входить с ним в ресторан нельзя.</li></ul>` },
       { k: 'drill', t: 'Что сказать?', n: 8, gens: ['sitPick'] },
-      { k: 'words', t: 'Новые слова: вежливость', list: [['teşekkürler', 'Спасибо (коротко)', ['teşekkür ederim', 'sağ ol', 'sağ olun']], ['rica ederim', 'Не за что'], ['lütfen', 'Пожалуйста (просьба)'], ['pardon', 'Извините'], ['evet', 'Да'], ['hayır', 'Нет (ответ на вопрос)'], ['hoş geldiniz', 'Добро пожаловать'], ['hoş bulduk', 'Ответ на «добро пожаловать»'], ['buyurun', 'Прошу (когда подают или приглашают)']] },
+      { k: 'words', t: 'Новые слова: вежливость', list: [['teşekkürler', 'Спасибо (коротко)', ['teşekkür ederim', 'sağ ol', 'sağ olun']], ['rica ederim', 'Не за что'], ['lütfen', 'Пожалуйста (просьба)'], ['pardon', 'Извините'], ['evet', 'Да'], ['hayır', 'Нет (ответ на вопрос)'], ['hoş geldiniz', 'Добро пожаловать'], ['hoş bulduk', 'Рады быть у вас (ответ на «добро пожаловать»)'], ['buyurun', 'Прошу (когда подают или приглашают)']] },
       { k: 'drill', t: 'Ситуации', n: 12, gens: ['sit'] },
       { k: 'dlg', t: 'Диалог: утро после приезда', task: 'Вы — Мурат. Утром вы спускаетесь к завтраку, Хасан-бей накрывает на стол. Потом вы уходите в город.', lines: [
         ['Hasan', 'Günaydın!'], ['', 'Доброе утро!', ['Günaydın']], ['Hasan', 'Buyurun!'], ['', 'Спасибо!', ['Teşekkürler', 'Teşekkür ederim', 'Sağ olun', 'Sağ ol', 'Çok teşekkürler']],
-        ['Hasan', 'Rica ederim.'], ['', 'Вы уходите: попрощайтесь.', ['Hoşça kal', 'Hoşça kalın', 'Görüşürüz', 'İyi günler', 'Görüşmek üzere']], ['Hasan', 'Güle güle!']] },
+        ['Hasan', 'Rica ederim.'], ['', 'Вы уходите в город. Скажите Хасану «Пока!».', ['Hoşça kal', 'Hoşça kalın', 'Görüşürüz', 'İyi günler', 'Görüşmek üzere']], ['Hasan', 'Güle güle!']] },
     ] },
     { t: 'Как вас зовут?', s: [
       { k: 'words', t: 'Новые слова: кто', list: [['ben', 'Я'], ['sen', 'Ты'], ['siz', 'Вы'], ['o', 'Он, она, оно'], ['biz', 'Мы'], ['onlar', 'Они'], ['ad', 'Имя', ['isim']], ['ne', 'Что'], ['kim', 'Кто'], ['ben de', 'Я тоже'], ['memnun oldum', 'Приятно познакомиться']] },
@@ -387,7 +387,7 @@ const T03 = {
 /* ---------- тема 4 ---------- */
 const W1 = [['okul', 'Школа'], ['sınıf', 'Класс, аудитория'], ['ofis', 'Офис'], ['oda', 'Комната, номер в отеле'], ['mutfak', 'Кухня'], ['sandalye', 'Стул'], ['dolap', 'Шкаф'], ['raf', 'Полка'], ['duvar', 'Стена']];
 const W1b = [['nerede', 'Где'], ['dosya', 'Папка с документами'], ['para', 'Деньги'], ['gazete', 'Газета'], ['gözlük', 'Очки'], ['şemsiye', 'Зонт']];
-const W2 = [['var', 'Есть, имеется'], ['yok', 'Нет, отсутствует'], ['ayna', 'Зеркало'], ['saat', 'Часы'], ['çiçek', 'Цветок'], ['bardak', 'Стакан'], ['tabak', 'Тарелка'], ['harita', 'Карта'], ['yatak', 'Кровать'], ['yastık', 'Подушка']];
+const W2 = [['var', 'Есть, имеется'], ['yok', 'Нет (чего-то нет)'], ['ayna', 'Зеркало'], ['saat', 'Часы'], ['çiçek', 'Цветок'], ['bardak', 'Стакан'], ['tabak', 'Тарелка'], ['harita', 'Карта'], ['yatak', 'Кровать'], ['yastık', 'Подушка']];
 const W2b = [['otel', 'Отель'], ['klima', 'Кондиционер'], ['televizyon', 'Телевизор'], ['lokanta', 'Ресторан', ['restoran']], ['kafe', 'Кафе'], ['burada', 'Здесь'], ['alt kat', 'Нижний этаж'], ['üst kat', 'Верхний этаж']];
 const W3 = [['kimde', 'У кого'], ['orada', 'Там'], ['şimdi', 'Сейчас'], ['bilet', 'Билет']];
 const W3b = [['çünkü', 'Потому что'], ['bina', 'Здание'], ['kantin', 'Столовая'], ['banka', 'Банк'], ['yiyecek', 'Еда, продукты'], ['beş', 'Пять'], ['altı', 'Шесть']];

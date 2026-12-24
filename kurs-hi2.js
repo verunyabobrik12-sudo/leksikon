@@ -114,6 +114,7 @@ const qKey = q => q.t === 'match' ? null : String(q.ru || q.tr || q.q || q.a[0])
 const NAME_RU = /(?<![а-яёА-ЯЁ])(Элиф|Мурат|Али|Айше|Анит|Радж|Рам|Сит|Дав|Пулли|Квинт|Флакк)[а-яё]*/g;
 const NAME_TG = /(?<![\p{L}])(Elif|Murat|Ali|Ayşe|Dāv|Dav|Pulli|Quīnt|Quint|Flacc)\p{Ll}*/gu;
 const qModel = q => q.t === 'match' ? null : String(q.ru || q.tr || q.q || '').replace(NAME_RU, '@').trim().toLowerCase() + ' => ' + String(q.a[0]).replace(NAME_TG, '@').trim().toLowerCase();
+K.model = qModel;
 K.make = (gens, n, o) => { const seen = new Set(), mod = new Set(); return make1(gens, n, o).filter(q => { const k = qKey(q); if (k === null) return true; if (seen.has(k)) return false; const m = qModel(q); if (m !== k + ' => ' && mod.has(m)) return false; seen.add(k); mod.add(m); return true; }); };
 const { nrm, soft } = C;
 K.check = (v, q) => {

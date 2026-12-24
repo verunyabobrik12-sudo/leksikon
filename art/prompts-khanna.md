@@ -102,3 +102,39 @@ Evening in a small, very clean rooftop room on the third floor of the old house.
 Early morning in the small inner courtyard of the house, open to the sky. In the centre, a tulsi (holy basil) bush grows in a square raised brick-and-plaster planter painted white and saffron. DADI JI in a white sari pours water on it from a small copper pot, with a tiny clay lamp burning at its base. IRA, in a kurta, has stretched out her hand towards a tulsi leaf, and DADI JI gently moves her hand away with a kind but firm look. From a kitchen doorway, MAMA leans out holding two steaming glasses of milky tea. Down the stairs runs RAJ in a white doctor's coat with a stethoscope, waving cheerfully. Morning light, pigeons on the parapet.
 ```
 Что видно: тулси на кирпичной тумбе, Дади-джи поливает из медного кувшина, лампадка, Ира тянется к листику и Дади-джи отводит её руку, мама с двумя стаканами чая, Радж в белом халате сбегает по лестнице, голуби.
+
+---
+
+## Сцены тем «Множественное число» и «Послелоги»
+
+Как и раньше: перед промптом вставить «Общий стиль», прикрепить оба листа персонажей. Начинать лучше с a09, a10, a11.
+
+### `hi-a07.png`: अध्याय 7. शीशे की अलमारी (витрина)
+```
+Inside the crowded sweet shop before Diwali. A long glass counter with trays of yellow laddus, orange jalebis and white diamond-shaped barfis; stacks of big red boxes and small green boxes. IRA in a kurta behind the counter holds out a small box to two schoolgirls in uniform with braids, who are counting coins. RAHIM CHACHA with a tray of broken jalebis looks up at the ceiling, pretending not to notice. PAPA throws up his hands but laughs.
+```
+Что видно: ладду, джалеби, барфи; большие красные и маленькие зелёные коробки; Ира протягивает коробочку двум девочкам с монетками; Рахим-чача смотрит в потолок; папа смеётся.
+
+### `hi-a08.png`: अध्याय 8. साड़ियाँ (сари)
+```
+A traditional sari shop: a floor covered with a white mattress, shelves of folded fabrics up to the ceiling. A cheerful shopkeeper unrolls a pink sari with a golden border; red, yellow and blue saris lie around in waves, a black one is put aside. IRA sits on the mattress with a pink sari held to her shoulder and looks at both her hands; ANITA nods with approval. The shopkeeper's helper offers a tray with dozens of pink glass bangles. Next to them a mother with two daughters argues over kurtas.
+```
+Что видно: розовое сари с золотой каймой; чёрное отложено; Анита кивает; поднос с розовыми браслетами; мама с двумя дочками.
+
+### `hi-a09.png`: अध्याय 9. पहले गणेश जी (сначала Ганеша)
+```
+The sweet shop before dawn, dark blue light outside. PAPA lights a small clay oil lamp on a little shelf shrine above the counter with small framed pictures of Ganesha and Lakshmi and marigolds; his face glows in the lamp light. IRA stands beside him with her palms together, looking puzzled at an empty leaf in front of the shrine where a sweet should be. On the staircase, DADI JI with her walking stick sneaks away, chewing, one hand behind her back holding a half-eaten yellow laddu. RAHIM CHACHA comes in at the door with two steel milk cans. A cloth bag hangs on the door.
+```
+Что видно: лампадка перед Ганешей; пустой листок; Дади-джи уходит с ладду за спиной; Рахим-чача с двумя бидонами молока; сумка на двери.
+
+### `hi-a10.png`: अध्याय 10. टोकरी बस में है (корзина и обезьяны)
+```
+An Old Delhi street in front of the family house. RAJ, sweaty, stands next to his scooter with a big wicker basket of apples and pomegranates on his shoulder and points up. In a large tree by the road sit three cheeky macaques happily eating bananas and dropping the peels. MAA in her green sari holds her head with both hands; IRA covers her mouth, trying not to laugh. In the background a red city bus drives over a bridge.
+```
+Что видно: Радж со скутером и корзиной; обезьяны на дереве едят бананы; мама схватилась за голову; Ира смеётся; красный автобус на мосту.
+
+### `hi-a11.png`: अध्याय 11. पुराना संदूक (сундук)
+```
+A quiet room with old furniture, soft afternoon light with dust in the air. An old wooden trunk stands open in the corner; inside, an embroidered cloth, bundles of letters tied with thread and black-and-white photographs. DADI JI sits on a low stool by the trunk, an old photo in her hands, looking far away. IRA kneels next to her. ANITA holds a letter and looks at it, puzzled. RAHIM CHACHA stands by the door with a tray of tea glasses, touched. MAA with a cleaning cloth has stopped working. A branch of marigolds lies on the lid of the trunk. The letters show only wavy lines, no readable text; the photographs show only small blurred figures.
+```
+Что видно: открытый сундук, письма, старые фотографии; Дади-джи с фото; Ира рядом; Анита с письмом; Рахим-чача с чаем; бархатцы на крышке.
