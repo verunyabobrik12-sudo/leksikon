@@ -15,7 +15,7 @@ put({
       Arkadaşımın annesi hastanede çalışıyor, o çok iyi bir doktor. = Мама моего друга работает в больнице, она очень хороший врач.
       Dedemin evinde büyük bir bahçe ve üç köpek var. = В доме моего дедушки большой сад и три собаки.
       Kardeşin kaç yaşında ve ne iş yapıyor? = Сколько лет твоему брату и кем он работает?
-      Murat'ın arabası yok, eşinin arabasıyla işe gidiyor. = У Мурата нет машины, он ездит на работу на машине жены.
+      Kemal'in arabası yok, eşinin arabasıyla işe gidiyor. = У Кемаля нет машины, он ездит на работу на машине жены.
       Yarın anneannemin doğum günü, ona hediye almak istiyoruz. = Завтра день рождения моей бабушки, мы хотим купить ей подарок.
       Bu kimin telefonu, senin mi, kardeşinin mi? = Чей это телефон, твой или твоего брата?` },
     a: { S: `
@@ -155,17 +155,17 @@ put({
         Дополнительного «мне» не нужно: лицо обозначает аффикс.`),
       d('Есть и нет', 14, 'v:gap,lem,fix,tr'),
       d('Сколько лет', 12, 'y:fix,tr v:ord'),
-      cloze('Анкета', 'Элиф заполняет анкету о себе и своей семье. Поставьте слова в форму «мой» или выберите нужное.', `
-        {İsmim:isim} Elif. Otuz {yaşındayım|yaşındasın|yaşım}. Evliyim. {Eşim:eş} mühendis. İki {çocuğum:çocuk} var. {Oğlum:oğul} altı yaşında, {kızım:kız} üç yaşında.
+      cloze('Анкета', 'Севги рассказывает о себе и своей семье. Поставьте слова в форму «мой» или выберите нужное.', `
+        {İsmim:isim} Sevgi. Otuz beş {yaşındayım|yaşındasın|yaşım}. Evliyim. {Eşim:eş} mühendis. İki {çocuğum:çocuk} var. {Oğlum:oğul} altı yaşında, {kızım:kız} üç yaşında.
         Bir {ablam:abla} var ama erkek kardeşim {yok|var|değil}. {Babam:baba} emekli. {Evimiz|Eviniz|Evin} küçük, köpeğimiz {var|değil|yaşında}. Kedi yok, çünkü {vaktimiz|vaktin|vakitler} yok.`),
       dlg('Диалог: о семье', `
-        Ayşe: Evli misin?
+        Selin: Evli misin?
         —: Да, у меня есть дочь. = Evet, bir kızım var // Evet, kızım var // Evet, evliyim. Bir kızım var
-        Ayşe: Ne güzel! Kaç yaşında?
+        Selin: Ne güzel! Kaç yaşında?
         —: Ей семь лет. А у тебя есть дети? = Yedi yaşında. Senin çocuğun var mı // Yedi yaşında. Çocuğun var mı // Kızım yedi yaşında. Senin çocuğun var mı // O yedi yaşında. Senin çocuğun var mı
-        Ayşe: Yok, bekârım. Ama üç yeğenim var.
+        Selin: Yok, bekârım. Ama üç yeğenim var.
         —: Сколько у тебя братьев и сестёр? = Kaç kardeşin var // Senin kaç kardeşin var
-        Ayşe: İki. Ablam ve abim.`),
+        Selin: İki. Ablam ve abim.`),
     ] },
     { t: 'Чей это?', note: 't 5, g:tr 5, big:tr 3, big:ear 2', s: [
       w(`kimin = Чей
@@ -196,11 +196,11 @@ put({
       d('Длинные фразы', 7, 'big:tr'),
       sort('Какой родительный?', 'Какой вид аффикса получит обладатель?', ['-ın', '-in', '-nın', '-nin'], ['kız, arkadaş, Murat', 'ev, öğretmen, Elif', 'baba, abla, amca', 'anne, dede, teyze']),
       text('Чтение: семья Мурата', `
-        Murat'ın ailesi büyük. Annesi öğretmen, babası emekli. Bir ablası ve bir erkek kardeşi var. Ablasının ismi Ayşe. Ayşe evli, eşinin ismi Ali. Onların iki çocuğu var.
+        Murat'ın ailesi büyük. Annesi öğretmen, babası emekli. Bir ablası ve bir erkek kardeşi var. Ablasının ismi Zeynep. Zeynep evli, eşinin ismi Emre. Onların iki çocuğu var.
         Bugün Murat'ın dedesinin doğum günü. Dedesi seksen yaşında. Bütün aile dedesinin evinde. Anneannesi yemek pişiriyor, çocuklar bahçede. Murat'ın hediyesi büyük bir kahve fincanı.`, `
-        Ayşe kim? => Murat'ın ablası. | Murat'ın eşi. | Murat'ın teyzesi.
-        Ayşe'nin kaç çocuğu var? => İki. | Bir. | Sekiz.
-        Kimin doğum günü? => Dedesinin. | Babasının. | Ali'nin.
+        Zeynep kim? => Murat'ın ablası. | Murat'ın eşi. | Murat'ın teyzesi.
+        Zeynep'in kaç çocuğu var? => İki. | Bir. | Sekiz.
+        Kimin doğum günü? => Dedesinin. | Babasının. | Emre'nin.
         Aile nerede? => Dedesinin evinde. | Murat'ın evinde. | Lokantada.`),
       free('Моя семья', 'Опишите свою семью: кто есть, как зовут, сколько лет, кто чем занимается, у кого что есть. 8–10 фраз.', 'Ailem küçük. Annem ve babam emekli. Annemin ismi Olga, altmış beş yaşında. Bir ablam var, kardeşim yok. Ablam evli, eşi mühendis. Ablamın bir oğlu var. Yeğenim on yaşında ve çok komik. Yeğenimin büyük bir köpeği var. Benim kedim var. Kedimin gözleri yeşil.'),
     ] },
@@ -218,7 +218,7 @@ put({
       İngilizce biliyorum ama Fransızca hiç anlamıyorum. = Я знаю английский, но совсем не понимаю французский.
       Türk arkadaşlarımla konuşmak için her gün Türkçe öğreniyorum. = Чтобы разговаривать с турецкими друзьями, я каждый день учу турецкий.
       Nerelisiniz ve şimdi hangi ülkede oturuyorsunuz? = Откуда вы родом и в какой стране сейчас живёте?
-      Bence bu dil zor değil, sadece çok yeni kelime var. = По-моему, этот язык не трудный, просто много новых слов.
+      Bence bu dil zor değil, sadece yeni kelime çok. = По-моему, этот язык не трудный, просто много новых слов.
       Bu kitap benim için değil, İtalyan komşum için. = Эта книга не для меня, а для моего соседа-итальянца.
       Neden yavaş konuşuyorsun? Çünkü o Türkçe bilmiyor. = Почему ты говоришь медленно? Потому что он не знает турецкого.` },
     c: { P: ['Соедините страну и народ', `
@@ -327,7 +327,7 @@ put({
     ] },
     { t: 'На каких языках говорите', note: 'f 5, l:tr 5, l:ear 3', s: [
       w(`dil = Язык
-        ana dil = Родной язык ; ana dilim
+        ana dili = Родной язык ; Ana dilim Rusça. Мой родной язык русский.
         Rusça = Русский язык
         İngilizce = Английский язык
         Almanca = Немецкий язык
@@ -400,12 +400,12 @@ put({
       d('Длинные фразы', 7, 'big:tr'),
       text('Чтение: на курсах', `
         Kursumuzda sekiz öğrenci var. Hepsi yabancı. Hans Alman, burada bir bankada çalışıyor. İşi için Türkçe lazım. Marie Fransız, eşi Türk. Eşinin ailesiyle konuşmak istiyor, bu yüzden Türkçe öğreniyor.
-        Ben Belarusluyum. Türk müziğinden hoşlanıyorum. Bence Türkçe zor değil ama çok yeni kelime var. Öğretmenimiz İzmirli, yavaş konuşuyor. Yarın sınavımız var!`, `
+        Ben Belarusluyum. Türk müziğinden hoşlanıyorum. Bence Türkçe zor değil ama yeni kelime çok. Öğretmenimiz İzmirli, yavaş konuşuyor. Yarın sınavımız var!`, `
         Hans neden Türkçe öğreniyor? => İşi için. | Eşi için. | Müzik için.
         Marie'nin eşi kim? => Bir Türk. | Bir Fransız. | Bir Alman.
         Öğretmen nereli? => İzmirli. | Ankaralı. | Belaruslu.
         Yarın ne var? => Sınav. | Konser. | Düğün.`),
-      free('Мои языки', 'Откуда вы, какие языки знаете и насколько, зачем учите турецкий, что в нём трудно и что легко. 7–9 фраз.', 'Ben Belarusluyum, Minsk’te oturuyorum. Ana dilim Rusça. İngilizce biliyorum, biraz da Türkçe konuşuyorum. Türkiye’de gezmek ve insanlarla konuşmak için Türkçe öğreniyorum. Bence kelimeler zor ama dil çok güzel. Her gün müzik dinliyorum. Hep anlamıyorum, bu yüzden tekrar dinliyorum.'),
+      free('Мои языки', 'Откуда вы, какие языки знаете и насколько, зачем учите турецкий, что в нём трудно и что легко. 7–9 фраз.', 'Ben Belarusluyum, Minsk’te oturuyorum. Ana dilim Rusça. İngilizce biliyorum, biraz da Türkçe konuşuyorum. Türkiye’de gezmek ve insanlarla konuşmak için Türkçe öğreniyorum. Bence kelimeler zor ama dil çok güzel. Her gün müzik dinliyorum. Bazen anlamıyorum, bu yüzden tekrar dinliyorum.'),
     ] },
   ],
   test: 'big:tr c f h a:fix,tr l:lem,fix,tr z:lem,fix,tr r',
@@ -423,7 +423,7 @@ put({
       Annem beni bekliyor, ona yardım ediyorum, soğanı doğruyorum. = Мама меня ждёт, я ей помогаю, нарезаю лук.
       Hangi filmi izliyorsunuz? Yeni bir film izliyoruz. = Какой фильм вы смотрите? Мы смотрим новый фильм.
       Bu adamı tanımıyorum ama kardeşini tanıyorum. = Этого мужчину я не знаю, но знаю его брата.
-      Pencereyi kapatalım, televizyonu açalım. = Давай закроем окно и включим телевизор.` },
+      Pencereyi kapatalım, televizyonu açalım. = Давай закроем окно и включим телевизор. // Pencereyi kapatalım ve televizyonu açalım.` },
     a: { S: `
       {Kapıyı|Kapı|Kapıya:kapı} açıyorum. = Я открываю дверь.
       Murat {anahtarı|anahtar|anahtara:anahtar} arıyor. = Мурат ищет ключ. (тот самый)
@@ -435,7 +435,7 @@ put({
       {Çocukları|Çocuklar|Çocuklara:çocuklar} okuldan alıyorum. = Я забираю детей из школы.
       Bu {adamı|adam|adama:adam} tanıyor musun? = Ты знаешь этого человека?
       {Gözlüğümü|Gözlüğüm|Gözlüğüme:gözlüğüm} arıyorum, nerede? = Ищу свои очки, где они?
-      Ayşe {arabayı|araba|arabaya:araba} temizliyor. = Айше моет машину.` },
+      Ayşe {arabayı|araba|arabaya:araba} temizliyor. = Айше моет машину. // Ayşe arabayı yıkıyor.` },
     f: { T: ['Поставьте в винительный падеж', `
       kapı => kapıyı = дверь
       ev => evi = дом
@@ -456,7 +456,7 @@ put({
       Bu {evi|ev|eve:ev} çok beğeniyorum. = Мне очень нравится этот дом.
       {Taksi|Taksiyi|Taksiye} bekliyor musunuz? = Вы ждёте такси? (любое)
       Hangi {filmi|film|filme:film} izliyorsunuz? = Какой фильм вы смотрите?
-      Pazarda {domates|domatesi|domatese} alıyorum. = На рынке я покупаю помидоры.` },
+      Pazarda {domates|domatesi|domatese} alıyorum. = На рынке я покупаю помидоры. // Pazardan domates alıyorum.` },
     m: { T: ['Поставьте местоимение: кого?', `
       ben => beni = меня
       sen => seni = тебя
@@ -483,8 +483,8 @@ put({
       {Seni|Sana|Senden} özlüyorum. = Я по тебе скучаю.
       {Sana|Seni|Senden} yardım ediyorum. = Я тебе помогаю.
       {Senden|Seni|Sana} korkmuyorum. = Я тебя не боюсь.
-      {Köpeği|Köpeğe|Köpekten} seviyorum. = Я люблю эту собаку.
-      {Köpeğe|Köpeği|Köpekten} bakıyorum. = Я смотрю на собаку.
+      {Köpeği|Köpeğe|Köpekten} seviyorum. = Я люблю эту собаку. // Bu köpeği seviyorum.
+      {Köpeğe|Köpeği|Köpekten} bakıyorum. = Я смотрю на собаку. // Bu köpeğe bakıyorum.
       {Otobüsü|Otobüse|Otobüsten} bekliyoruz. = Мы ждём (наш) автобус.
       {Otobüse|Otobüsü|Otobüsten} biniyoruz. = Мы садимся в автобус.
       {Öğretmeni|Öğretmene|Öğretmenden} dinliyorlar. = Они слушают учителя.
@@ -666,7 +666,7 @@ put({
       Uçak {üçe|üçü|üçte} çeyrek kala kalkıyor. = Самолёт вылетает без четверти три. // Uçak saat üçe çeyrek kala kalkıyor.
       Banka saat {kaçta|kaç|kaça} açılıyor? = Во сколько открывается банк?
       {Toplantı|Mola|Program} birde bitiyor. = Совещание заканчивается в час. // Toplantı saat birde bitiyor.
-      Doktorla randevum {onda|on|onu:on}. = У меня приём у врача в десять. // Doktorla randevum saat onda.
+      Doktorla randevum {onda|on|onu:on}. = У меня приём у врача в десять. // Doktorla randevum saat onda. // Saat onda doktorla randevum var. // Onda doktorla randevum var.
       Yedide {buluşalım|buluşuyoruz|buluşmak:buluşmak} mı? = Встретимся в семь? // Saat yedide buluşalım mı?` },
     u: { S: `
       {Dokuzdan|Dokuzda|Dokuza:dokuz} altıya kadar çalışıyorum. = Я работаю с девяти до шести.
@@ -839,7 +839,7 @@ put({
       Cuma {günü|gün|günde} müzeye gidiyoruz. = В пятницу мы идём в музей.
       {Pazartesileri|Pazartesi günü|Pazartesiden} spor yapıyorum. = По понедельникам я занимаюсь спортом. // Her pazartesi spor yapıyorum.
       Hafta {içi|sonu|içinde} çalışıyorum. = В будни я работаю.
-      Bu {hafta|haftada|hafta sonu} çok meşgulüm. = На этой неделе я очень занят.
+      Bu {hafta|haftada|hafta sonu} çok meşgulüm. = На этой неделе я очень занята.
       Gelecek {hafta|haftada|gün} İzmir'e gidiyorum. = На следующей неделе я еду в Измир. // Haftaya İzmir'e gidiyorum.
       Yarın boş {musun|mısın|musunuz}? = Ты завтра свободен?
       {Salıdan|Salıda|Salıya:salı} perşembeye kadar Ankara'dayım. = Со вторника до четверга я в Анкаре.
@@ -887,7 +887,7 @@ put({
     b: { S: `
       Yarın müzeye {gideceğim|gidecek|gidecem:gitmek}. = Завтра я пойду в музей.
       Yazın {seyahat|telefon|yardım} edeceğiz. = Летом мы будем путешествовать.
-      Elif gelecek ay {evlenecek|evleniyorum|evleneceğim:evlenmek}. = Элиф в следующем месяце выйдет замуж.
+      Kuzenim gelecek ay {evlenecek|evleniyorum|evleneceğim:evlenmek}. = Мой двоюродный брат женится в следующем месяце. // Gelecek ay kuzenim evlenecek.
       Ne {yapacaksın|yapacak|yapacağım:yapmak}? = Что ты будешь делать?
       Biz otelde {kalmayacağız|kalacağız|kalmayacak:kalmak}. = Мы не будем жить в отеле.
       Murat bize yardım {edecek|etecek|edeceğiz:etmek}. = Мурат нам поможет.
@@ -1020,7 +1020,7 @@ put({
       d('Длинные фразы', 7, 'big:tr'),
       tab('Спряжение', 'Впишите формы.', ['Кто', 'yapmak', 'gelmek (не)'], [['ben', '?yapacağım', '?gelmeyeceğim'], ['sen', '?yapacaksın', '?gelmeyeceksin'], ['o', '?yapacak', '?gelmeyecek'], ['biz', '?yapacağız', '?gelmeyeceğiz'], ['siz', '?yapacaksınız', '?gelmeyeceksiniz']]),
       text('Чтение: планы на лето', `
-        Bu yaz çok plan var. Haziranda Ayşe ve Ali evlenecek. Düğün on dört Haziran'da İzmir'de olacak. Ben de gideceğim, otelde iki gün kalacağım. Temmuzda çalışacağım, tatil yok.
+        Bu yaz çok plan var. Haziranda Selin ve Burak evlenecek. Düğün on dört Haziran'da İzmir'de olacak. Ben de gideceğim, otelde iki gün kalacağım. Temmuzda çalışacağım, tatil yok.
         Ağustosta ailemle denize gideceğiz. Annem otelde kalmak istemiyor, bu yüzden bir ev bulacağız. Orada her gün yüzeceğim ve kitap okuyacağım. Eylülde yeni bir eve taşınacağım. Umarım her şey güzel olacak!`, `
         Düğün ne zaman? => On dört Haziran'da. | Dört Temmuz'da. | Ağustosta.
         Temmuzda ne yapacak? => Çalışacak. | Evlenecek. | Yüzecek.

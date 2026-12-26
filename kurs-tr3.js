@@ -13,9 +13,9 @@ put({
       Yedinci katta dört oda ve iki büyük dolap var. = На седьмом этаже четыре комнаты и два больших шкафа.
       Bu eski lamba bin beş yüz lira, çok pahalı! = Эта старая лампа стоит тысячу пятьсот лир, очень дорого!
       İki şişe su ve yarım kilo peynir, lütfen, toplam ne kadar? = Две бутылки воды и полкило сыра, пожалуйста, сколько всего?
-      Binada asansör yok ama daire altıncı katta. = В здании нет лифта, а квартира на шестом этаже.
-      Üçüncü sınıfta kaç öğrenci var? Yirmi sekiz. = Сколько студентов в третьей аудитории? Двадцать восемь.
-      İkinci sokakta küçük bir kafe var, kahve orada altmış lira. = На второй улице есть маленькое кафе, кофе там шестьдесят лир.
+      Binada asansör yok ama daire altıncı katta. = В здании нет лифта, а квартира на шестом этаже. // Binada asansör yok, daire altıncı katta.
+      Üçüncü sınıfta kaç öğrenci var? Yirmi sekiz. = Сколько учеников в третьем классе? Двадцать восемь.
+      İkinci sokakta küçük bir kafe var, kahve orada altmış lira. = На второй улице есть маленькое кафе, кофе там шестьдесят лир. // İkinci sokakta küçük bir kafe var, orada kahve altmış lira.
       Bu kaçıncı ders? On birinci ders. = Который это урок? Одиннадцатый урок.` },
     n: { hint: 'Числа до десяти: bir, iki, üç, dört, beş, altı, yedi, sekiz, dokuz, on.', T: ['Напишите ответ словом', `
       5 + 2 => yedi
@@ -180,9 +180,9 @@ put({
         —: Полтора кило яблок, пожалуйста. = Bir buçuk kilo elma, lütfen // Lütfen bir buçuk kilo elma
         Satıcı: Tamam. Peynir de var, çok güzel!
         —: Полкило сыра, пожалуйста. Сколько всего? = Yarım kilo peynir, lütfen. Toplam ne kadar // Yarım kilo peynir, lütfen. Toplam kaç lira
-        Satıcı: Toplam üç yüz lira.
-        —: Очень дорого! Скидка есть? = Çok pahalı! İndirim var mı
-        Satıcı: Tamam, iki yüz seksen lira.`),
+        Satıcı: Toplam yüz seksen lira.
+        —: Очень дорого! Скидка есть? = Çok pahalı! İndirim var mı // Çok pahalı! Bir indirim var mı
+        Satıcı: Tamam, yüz altmış lira.`),
     ] },
     { t: 'Который по счёту', note: 'o 5, r:tr 5, big:tr 3, big:ear 2', s: [
       w(`kat = Этаж ; ikinci kat
@@ -202,7 +202,7 @@ put({
         | a, ı | *-ıncı / -ncı* | *altıncı, kırkıncı*
         | o, u | *-uncu* | *dokuzuncu, onuncu*
         | ö, ü | *-üncü* | *üçüncü, dördüncü*
-        В *dördüncü* конечная t озвончается между гласными: *dört → dördüncü*.
+        В *dördüncü* конечная t озвончается перед гласной: *dört → dördüncü*.
         # Составные и сокращения
         В составном числе аффикс получает только последнее слово: *yirmi birinci*. На письме порядковое число обозначают точкой: *3. kat* читается *üçüncü kat*.
         # İlk и birinci
@@ -231,13 +231,13 @@ put({
   hint: 'Личный аффикс стоит на сказуемом и повторяет лицо подлежащего.',
   banks: {
     big: { S: `
-      Ben mühendis değilim, gazeteciyim, Elif de avukat. = Я не инженер, а журналист, а Элиф адвокат.
+      Ben mühendis değilim, gazeteciyim, Elif de avukat. = Я не инженер, а журналист, а Элиф адвокат. // Ben mühendis değil, gazeteciyim, Elif de avukat.
       Yorgun musunuz? Hayır, yorgun değiliz ama çok açız. = Вы устали? Нет, мы не устали, но очень голодны.
       Komşu kısa boylu, sarışın ve çok neşeli bir insan. = Сосед невысокий, светловолосый и очень весёлый человек.
       Bugün evdeyim, çünkü hastayım. = Сегодня я дома, потому что болею.
       Sen tembel değilsin, biraz yorgunsun. = Ты не ленивый, ты немного устал.
       Genç ve çalışkanız ama bugün hazır değiliz. = Мы молодые и трудолюбивые, но сегодня не готовы.
-      Hem uzun boylu hem uzun saçlı, o kim? = И высокая, и с длинными волосами, кто она?` },
+      Hem uzun boylu hem uzun saçlı, o kim? = И высокая, и с длинными волосами, кто она? // Hem uzun boylu hem de uzun saçlı, o kim?` },
     a: { S: `
       Ben {öğretmenim|öğretmensin|öğretmen:öğretmen}. = Я учитель.
       Biz {öğrenciyiz|öğrenciyim|öğrenciler:öğrenci}. = Мы студенты.
@@ -259,9 +259,9 @@ put({
       Ali aşçı. => Ben aşçıyım. = Я повар.
       Elif avukat. => Ben avukatım. = Я адвокат.`] },
     n: { hint: 'В отрицании личный аффикс получает değil: iyi değilim.', S: `
-      Ben mutlu {değilim|değil|değilsin}. = Я не счастлив.
+      Ben mutlu {değilim|değil|değilsin}. = Я не счастлива.
       Biz hazır {değiliz|değilim|yok}. = Мы не готовы.
-      Ben aç {değilim|değilsin|yok}, tokum. = Я не голоден, я сыт.
+      Ben aç {değilim|değilsin|yok}, tokum. = Я не голодна, я сыта.
       Sen yaşlı {değilsin|değil|değilim}. = Ты не старый.
       Murat evli {değil|değilsin|yok}, bekâr. = Мурат не женат, он холост.
       Siz hasta {değilsiniz|değilsin|değiliz}. = Вы не больны.
@@ -278,9 +278,9 @@ put({
       Meşgul {müsün|musun|müsünüz}? = Ты занят?
       Elif evli {mi|misin|mı}? = Элиф замужем?` },
     q: { T: ['Ответьте «нет» полной формой', `
-      Yorgun musun? => Hayır, yorgun değilim. = Нет, я не устал.
+      Yorgun musun? => Hayır, yorgun değilim. = Нет, я не устала.
       Evli misiniz? => Hayır, evli değilim. = Нет, я не женат.
-      Aç mısın? => Hayır, aç değilim. = Нет, я не голоден.
+      Aç mısın? => Hayır, aç değilim. = Нет, я не голодна.
       Murat hasta mı? => Hayır, hasta değil. // Hayır, Murat hasta değil. = Нет, он не болен.
       Öğrenci misin? => Hayır, öğrenci değilim. = Нет, я не студент.
       Hazır mıyız? => Hayır, hazır değiliz. = Нет, мы не готовы.`] },
@@ -430,7 +430,7 @@ put({
         Kim emekli? => Ayşe Hanım. | Ali. | Murat.
         Ali neden evde? => Çünkü hasta. | Çünkü emekli. | Çünkü tembel.
         Murat evli mi? => Hayır, bekâr. | Evet, evli. | Hayır, hasta.`),
-      free('Портрет', 'Опишите себя и ещё одного человека: профессия, внешность, характер, самочувствие сегодня. 6–8 фраз.', 'Ben Anna. Rehberim. Kısa boylu ve sarışınım. Çalışkanım ama bugün biraz yorgunum. Komşu Elif doktor. O uzun boylu ve çok kibar biri. Evli değil, bekâr. Elif hem neşeli hem komik.'),
+      free('Портрет', 'Опишите себя и ещё одного человека: профессия, внешность, характер, самочувствие сегодня. 6–8 фраз.', 'Ben Anna. Rehberim. Kısa boylu ve sarışınım. Çalışkanım ama bugün biraz yorgunum. Komşum Zeynep doktor. O uzun boylu ve çok kibar biri. Evli değil, bekâr. Zeynep hem neşeli hem komik.'),
     ] },
   ],
   test: 'big:tr a:lem,fix,tr t n:fix,tr m:fix,tr q d:fix,tr r',
@@ -457,7 +457,7 @@ put({
       Sen ne {yapıyorsun|yapıyor|yapmak:yapmak}? = Что ты делаешь?
       Murat televizyon {izliyor|izleyor|izliyorum:izlemek}. = Мурат смотрит телевизор.
       Siz çok güzel {konuşuyorsunuz|konuşuyoruz|konuşuyorsun:konuşmak}. = Вы очень хорошо говорите.
-      Ben {geliyorum|gelıyorum|geliyorsun:gelmek}! = Я иду!
+      {Geliyorum|Gelıyorum|Geliyorsun:gelmek}, bekle! = Уже иду, подожди! (вас позвали)
       Ayşe ekmek {yiyor|yeyor|yiyorum:yemek}. = Айше ест хлеб.
       Onlar {gidiyor|gitiyor|gidiyoruz:gitmek}. = Они уходят. // Onlar gidiyorlar.
       Biz {bekliyoruz|bekleyoruz|bekliyor:beklemek}. = Мы ждём.` },
@@ -639,12 +639,12 @@ put({
       d('Мой день', 12, 'i:tr,ord'),
       d('Длинные фразы', 7, 'big:tr'),
       sort('-la или -yla?', 'Какой вид примет послелог ile?', ['-la', '-le', '-yla', '-yle'], ['arkadaş, çocuk, kitap', 'kalem, defter, köpek', 'araba, para', 'kedi, gazete']),
-      text('Чтение: день Элиф', `
-        Elif doktor. Her sabah erken kalkıyor. Önce duş alıyor, sonra kahvaltı ediyor. Genellikle peynir ve yumurta yiyor, çay içiyor. Sonra arabayla işe gidiyor.
+      text('Чтение: день Дерьи', `
+        Derya hemşire. Her sabah erken kalkıyor. Önce duş alıyor, sonra kahvaltı ediyor. Genellikle peynir ve yumurta yiyor, çay içiyor. Sonra arabayla işe gidiyor.
         Akşam eve geliyor. Bazen yemek pişiriyor, bazen lokantada arkadaşlarla yemek yiyor. Hiç televizyon izlemiyor, kitap okuyor. Gece erken yatıyor, çünkü çok yorgun.`, `
-        Elif sabah önce ne yapıyor? => Duş alıyor. | Kahvaltı ediyor. | Kitap okuyor.
-        Elif ne içiyor? => Çay. | Kahve. | Süt.
-        Elif televizyon izliyor mu? => Hayır, hiç izlemiyor. | Evet, her akşam. | Bazen izliyor.
+        Derya sabah önce ne yapıyor? => Duş alıyor. | Kahvaltı ediyor. | Kitap okuyor.
+        Derya ne içiyor? => Çay. | Kahve. | Süt.
+        Derya televizyon izliyor mu? => Hayır, hiç izlemiyor. | Evet, her akşam. | Bazen izliyor.
         Neden erken yatıyor? => Çünkü yorgun. | Çünkü hasta. | Çünkü aç.`),
       free('Мой день', 'Опишите свой обычный день: 7–9 фраз. Используйте önce, sonra, genellikle, bazen, hiç.', 'Her gün erken kalkıyorum. Önce duş alıyorum, sonra kahve içiyorum. Sabah hiç yemek yemiyorum. Ofiste çalışıyorum. Bazen arkadaşlarla yemek yiyorum. Akşam genellikle film izliyorum ve müzik dinliyorum. Gece geç yatıyorum.'),
     ] },
@@ -664,7 +664,7 @@ put({
       Havalimanından şehre kadar taksiyle gidiyoruz, çünkü otobüs yok. = Мы едем из аэропорта до города на такси, потому что автобуса нет.
       Elif köpeklerden korkuyor, bu parka hiç gelmiyor. = Элиф боится собак, она никогда не приходит в этот парк.
       Marketten ekmek alıyorum, sonra anneme telefon ediyorum. = Я покупаю в магазине хлеб, потом звоню маме.
-      Yarın İzmir'den İstanbul'a trenle mi dönüyorsunuz? = Вы завтра возвращаетесь из Измира в Стамбул на поезде?` },
+      Yarın İzmir'den İstanbul'a trenle mi dönüyorsunuz? = Вы завтра возвращаетесь из Измира в Стамбул на поезде? // Yarın İzmir'den İstanbul'a trenle dönüyor musunuz?` },
     a: { hint: 'Датив -(y)a/-(y)e: после гласной вставляется y, конечные k, p, ç, t часто озвончаются.', S: `
       {Eve|Evde|Eva:ev} gidiyorum. = Я иду домой.
       Elif {işe|işte|işa:iş} gidiyor. = Элиф едет на работу.
@@ -712,7 +712,7 @@ put({
       Murat {bana|beni|bende} bakıyor. = Мурат смотрит на меня.
       Elif {sana|sen|sende} yardım ediyor. = Элиф тебе помогает.
       {Bize|Biz|Bizde} hediye veriyorlar. = Нам дарят подарок.
-      Kahveden {hoşlanmıyorum|korkuyorum|bakıyorum}. = Я не люблю кофе.
+      Kahveden {hoşlanmıyorum|korkuyorum|bakıyorum}. = Кофе мне не нравится. // Kahve sevmiyorum. // Kahveyi sevmiyorum.
       Öğretmene soru {soruyoruz|veriyoruz|bakıyoruz}. = Мы задаём вопрос учителю.
       Derse {başlıyoruz|hoşlanıyoruz|iniyoruz}. = Мы начинаем урок.
       Ayşe {ona|onu|onda} mektup yazıyor. = Айше пишет ему письмо.
@@ -912,7 +912,7 @@ put({
     m: { hint: 'Прилагательное стоит перед bir, предмет после: mavi bir gömlek.', S: `
       {Mavi|Yeşil|Sarı} bir gömlek istiyorum. = Я хочу синюю рубашку.
       Bu ayakkabı {kaç|hangi|ne} numara? = Какой размер у этой обуви?
-      {Hangi|Kaç|Nerede} renk istiyorsunuz? = Какой цвет вы хотите?
+      {Hangi|Kaç|Nerede} renk istiyorsunuz? = Какой цвет вы хотите? // Ne renk istiyorsunuz?
       Bana siyah bir pantolon {lazım|istiyorum|hoşlanıyorum}. = Мне нужны чёрные брюки.
       Bu ceket bana {büyük|küçük|uzun}. = Этот пиджак мне велик.
       Daha {ucuz|pahalı|kısa} bir elbise var mı? = Есть платье подешевле?
@@ -1066,11 +1066,11 @@ put({
       tab('Давай я, давай мы', 'Впишите формы.', ['Глагол', 'давай я', 'давай мы'], [['yapmak', '?yapayım', '?yapalım'], ['içmek', '?içeyim', '?içelim'], ['gitmek', '?gideyim', '?gidelim'], ['beklemek', '?bekleyeyim', '?bekleyelim'], ['sormak', '?sorayım', '?soralım']]),
       dlg('Диалог: планы на вечер', `
         Murat: Merhaba! Bugün ne yapıyorsun?
-        —: Ничего не хочу делать, я устал. = Hiçbir şey yapmak istemiyorum, yorgunum // Hiçbir şey yapmak istemiyorum, ben yorgunum // Bir şey yapmak istemiyorum, yorgunum // Bir şey yapmak istemiyorum, çünkü yorgunum // Hiçbir şey yapmak istemiyorum, çünkü yorgunum
+        —: Ничего не хочу делать, я устала. = Hiçbir şey yapmak istemiyorum, yorgunum // Hiçbir şey yapmak istemiyorum, ben yorgunum // Bir şey yapmak istemiyorum, yorgunum // Bir şey yapmak istemiyorum, çünkü yorgunum // Hiçbir şey yapmak istemiyorum, çünkü yorgunum
         Murat: Hadi sinemaya gidelim! Çok güzel bir film var.
         —: К сожалению, я не люблю кино. Пойдём на концерт? = Maalesef sinemadan hoşlanmıyorum. Konsere gidelim mi // Maalesef ben sinemadan hoşlanmıyorum. Konsere gidelim mi
         Murat: Olur! Metroyla mı gidelim?
-        —: Нет, давай возьмём такси. = Hayır, taksi alalım // Hayır, bir taksi alalım // Hayır, taksiyle gidelim // Hayır, taksiye binelim`),
+        —: Нет, давай поедем на такси. = Hayır, taksiyle gidelim // Hayır, taksiye binelim // Hayır, taksi alalım // Hayır, bir taksi alalım`),
       free('Планы', 'Напишите другу сообщение: куда хотите пойти в выходные, что вам нужно купить, предложите два занятия вместе. 6–8 фраз.', 'Merhaba Elif! Hafta sonu ne yapıyorsun? Ben evde kalmak istemiyorum. Bana yeni bir ceket lazım, pazara gidelim mi? Sonra parkta yürüyelim ve çay içelim. Akşam belki sinemaya gidiyoruz. İstersen birlikte gidelim. Görüşürüz!'),
     ] },
   ],

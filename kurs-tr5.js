@@ -10,48 +10,48 @@ put({
   hint: 'Основа + -dı + личный аффикс: -m, -n, –, -k, -nız, -lar.',
   banks: {
     big: { S: `
-      Dün çok yorgundum, bu yüzden erken yattım. = Вчера я очень устал, поэтому рано лёг.
+      Dün çok yorgundum, bu yüzden erken yattım. = Вчера я очень устала, поэтому рано легла.
       Tatilde her gün yağmur yağdı ama otelimiz harikaydı. = В отпуске каждый день шёл дождь, но наш отель был чудесный.
-      Seni iki saat önce aradım, neden telefonu açmadın? = Я звонил тебе два часа назад, почему ты не взял трубку?
+      Seni iki saat önce aradım, neden telefonu açmadın? = Я звонила тебе два часа назад, почему ты не взял трубку?
       Geçen yıl İzmir'e gittik, orada arkadaşlarımızın evinde kaldık. = В прошлом году мы ездили в Измир и жили там в доме наших друзей.
       Film sıkıcıydı, erken çıktık ve kahve içtik. = Фильм был скучный, мы рано вышли и выпили кофе.
-      Param yoktu ama çok mutluydum. = У меня не было денег, но я был очень счастлив.
-      Kitabını okudum, çok beğendim ve kardeşime verdim. = Я прочитал твою книгу, она мне очень понравилась, и я отдал её брату.` },
+      Param yoktu ama çok mutluydum. = У меня не было денег, но я была очень счастлива.
+      Kitabını okudum, çok beğendim ve kardeşime verdim. = Я прочитала твою книгу, она мне очень понравилась, и я отдала её брату.` },
     f: { hint: 'Согласная t после глухой, гласная из четырёх: çalıştım, geldim, okudum, gördüm.', T: ['Поставьте в прошедшее время, форма «я»', `
-      gelmek => geldim = пришёл
-      almak => aldım = взял, купил
-      okumak => okudum = прочитал
-      görmek => gördüm = увидел
-      gitmek => gittim = поехал
-      çalışmak => çalıştım = работал
-      içmek => içtim = выпил
-      yapmak => yaptım = сделал
-      yemek => yedim = поел
-      konuşmak => konuştum = поговорил
-      beklemek => bekledim = подождал
-      uyumak => uyudum = поспал`] },
+      gelmek => geldim = пришла
+      almak => aldım = взяла, купила
+      okumak => okudum = прочитала
+      görmek => gördüm = увидела
+      gitmek => gittim = поехала
+      çalışmak => çalıştım = работала
+      içmek => içtim = выпила
+      yapmak => yaptım = сделала
+      yemek => yedim = поела
+      konuşmak => konuştum = поговорила
+      beklemek => bekledim = подождала
+      uyumak => uyudum = поспала`] },
     a: { S: `
       Dün sinemaya {gittik|gitdik|gittim:gitmek}. = Вчера мы ходили в кино.
       Elif yeni bir araba {aldı|aldım|alacak:almak}. = Элиф купила новую машину.
       Bu kitabı {okudun|okudum|okuyorsun:okumak} mu? = Ты читал эту книгу?
-      Sabah kahvaltı {ettim|etdim|etti:etmek}. = Утром я позавтракал. // Sabah kahvaltı yaptım.
+      Sabah kahvaltı {ettim|etdim|etti:etmek}. = Утром я позавтракала. // Sabah kahvaltı yaptım.
       Geçen hafta Ankara'dan {döndük|döndüm|dönduk:dönmek}. = На прошлой неделе мы вернулись из Анкары.
       Ne {yaptınız|yaptın|yaptık:yapmak}? = Что вы делали?
-      Ben Minsk'te {doğdum|doğdu|doğtum:doğmak}. = Я родился в Минске.
+      Ben Minsk'te {doğdum|doğdu|doğtum:doğmak}. = Я родилась в Минске.
       Murat bana çiçek {verdi|verdim|verdı:vermek}. = Мурат подарил мне цветы.
       Çocuk bardağı {kırdı|kırdım|kırıyor:kırmak}. = Ребёнок разбил стакан.
       İki yıl {önce|sonra|kadar} evlendik. = Мы поженились два года назад.
       Dersten sonra eve {geldiler|geldik|gelecekler:gelmek}. = После урока они пришли домой.` },
     p: { T: ['Перенесите во вчерашний день', `
-      Çay içiyorum. => Çay içtim. = Я выпил чаю.
+      Çay içiyorum. => Çay içtim. = Я выпила чаю.
       Eve gidiyoruz. => Eve gittik. = Мы поехали домой.
       Film izliyorsun. => Film izledin. = Ты посмотрел фильм.
       Ayşe geliyor. => Ayşe geldi. = Айше пришла.
       Ne yapıyorsunuz? => Ne yaptınız? = Что вы делали?
       Çalışıyorlar. => Çalıştılar. = Они работали.
-      Seni bekliyorum. => Seni bekledim. = Я тебя ждал.`] },
+      Seni bekliyorum. => Seni bekledim. = Я тебя ждала.`] },
     n: { hint: 'Отрицание -ma/-me перед -dı: gelmedim. Вопрос: частица после личного аффикса.', S: `
-      Dün işe {gitmedim|gittim|gitmedi:gitmek}. = Вчера я не ходил на работу.
+      Dün işe {gitmedim|gittim|gitmedi:gitmek}. = Вчера я не ходила на работу.
       Hiçbir şey {anlamadık|anladık|anlamadım:anlamak}. = Мы ничего не поняли.
       Elif seni {aramadı|aradı|aramadım:aramak} mı? = Элиф тебе не звонила?
       Yemek yedin {mi|mı|misin}? = Ты поел?
@@ -61,30 +61,30 @@ put({
       Anahtarını {buldun|bulduk|bul:bulmak} mu? = Ты нашёл свой ключ?
       Bu filmi {beğenmedim|beğendim|beğenmedik:beğenmek}. = Мне не понравился этот фильм.` },
     x: { T: ['Ответьте «нет» полной формой', `
-      Geldin mi? => Hayır, gelmedim. = Нет, я не пришёл.
-      Yemek yediniz mi? => Hayır, yemedim. // Hayır, yemedik. // Hayır, yemek yemedim. // Hayır, yemek yemedik. = Нет, мы не ели.
+      Geldin mi? => Hayır, gelmedim. = Нет, я не пришла.
+      Yemek yediniz mi? => Hayır, yemedik. // Hayır, yemek yemedik. // Hayır, yemedim. // Hayır, yemek yemedim. = Нет, мы не ели.
       Murat aradı mı? => Hayır, aramadı. // Hayır, Murat aramadı. = Нет, он не звонил.
-      Filmi izledin mi? => Hayır, izlemedim. // Hayır, filmi izlemedim. = Нет, я его не смотрел.
+      Filmi izledin mi? => Hayır, izlemedim. // Hayır, filmi izlemedim. = Нет, я его не смотрела.
       Yağmur yağdı mı? => Hayır, yağmadı. // Hayır, yağmur yağmadı. = Нет, дождя не было.
-      Uyudun mu? => Hayır, uyumadım. = Нет, я не спал.`] },
+      Uyudun mu? => Hayır, uyumadım. = Нет, я не спала.`] },
     i: { hint: 'Именное прошедшее: -(y)dı + личный аффикс; var → vardı, yok → yoktu, değil → değildi.', S: `
-      Dün {evdeydim|evdeyim|evdeydi:evdeyim}. = Вчера я был дома.
+      Dün {evdeydim|evdeyim|evdeydi:evdeyim}. = Вчера я была дома.
       Film çok {güzeldi|güzel|güzeldim:güzel}. = Фильм был очень хороший.
       Biz çok {yorgunduk|yorgunuz|yorgundum:yorgunuz}. = Мы очень устали. (были уставшими)
       Hava {soğuktu|soğuk|soğukdu:soğuk}. = Погода была холодная.
       Otelde klima {yoktu|yok|vardı:yok}. = В отеле не было кондиционера.
       Plajda çok insan {vardı|var|yoktu:var}. = На пляже было много людей.
-      Geçen hafta {hastaydım|hastayım|hastaydın:hastayım}. = На прошлой неделе я болел.
+      Geçen hafta {hastaydım|hastayım|hastaydın:hastayım}. = На прошлой неделе я болела.
       Tatil {nasıldı|nasıl|neydi:nasıl}? = Как прошёл отпуск?
-      Neredeydin? Evde {değildin|değilsin|yoktun:değilsin}. = Где ты был? Тебя не было дома.
+      Neredeydin? Evde {değildin|değilsin|değildim:değil}. = Где ты был? Тебя не было дома. // Neredeydin? Evde yoktun.
       Yemekler {lezzetliydi|lezzetli|lezzetlidi:lezzetli}. = Еда была вкусная.` },
     s: { T: ['Скажите то же о прошлом', `
       Hava güzel. => Hava güzeldi. = Погода была хорошая.
-      Yorgunum. => Yorgundum. = Я был уставшим.
+      Yorgunum. => Yorgundum. = Я была уставшей.
       Evdeyiz. => Evdeydik. = Мы были дома.
       Param yok. => Param yoktu. = У меня не было денег.
       Otelde lokanta var. => Otelde lokanta vardı. = В отеле был ресторан.
-      Hasta değilim. => Hasta değildim. = Я не был болен.
+      Hasta değilim. => Hasta değildim. = Я не была больна.
       Neredesin? => Neredeydin? = Где ты был?`] },
     v: { P: ['Найдите противоположности', `
       sıcak = soğuk
@@ -165,7 +165,7 @@ put({
         Murat: İzmir'e {gittik:gitmek}. Bir hafta {kaldık:kalmak}. Her gün denizde {yüzdük:yüzmek}.
         Ayşe: Yağmur {yağdı:yağmak} mı?
         Murat: Hayır, hiç {yağmadı|yağdı|yağmadım}. Hep güneş vardı. Sen ne {yaptın:yapmak}?
-        Ayşe: Ben tatile {gitmedim|gittim|gitmedi}. Evde {kaldım:kalmak}, kitap {okudum:okumak}. Fotoğraf {çektin:çekmek} mi?
+        Ayşe: Ben tatile {gitmedim|gittim|gitmedi}. Evde {kaldım:kalmak}, kitap {okudum:okumak}. Fotoğraf {çektin/çektiniz:çekmek} mi?
         Murat: Çok {çektim:çekmek}! Sana da vereceğim.`),
     ] },
     { t: 'Как это было', note: 's 4, i:tr 5, big:tr 3, big:ear 2', s: [
@@ -231,9 +231,9 @@ put({
       Kedi masanın {altında|üstünde|içinde}. = Кошка под столом.
       Telefon kitabın {üstünde|altında|içinde}. = Телефон на книге.
       Anahtar çantanın {içinde|üstünde|yanında}. = Ключ в сумке. (внутри)
-      Postane bankayla eczanenin {arasında|yanında|karşısında}. = Почта между банком и аптекой. // Postane banka ile eczanenin arasında.
+      Postane bankayla eczanenin {arasında|yanında|karşısında}. = Почта между банком и аптекой. // Postane banka ile eczanenin arasında. // Postane banka ile eczane arasında. // Postane bankayla eczane arasında.
       Evimizin {yakınında|yakında|uzak:yakın} bir park var. = Рядом с нашим домом есть парк.
-      {Benim|Ben|Bana:ben} yanımda otur. = Садись рядом со мной. // Yanıma otur.` },
+      {Yanıma|Yanımda|Yanım:yanım} otur. = Садись рядом со мной. // Benim yanıma otur. // Yanımda otur.` },
     t: { hint: 'Первое слово в родительном, второе с -(s)ı и -nda.', T: ['Соедините: где это?', `
       banka, yan => bankanın yanında = рядом с банком
       otel, karşı => otelin karşısında = напротив отеля
@@ -276,8 +276,8 @@ put({
       Buradan {uzak|yakın|sağ} mı? = Это далеко отсюда?
       Hayır, {yürüyerek|arabayla|otobüsle} beş dakika. = Нет, пять минут пешком.
       Köşeden {dönüp|dönüyor|dönmek:dönmek} düz gidin. = Поверните за угол и идите прямо.
-      Önce metroya {binip|binmek|bindi:binmek} Taksim'de inin. = Сядьте в метро и выйдите на Таксиме.
-      İskelede vapura {binin|inin|dönün}. = На пристани садитесь на паром.
+      Önce metroya {binip|binmek|bindi:binmek} Taksim'de inin. = Сначала сядьте в метро, потом выйдите на Таксиме. // Önce metroya binin, sonra Taksim'de inin.
+      İskeleden vapura {binin|inin|dönün}. = На пристани садитесь на паром. // İskelede vapura binin.
       Bu {tramvay|vapur|taksi} meydana gidiyor mu? = Этот трамвай идёт до площади?
       Hangi {durakta|durağa|durak:durak} inmem lazım? = На какой остановке мне выходить?
       Burada {eczane|köprü|kule} var mı? = Здесь есть аптека?` },
@@ -425,7 +425,7 @@ put({
       Çocuğun {dişi|diş|dişim:diş} ağrıyor. = У ребёнка болит зуб.
       Ateşim {var|yok|değil}. = У меня температура.
       Dünden beri {öksürüyorum|öksürüyor|öksürdüm:öksürmek}. = Я кашляю со вчерашнего дня.
-      Kendimi iyi {hissetmiyorum|hissediyorum|hissetmiyor:hissetmek}. = Я плохо себя чувствую.
+      Kendimi iyi {hissetmiyorum|hissediyorum|hissetmiyor:hissetmek}. = Я плохо себя чувствую. // Kendimi kötü hissediyorum.
       {Boğazın|Boğazım|Boğaz:boğaz} mı ağrıyor? = У тебя горло болит?
       Annemin {sırtı|sırt|sırtım:sırt} çok ağrıyor. = У мамы сильно болит спина.
       Murat grip {oldu|etti|yaptı}. = Мурат заболел гриппом.
@@ -442,14 +442,14 @@ put({
       diz => Dizim ağrıyor = болит колено`] },
     m: { hint: 'Долженствование: основа + -malı/-meli + личный аффикс.', S: `
       Doktora {gitmelisin|gitmeli|gitmeliyim:gitmek}. = Тебе надо пойти к врачу. // Doktora gitmen lazım.
-      Bu ilacı günde iki kez {içmelisiniz|içmeliyiz|içmeli:içmek}. = Это лекарство нужно пить два раза в день. // Bu ilacı günde iki kez içmeniz lazım.
+      Bu ilacı günde iki kez {içmelisiniz|içmeliyiz|içmeli:içmek}. = Это лекарство вам нужно пить два раза в день. // Bu ilacı günde iki kez içmeniz lazım. // Bu ilacı günde iki defa içmelisiniz.
       Çok su {içmeliyim|içmelisin|içmeli:içmek}. = Мне надо пить много воды. // Çok su içmem lazım.
       Bugün {dinlenmelisin|dinlenmeli|dinlenmeliyiz:dinlenmek}. = Сегодня тебе надо отдохнуть. // Bugün dinlenmen lazım.
       Sigara {içmemelisin|içmelisin|içmemeli:içmek}. = Тебе нельзя курить.
       Soğuk su {içmemelisiniz|içmelisiniz|içmemeliyim:içmek}. = Вам не следует пить холодную воду.
       Murat bugün evde {kalmalı|kalmalıyım|kalmalısın:kalmak}. = Мурату сегодня надо остаться дома. // Murat'ın bugün evde kalması lazım.
       Ne {yapmalıyım|yapmalısın|yapmalı:yapmak}? = Что мне делать?
-      İlacı yemekten {sonra|önce|kadar} içmelisiniz. = Лекарство нужно принимать после еды.` },
+      İlacı yemekten {sonra|önce|kadar} içmelisiniz. = Лекарство вам нужно принимать после еды. // İlacı yemekten sonra içmeniz lazım.` },
     c: { hint: 'Чем: исходный падеж + daha. Самый: en. Такой же: kadar. Похож на: gibi.', S: `
       İstanbul {Ankara'dan|Ankara'da|Ankara'ya:Ankara} daha büyük. = Стамбул больше Анкары.
       Bu ilaç {daha|en|gibi} iyi. = Это лекарство лучше.
@@ -458,7 +458,7 @@ put({
       Tren otobüsten daha {hızlı|yavaş|ağır}. = Поезд быстрее автобуса.
       Kahve çaydan {daha|en|kadar} pahalı. = Кофе дороже чая.
       Sen {benden|bana|benim:ben} daha gençsin. = Ты моложе меня.
-      Bugün {dünkünden|dünden|düne} daha iyiyim. = Сегодня мне лучше, чем вчера. // Dünden daha iyiyim.
+      Bugün {dünden|dün|düne:dün} daha iyiyim. = Сегодня мне лучше, чем вчера. // Dünden daha iyiyim.
       En {lezzetli|tatlı|ucuz} yemek hangisi? = Какое блюдо самое вкусное? // Hangi yemek en lezzetli?
       Deniz bugün ayna {gibi|kadar|daha}. = Море сегодня как зеркало.
       Bu bavul {seninkinden|senden|seninki} daha ağır. = Этот чемодан тяжелее твоего.` },
@@ -599,7 +599,7 @@ put({
       d('Фразы', 14, 'c:tr,fix,ord'),
       d('Длинные фразы', 7, 'big:tr'),
       text('Чтение: у врача', `
-        Murat üç gündür hasta. Başı ve sırtı ağrıyor, ateşi var. Dün bütün gün yattı ama bugün daha kötü. Eşi ona: «Doktora gitmelisin!» dedi. Öğleden sonra hastaneye gittiler.
+        Murat üç gündür hasta. Başı ve sırtı ağrıyor, ateşi var. Dün bütün gün yattı ama bugün daha kötü. Nermin Hanım ona: «Doktora gitmelisin!» dedi. Öğleden sonra hastaneye gittiler.
         Doktor onu muayene etti. «Grip oldunuz. Bu yılın en kötü gribi! Çok su içmeli, meyve yemeli ve dinlenmelisiniz», dedi ve reçete yazdı. İlaçlar pahalıydı ama çok iyiydi. Bugün Murat dünden daha iyi.`, `
         Murat kaç gündür hasta? => Üç. | İki. | On üç.
         Neresi ağrıyor? => Başı ve sırtı. | Karnı ve dişi. | Boğazı.
@@ -621,9 +621,9 @@ put({
       Bavulumu bulamıyorum, uçağım iki saat önce geldi. = Я не могу найти свой чемодан, мой самолёт прилетел два часа назад.
       Pencere kenarında bir masa istiyoruz, dört kişiyiz. = Мы хотим столик у окна, нас четверо.
       Ben et yemiyorum, etsiz bir yemek var mı? = Я не ем мясо, есть какое-нибудь блюдо без мяса?
-      Dün rezervasyon yaptım ama adımı bulamıyorlar. = Я вчера забронировал, но они не могут найти моё имя.
+      Dün rezervasyon yaptım ama adımı bulamıyorlar. = Я вчера забронировала, но они не могут найти моё имя. // Dün rezervasyon yaptım ama ismimi bulamıyorlar.
       Yarın sabah altıda havalimanına gitmemiz lazım, bize taksi bulabilir misiniz? = Завтра в шесть утра нам нужно в аэропорт, вы можете найти нам такси?
-      Yemek çok lezzetliydi, ellerinize sağlık, hesabı alabilir miyiz? = Еда была очень вкусная, спасибо повару, можно нам счёт?` },
+      Yemek çok lezzetliydi, ellerinize sağlık, hesabı alabilir miyiz? = Еда была очень вкусная, спасибо вашим рукам, можно нам счёт?` },
     a: { S: `
       Pasaportunuzu {alabilir|alıyor|almak:almak} miyim? = Можно ваш паспорт?
       Burada fotoğraf {çekebilir|çekiyor|çekmek:çekmek} miyim? = Можно здесь фотографировать?
@@ -632,7 +632,7 @@ put({
       Bavulu odaya {getirebilir|getiriyor|getirmek:getirmek} misiniz? = Можете принести чемодан в номер?
       Bir havlu daha alabilir {miyim|misin|mısın}? = Можно ещё одно полотенце?
       Kartla {ödeyebilir|ödüyor|ödeyecek:ödemek} miyim? = Можно оплатить картой?
-      Biraz yavaş {konuşabilir|konuşuyor|konuşmak:konuşmak} misiniz? = Вы можете говорить чуть медленнее?
+      Biraz yavaş {konuşabilir|konuşuyor|konuşmak:konuşmak} misiniz? = Вы можете говорить чуть медленнее? // Biraz daha yavaş konuşabilir misiniz?
       Bu akşam geç {gelebilirim|gelebilirsin|geliyorum:gelmek}. = Сегодня вечером я могу прийти поздно.
       Kahvaltıyı kaçta {yapabiliriz|yapabilirim|yapıyoruz:yapmak}? = Во сколько мы можем позавтракать?` },
     n: { hint: 'Невозможность: -(y)amı-/-(y)emi- перед -yor.', S: `
@@ -644,7 +644,7 @@ put({
       Klima {çalışmıyor|çalışamıyorum|çalışıyor:çalışmak}. = Кондиционер не работает.
       Bavulum {kayıp|bozuk|temiz}. = Мой чемодан потерялся. // Bavulum yok.
       Duş {bozuk|kayıp|hazır}, su yok. = Душ сломан, воды нет.
-      Yarın {gelemiyorum|gelmiyorum|gelemiyor:gelmek}. = Завтра я не смогу прийти.` },
+      Yarın {gelemiyorum|gelmiyorum|gelemiyor:gelmek}. = Завтра я не смогу прийти. // Yarın gelemeyeceğim. // Yarın gelemem.` },
     t: { hint: 'Основа + -(y)abilir miyim? Гласные зависят от основы: alabilir, gidebilir.', T: ['Попросите разрешения: «можно мне …?»', `
       girmek => Girebilir miyim? = Можно войти?
       oturmak => Oturabilir miyim? = Можно сесть?
@@ -657,7 +657,7 @@ put({
     g: { hint: 'Аорист: ne alırsınız? alırım. Вопрос-предложение: ister misiniz?', S: `
       Ne {alırsınız|alırım|alırlar:almak}? = Что будете заказывать?
       Ben balık ve salata {alırım|alırsın|alır:almak}. = Я возьму рыбу и салат.
-      Çay {ister|istiyor|istemek:istemek} misiniz? = Хотите чаю?
+      Çay {ister|isteyecek|istemek:istemek} misiniz? = Хотите чаю? // Çay istiyor musunuz?
       Kahvenizi nasıl {içersiniz|içerim|içiyor:içmek}? = Какой кофе вы пьёте?
       {Hesap|Menü|Bahşiş} lütfen! = Счёт, пожалуйста!
       Yemekte et var {mı|mi|mu}? Ben et yemiyorum. = В блюде есть мясо? Я не ем мясо.
@@ -677,10 +677,10 @@ put({
       Odamız {temiz|dahil|hazır} değil. = Наш номер не убран.` },
     e: { S: `
       Uçağımız iki saat {gecikti|gecikecek|geciktik:gecikmek}. = Наш самолёт задержался на два часа.
-      {Transfer|Bagaj|Bilet} için bekliyoruz, şoför nerede? = Мы ждём трансфер, где водитель?
+      {Transferi|Bagajı|Bileti} bekliyoruz, şoför nerede? = Мы ждём трансфер, где водитель?
       Bizi {havalimanından|havalimanında|havalimanına:havalimanı} kim alacak? = Кто заберёт нас из аэропорта?
       Odamızı {değiştirebilir|değiştiriyor|değiştirmek:değiştirmek} misiniz? = Вы можете поменять нам номер?
-      Bagajımı {kaybettim|kazandım|kaybetti:kaybetmek}. = Я потерял свой багаж.
+      Bagajımı {kaybettim|kazandım|kaybetti:kaybetmek}. = Я потеряла свой багаж.
       Bir {sorun|sipariş|uçuş} var, yardım edebilir misiniz? = Есть проблема, вы можете помочь?
       Uçuşumuz {kaçta|kaç|kaça}? = Во сколько наш рейс? // Uçuşumuz saat kaçta?
       Polisi {arayabilir|arıyor|aramak:aramak} misiniz? = Вы можете позвонить в полицию?` },
@@ -819,7 +819,7 @@ put({
         Görevli: Buyurun, bir sorun mu var?
         —: Да, я не могу найти свой чемодан. = Evet, bavulumu bulamıyorum // Evet, ben bavulumu bulamıyorum
         Görevli: Hangi uçuşla geldiniz?
-        —: Я прилетел из Минска, самолёт задержался. = Minsk'ten geldim, uçak gecikti // Minsk'ten geldim. Uçak gecikti // Minsk uçağıyla geldim, uçak gecikti
+        —: Я прилетела из Минска, самолёт задержался. = Minsk'ten geldim, uçak gecikti // Minsk'ten geldim. Uçak gecikti // Minsk uçağıyla geldim, uçak gecikti
         Görevli: Bavulunuz nasıl?
         —: Большой и синий. Вы можете мне помочь? = Büyük ve mavi. Bana yardım edebilir misiniz // Büyük ve mavi. Yardım edebilir misiniz
         Görevli: Tabii. Telefon numaranızı alabilir miyim?`),

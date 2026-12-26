@@ -382,7 +382,7 @@ function srcCards(src) {
   return cs.sort((a, b) => a.created - b.created);
 }
 function srcName(src) { if (src.t === 'all' && src.star) return 'Избранное'; if (src.t === 'today') return 'Сегодня'; if (src.t === 'leech') return 'Трудные слова'; return src.t === 'deck' ? (S.deck[src.id] || {}).name || 'Колода' : src.t === 'folder' ? src.f : src.t === 'loose' ? 'Без класса' : src.t === 'due' ? 'Все срочные' : src.t === 'ids' ? src.title || 'Ошибки' : src.t === 'decks' ? 'Выбранные колоды' : 'Все колоды'; }
-const backAct = src => src.k ? `data-act="theme" data-id="${esc(src.k.id)}"` : src.t === 'deck' ? `data-act="open" data-id="${esc(src.id)}"` : src.t === 'folder' ? `data-act="openF" data-f="${esc(src.f)}"` : src.t === 'loose' ? 'data-act="openF" data-f=""' : 'data-act="home"';
+const backAct = src => src.set ? `data-act="kSet" data-kind="${esc(src.set.kind)}" data-g="${esc(src.set.gid)}"` : src.k ? `data-act="theme" data-id="${esc(src.k.id)}"` : src.t === 'deck' ? `data-act="open" data-id="${esc(src.id)}"` : src.t === 'folder' ? `data-act="openF" data-f="${esc(src.f)}"` : src.t === 'loose' ? 'data-act="openF" data-f=""' : 'data-act="home"';
 const dirOf = c => (S.deck[c.deck] || {}).dir || 'fwd';
 const langOf = c => (S.deck[c.deck] || {}).lang;
 const ACC = { es: 'á é í ó ú ñ ü ¿ ¡', fr: 'é è ê à â ç ô û ù ë ï œ', de: 'ä ö ü ß', it: 'à è é ì ò ù', pt: 'ã õ á é í ó ú â ê ô ç', pl: 'ą ć ę ł ń ó ś ź ż', lt: 'ą č ę ė į š ų ū ž', tr: 'ç ğ ı İ ö ş ü â' };
@@ -514,11 +514,11 @@ function go(name, p) { if (timer) { clearInterval(timer); timer = null; } view =
 /* навигация: свой стек страниц + история браузера */
 const FOCUSV = ['study', 'learn', 'test', 'match', 'flip'];
 let NS = [], NI = -1, skipPop = 0;
-const srcDesc = s => !s ? { name: 'home' } : s.k ? { name: 'theme', id: s.k.id } : s.t === 'deck' ? { name: 'deck', id: s.id } : s.t === 'folder' ? { name: 'folder', f: s.f } : s.t === 'loose' ? { name: 'folder', f: '' } : s.t === 'leech' ? { name: 'leech' } : { name: 'home' };
-function descOf(v) { if (FOCUSV.includes(v.name)) return { ...srcDesc(v.src), fx: 1 }; return v.name === 'deck' || v.name === 'bulk' || v.name === 'lesson' || v.name === 'gex' || v.name === 'theme' || v.name === 'kex' ? { name: v.name, id: v.id } : v.name === 'folder' ? { name: 'folder', f: v.f || '' } : { name: v.name }; }
+const srcDesc = s => !s ? { name: 'home' } : s.set ? { name: 'kset', id: s.set.kind + ':' + s.set.gid } : s.k ? { name: 'theme', id: s.k.id } : s.t === 'deck' ? { name: 'deck', id: s.id } : s.t === 'folder' ? { name: 'folder', f: s.f } : s.t === 'loose' ? { name: 'folder', f: '' } : s.t === 'leech' ? { name: 'leech' } : { name: 'home' };
+function descOf(v) { if (FOCUSV.includes(v.name)) return { ...srcDesc(v.src), fx: 1 }; if (v.name === 'kset' || (v.name === 'kex' && v.set)) { const x = v.set || v; return { name: 'kset', id: x.kind + ':' + x.gid, ...(v.set ? { fx: 1 } : {}) }; } if (v.name === 'kurs' && v.tab && v.tab !== 'les') return { name: 'kurs', id: v.tab }; return v.name === 'deck' || v.name === 'bulk' || v.name === 'lesson' || v.name === 'gex' || v.name === 'theme' || v.name === 'kex' ? { name: v.name, id: v.id } : v.name === 'folder' ? { name: 'folder', f: v.f || '' } : { name: v.name }; }
 const sameD = (a, b) => !!a && !!b && a.name === b.name && (a.id || '') === (b.id || '') && (a.f || '') === (b.f || '');
 const hashOf = d => '#/' + (d.name === 'home' ? '' : d.name + (d.id ? '/' + encodeURIComponent(d.id) : d.name === 'folder' ? '/' + encodeURIComponent(d.f || '') : ''));
-function hashDesc() { const p = location.hash.replace(/^#\/?/, '').split('/'), n = p[0] || 'home', x = p[1] != null ? decodeURIComponent(p[1]) : ''; if (n === 'deck' && S.deck[x]) return { name: 'deck', id: x }; if (n === 'bulk' && S.deck[x]) return { name: 'bulk', id: x }; if (n === 'folder' && decks().some(d => (d.folder || '') === x)) return { name: 'folder', f: x }; if (['stats', 'settings', 'leech', 'gram', 'kurs'].includes(n)) return { name: n === 'kurs' && !KURS ? 'home' : n }; if ((n === 'theme' || n === 'kex') && Object.values(KS).some(k => k && k.themes[x])) return { name: 'theme', id: x }; if ((n === 'lesson' || n === 'gex') && x) return { name: 'lesson', id: x }; return { name: 'home' }; }
+function hashDesc() { const p = location.hash.replace(/^#\/?/, '').split('/'), n = p[0] || 'home', x = p[1] != null ? decodeURIComponent(p[1]) : ''; if (n === 'deck' && S.deck[x]) return { name: 'deck', id: x }; if (n === 'bulk' && S.deck[x]) return { name: 'bulk', id: x }; if (n === 'folder' && decks().some(d => (d.folder || '') === x)) return { name: 'folder', f: x }; if (n === 'kset' && x && KURS && KURS.groups) return { name: 'kset', id: x }; if (['stats', 'settings', 'leech', 'gram', 'kurs'].includes(n)) return n === 'kurs' && !KURS ? { name: 'home' } : { name: n, ...(n === 'kurs' && x ? { id: x } : {}) }; if ((n === 'theme' || n === 'kex') && Object.values(KS).some(k => k && k.themes[x])) return { name: 'theme', id: x }; if ((n === 'lesson' || n === 'gex') && x) return { name: 'lesson', id: x }; return { name: 'home' }; }
 function navSync() {
   const d = descOf(view);
   saveLast(d);
@@ -531,7 +531,7 @@ function navSync() {
   NS = NS.slice(0, NI + 1); NS.push(d); NI++; history.pushState({ i: NI }, '', hashOf(d));
 }
 function saveLast(d) { try { localStorage.setItem(PRE + 'lastPage', JSON.stringify({ h: hashOf(d), t: Date.now() })); } catch (e) {} }
-function openDesc(d) { saveLast(d); if (timer) { clearInterval(timer); timer = null; } view = { name: d.name, id: d.id, f: d.f, ...(d.name === 'bulk' ? { blank: 5 } : {}) }; render(); window.scrollTo(0, 0); }
+function openDesc(d) { saveLast(d); if (timer) { clearInterval(timer); timer = null; } view = { name: d.name, id: d.id, f: d.f, ...(d.name === 'bulk' ? { blank: 5 } : d.name === 'kurs' && d.id ? { tab: d.id } : d.name === 'kset' ? { kind: d.id.split(':')[0], gid: d.id.split(':')[1] } : {}) }; render(); window.scrollTo(0, 0); }
 window.addEventListener('popstate', e => {
   if (skipPop) { skipPop--; return; }
   if ($('#modal').innerHTML) { modal(''); NS = NS.slice(0, NI + 1); history.pushState({ i: NI }, '', hashOf(NS[NI])); return; }   // «назад» сначала закрывает окно
@@ -559,9 +559,9 @@ function render() {
   const guest = SYNC_ON && !sess;
   document.body.classList.toggle('guest', guest);
   if (guest) { if (timer) { clearInterval(timer); timer = null; } view = { name: 'login' }; document.body.classList.remove('focus'); modalKeep(); app.innerHTML = vLogin(); return; }
-  const f = { home: vHome, deck: vDeck, study: vStudy, learn: vLearn, test: vTest, match: vMatch, flip: vFlip, bulk: vBulk, stats: vStats, settings: vSettings, leech: vLeech, folder: vFolder, gram: vGram, lesson: vLesson, gex: vGEx, kurs: vKurs, theme: vTheme, kex: vKex }[view.name] || vHome;
+  const f = { home: vHome, deck: vDeck, study: vStudy, learn: vLearn, test: vTest, match: vMatch, flip: vFlip, bulk: vBulk, stats: vStats, settings: vSettings, leech: vLeech, folder: vFolder, gram: vGram, lesson: vLesson, gex: vGEx, kurs: vKurs, theme: vTheme, kset: vKset, kex: vKex }[view.name] || vHome;
   app.innerHTML = f();
-  $$('.nav button').forEach(b => b.classList.toggle('on', b.dataset.act === view.name || (b.dataset.act === 'home' && ['deck', 'bulk', 'leech', 'folder'].includes(view.name)) || (b.dataset.act === 'gram' && ['lesson', 'gex'].includes(view.name)) || (b.dataset.act === 'kurs' && ['theme', 'kex'].includes(view.name))));
+  $$('.nav button').forEach(b => b.classList.toggle('on', b.dataset.act === view.name || (b.dataset.act === 'home' && ['deck', 'bulk', 'leech', 'folder'].includes(view.name)) || (b.dataset.act === 'gram' && ['lesson', 'gex'].includes(view.name)) || (b.dataset.act === 'kurs' && ['theme', 'kset', 'kex'].includes(view.name))));
   { const kb = $('.nav [data-act="kurs"]'); if (kb) kb.hidden = !kShow(); }
   { const gb = $('.nav [data-act="gram"]'); if (gb) gb.hidden = !gShow() || SP() === 'hi'; }
   document.body.classList.toggle('focus', ['study', 'learn', 'test', 'match', 'flip'].includes(view.name));
@@ -764,7 +764,7 @@ function vStudy() {
   const src = view.src, cs = src.t === 'today' ? srcCards({ t: 'all' }) : srcCards(src), cont = view.o && view.o.cont;
   if (!view.q.length && cont && !view.stopped && cs.length) { const r = pickRound(cs, src, view.o); if (r.ids.length) { view.q = r.ids; view.lap++; view.total += r.ids.length; } }
   if (!view.q.length) {
-    if (src.k || src.lo) return reward({ title: `Выучено: ${cards(src.ids.length)}`, xp: view.xp, acc: view.cnt ? Math.round(view.ok / view.cnt * 100) : 0, best: view.best, cs, k0: view.k0, btns: src.k ? kAfterCards(src.k) : `<button class="btn go big-go" ${backAct(src)}>Готово</button>` });
+    if (src.k || src.lo) return reward({ title: `Выучено: ${cards(src.ids.length)}`, xp: view.xp, acc: view.cnt ? Math.round(view.ok / view.cnt * 100) : 0, best: view.best, cs, k0: view.k0, btns: src.set ? `<button class="btn go big-go" ${backAct(src)}>К списку</button>` : src.k ? kAfterCards(src.k) : `<button class="btn go big-go" ${backAct(src)}>Готово</button>` });
     const pl2 = src.t === 'today' ? todayPlan() : null;
     const fr = pl2 ? kDueN() : 0, btns = fr ? `<button class="btn go big-go" data-act="kRev">Дальше: фразы курса (${fr})</button><button class="btn ghost big-go" data-act="home">Потом</button>` : `${pl2 && pl2.fresh.length ? `<button class="btn go big-go" data-act="learnNew">Дальше: новые слова (${pl2.fresh.length})</button>` : src.t !== 'ids' && src.t !== 'today' && cs.length ? `<button class="btn go big-go" data-act="nextRound">${cont ? 'Продолжить' : 'Ещё раунд'}</button>` : ''}<button class="btn ghost big-go" ${backAct(src)}>Готово</button>`;
     return reward({ title: src.t === 'today' ? (fr ? 'Слова повторены' : 'Повторение готово') : cont ? `Пройдено: ${cards(view.done)}` : 'Раунд пройден', xp: view.xp, acc: view.cnt ? Math.round(view.ok / view.cnt * 100) : 0, best: view.best, cs, k0: view.k0, btns });
@@ -782,7 +782,7 @@ function vStudy() {
   <div class="prog"><span>${cont ? `${view.done}${view.lap > 1 ? ', круг ' + view.lap : ''}` : view.done + ' / ' + view.total}</span><div class="bar"><span style="width:${cont ? Math.min(100, view.done % 20 / 20 * 100) : view.done / view.total * 100}%"></span></div><button type="button" class="xpp" data-act="xpHelp" title="XP за сегодня">${xpToday()} XP</button><button class="star${c.star ? ' on' : ''}" data-act="star" data-id="${esc(c.id)}" aria-label="Избранное">${STAR}</button><button class="ico pen" data-act="edit" data-id="${esc(c.id)}" aria-label="Изменить карточку">${PEN}</button></div>
   ${src.k || src.lo ? `${barHTML(stats(cs), true).replace(/ data-act="filt" data-k="\d"/g, '')}${view.cnt ? '' : '<p class="sm mut">Слово возвращается, пока не поставите ему 4 или 5.</p>'}` : ''}
   <div class="combo"><span>${view.combo >= 3 ? `${view.combo} ${pl(view.combo, 'ответ', 'ответа', 'ответов')} подряд!` : ''}</span></div>
-  <div class="flash${view.flip ? ' flipped' : ''}" id="flash" tabindex="0" role="button" aria-label="Перевернуть карточку" data-act="flip"${kAttr(k)}>${multi && !src.k ? `<span class="src">${esc(deckOf(c).name || '')}</span>` : ''}${tag ? `<span class="tag">${tag}</span>` : ''}
+  <div class="flash${view.flip ? ' flipped' : ''}" id="flash" tabindex="0" role="button" aria-label="Перевернуть карточку" data-act="flip"${kAttr(k)}>${tag || (multi && !src.k) ? `<div class="fhead">${tag ? `<span class="tag">${tag}</span>` : ''}${multi && !src.k ? `<span class="src">${esc(deckOf(c).name || '')}</span>` : ''}</div>` : ''}
     ${imgWith(c, !rev) ? `<img src="${esc(imgWith(c, !rev))}" alt="">` : ''}
     <div class="row" style="justify-content:center"><div>${big(front, 'w')}</div>${rev === swapped(c) ? say : ''}</div>
     ${view.flip ? `<hr><div class="back">${imgWith(c, rev) ? `<img src="${esc(imgWith(c, rev))}" alt="" style="margin-bottom:10px">` : ''}<div class="row" style="justify-content:center"><div>${big(backT, 'a')}</div>${rev !== swapped(c) ? say : ''}</div>${c.note ? `<p class="note">${esc(c.note)}</p>` : ''}${c.ex ? `<p class="ex" style="margin-top:10px">${esc(c.ex)}</p>` : ''}${mn}</div>` : ''}
@@ -1978,17 +1978,17 @@ setK(localStorage.getItem(PRE + 'kl'));
 const kRec = id => S.gram['tk:' + id] || { id: 'tk:' + id, st: {} };
 const kSk = () => S.gram[KURS.skid] || { id: KURS.skid, h: {}, bad: {} };
 // у шага слов с дописанными словами (v) своя отметка: новые слова надо выучить, даже если шаг был пройден
-const kKey = (id, l, s) => { const x = ((KURS.themes[id] || {}).les || [])[l]; const st = x && x.s[s]; return l + '.' + s + (st && st.v ? 'v' + st.v : ''); };
+const kKey = (id, l, s) => { const x = ((KURS.themes[id] || {}).les || [])[l]; const st = x && x.s[s]; return st && st.key || l + '.' + s + (st && st.v ? 'v' + st.v : ''); };   // key: имя шага, не зависящее от его места в занятии
 const kDone = (id, l, s) => { const v = kRec(id).st[kKey(id, l, s)]; return v == null ? null : v; };
 const kTestAt = id => { const L = KURS.themes[id].les; return [L.length - 1, L[L.length - 1].s.length - 1]; };
 const kPassed = id => (kDone(id, ...kTestAt(id)) || 0) >= 80;
 /* следующий шаг: первый несделанный после последнего сделанного (сделала шаг 3, пропустив 1–2, — дальше шаг 4, а не шаг 1);
    после него несделанных нет — первый несделанный с начала темы */
 function kNext(id) { if (kPassed(id)) return null; const T = KURS.themes[id], all = T.les.flatMap((L, l) => L.s.map((_, s) => [l, s]));
-  const last = all.reduce((a, x, i) => kDone(id, x[0], x[1]) != null ? i : a, -1), todo = x => kDone(id, x[0], x[1]) == null;
+  const last = all.reduce((a, x, i) => kDone(id, x[0], x[1]) != null ? i : a, -1), todo = x => !T.les[x[0]].s[x[1]].opt && kDone(id, x[0], x[1]) == null;   // opt — шаг по желанию, путь идёт мимо него
   return all.slice(last + 1).find(todo) || all.find(todo) || null; }
 /* «Пропустить шаг»: следующий шаг занятия или первый шаг следующего занятия; пропущенный шаг не отмечается сделанным */
-const kSkipTo = E => { const T = KURS.themes[E.id]; return E.s + 1 < T.les[E.l].s.length ? [E.l, E.s + 1] : E.l + 1 < T.les.length ? [E.l + 1, 0] : null; };
+const kSkipTo = E => { const T = KURS.themes[E.id]; const all = T.les.flatMap((L, l) => L.s.map((x, s) => [l, s, x])), i = all.findIndex(x => x[0] === E.l && x[1] === E.s), n = all.slice(i + 1).find(x => !x[2].opt); return n ? [n[0], n[1]] : null; };
 const kCur = () => Object.keys(KURS.themes).find(id => kNext(id)) || null;
 const capF = t => t.charAt(0).toUpperCase() + t.slice(1);
 const kNum = id => 'Тема ' + (KURS.ROUTE.findIndex(x => x.id === id) + 1);
@@ -2020,17 +2020,70 @@ function kSkills() {
   if (!l.length) return '';
   return `<div class="panel kskp"><h3>Что получается, а что нет</h3><p class="sm mut">По последним 12 ответам на каждое умение. Слабое тренировка даёт чаще.</p>${l.map(([k, v]) => `<div class="ksk"><span>${esc(KURS.SK[k])}</span><b>${v}%</b><div class="bar"><span style="width:${v}%;background:var(--c${v >= 85 ? 5 : v >= 65 ? 3 : 1})"></span></div></div>`).join('')}</div>`;
 }
+/* ---------- разделы курса: Занятия, Слова, Фразы, Правила (Hanna 26.12: «изучать и по отдельности слова, и бытовые фразы») ----------
+   KURS.groups = [{ id, t, w: [слова как в занятиях: w[0], w[1], …] }], KURS.phr = [{ id, t, can, you: [[tr, ru]], they: [[tr, ru]] }].
+   Карточка у слова одна на все разделы и занятия: kCards берёт уже существующую */
+const KTABS = [['les', 'Занятия'], ['words', 'Слова'], ['phr', 'Фразы'], ['rules', 'Правила']];
+const kTab = () => KURS.groups && KURS.phr ? view.tab || 'les' : 'les';
+const kTabs = () => KURS.groups && KURS.phr ? `<div class="ktabs" role="group" aria-label="Раздел курса">${KTABS.map(([k, t]) => `<button data-act="kTab" data-t="${k}" class="${k === kTab() ? 'on' : ''}" aria-pressed="${k === kTab()}">${t}</button>`).join('')}</div>` : '';
+const kSetOf = v => (v.kind === 'phr' ? KURS.phr : KURS.groups).find(x => x.id === v.gid);
+// 0 — карточки нет, 1 — учится, 2 — знает
+function kState() { const { pick } = kHave(); return w => { const id = pick(w[0], w[1]), c = id && S.card[id]; return !c ? 0 : (c.conf || 0) >= 4 ? 2 : 1; }; }
+const kSetList = (g, kind) => kind === 'phr' ? [...g.you, ...g.they] : g.w;
+const kSetRow = (g, kind, st) => { const l = kSetList(g, kind), n = l.filter(w => st(w) === 2).length; return `<button class="lrow kgr${n === l.length ? ' done' : ''}" data-act="kSet" data-kind="${kind}" data-g="${g.id}"><span class="ln">${n === l.length ? '✓' : l.length}</span><span class="lt"><b>${esc(g.t)}</b>${n ? `<span class="xbar"><span style="width:${n / l.length * 100}%"></span></span>` : ''}</span><span class="ls sm mut">${n ? `${n} из ${l.length}` : ''}</span></button>`; };
+const kRules = T => T.les.flatMap((L, l) => L.s.map((s, i) => [s, l, i])).filter(([s]) => s.k === 'rule' && !s.plain && !s.opt && !/^Bölüm|^Чтение/.test(s.t));
+function kTabBody() {
+  const t = kTab(), st = t === 'words' || t === 'phr' ? kState() : null;
+  if (t === 'words') return `<p>Слова курса по смыслу. Учите в любом порядке: слово, которое вы выучили здесь, в занятии уже будет знакомо, и наоборот.</p><div class="llist">${KURS.groups.map(g => kSetRow(g, 'words', st)).join('')}</div>`;
+  if (t === 'phr') return `<p>Готовые фразы по ситуациям: что сказать и что вам ответят. Грамматика для них не нужна.</p><div class="llist">${KURS.phr.map(g => kSetRow(g, 'phr', st)).join('')}</div>`;
+  return `<p>Все правила курса подряд. После правила можно сразу перейти к упражнениям по нему.</p>${KURS.ROUTE.filter(T => T.les && kRules(T).length).map(T => `<div class="kles"><h3>${kNum(T.id)}. ${esc(T.t)}</h3><div class="llist">${kRules(T).map(([s, l, i]) => `<button class="lrow krl" ${kGo(T.id, [l, i])}><span class="lt"><b>${esc(capF(s.t.replace(/^Правило: /, '')))}</b></span></button>`).join('')}</div></div>`).join('')}`;
+}
+/* страница группы слов или ситуации */
+function vKset() {
+  const g = KURS && KURS.groups && kSetOf(view); if (!g) return vKurs();
+  const phr = view.kind === 'phr', st = kState(), l = kSetList(g, view.kind), n0 = l.filter(w => st(w) < 2).length;
+  const row = w => { const x = st(w); return `<li><span class="kdot k${x}" title="${['не начато', 'учится', 'знаете'][x]}"></span><span class="kw"><b lang="${KL()}">${esc(w[0])}</b><span>${esc(w[1])}</span></span>${canSpeak ? `<button class="btn" data-act="kSetSay" data-w="${esc(w[0])}" aria-label="Послушать: ${esc(w[0])}">${SPK}</button>` : ''}</li>`; };
+  const part = (h, a) => a.length ? `${h ? `<h3>${h}</h3>` : ''}<ul class="kshow kset">${a.map(row).join('')}</ul>` : '', nb = Math.min(n0, KSETN);
+  return `<section class="band"><div class="wrap gwrap">${`<nav class="kpath" aria-label="Где вы"><button class="link" data-act="kurs" data-l="${KL()}">Курс ${KURS.of}</button><i aria-hidden="true">›</i><button class="link" data-act="kTab" data-t="${view.kind}">${phr ? 'Фразы' : 'Слова'}</button></nav>`}<h2>${esc(g.t)}</h2>${g.can ? `<p>${esc(g.can)}</p>` : ''}
+  <button class="btn go big-go" data-act="kSetLearn">${n0 ? 'Учить карточками' : 'Повторить карточками'}<small>${n0 ? `${n0 > KSETN ? `${nb} из ${n0} невыученных` : `${n0} ${pl(n0, 'осталась', 'осталось', 'осталось')}`}` : 'всё выучено'}</small></button>
+  ${phr ? `<div class="row"><button class="btn" data-act="kSetSayIt">Сказать по-турецки</button>${g.they.length > 3 ? '<button class="btn" data-act="kSetHear">Понять на слух</button>' : ''}</div>` : `<div class="row"><button class="btn" data-act="kSetWrite">Написать по-турецки</button></div>`}
+  ${phr ? part('Вы говорите', g.you) + part('Вам говорят', g.they) : part('', g.w)}</div></section>`;
+}
+const KSETN = 12;   // столько новых карточек за один подход
+// новые идут порциями, сначала то, что уже начато
+function kSetLearn() {
+  const g = kSetOf(view), phr = view.kind === 'phr', st = kState(), todo = (l, m) => { const x = l.filter(w => st(w) < 2); return (x.length ? x.sort((a, b) => st(b) - st(a)) : m ? [] : l).slice(0, KSETN); };
+  const all = kSetList(g, view.kind), left = all.some(w => st(w) < 2), take = todo(all, left), T = { id: (phr ? 'f-' : 'w-') + g.id, t: g.t, folder: phr ? 'Бытовые фразы' : 'Слова по темам' };
+  const they = phr ? take.filter(w => g.they.includes(w)) : [], you = take.filter(w => !they.includes(w));
+  // чужие реплики надо понимать, поэтому их карточка спрашивает с турецкого на русский
+  const ids = [...kCards(T, you).ids, ...kCards({ id: 'f-they', t: 'Что вам скажут', folder: T.folder, dir: 'fwd' }, they).ids];
+  if (ids.length) startStudy({ t: 'ids', ids, title: g.t, lo: 1, set: { kind: view.kind, gid: g.id } });
+}
+const kAlt = w => { const c = String(w).replace(/\([^)]*\)/g, '').trim(); return c; };
+function kSetEx(kind) {
+  const g = kSetOf(view), back = { kind: view.kind, gid: g.id }, ru = x => String(x);
+  const bad = Object.keys(kSk().bad), qs = kind === 'hear'
+    ? shuffle(g.they).slice(0, 10).map(([tr, r]) => ({ t: 'pick', aud: 1, h: 'Что вам сказали?', q: tr, say: tr, a: [r], o: shuffle([r, ...shuffle(g.they.filter(x => x[1] !== r)).slice(0, 3).map(x => x[1])]), sk: [], ws: [], g: '=' }))
+    : shuffle(kind === 'say' ? g.you : g.w).slice(0, 10).map(w => ({ t: 'type', h: kind === 'say' ? 'Скажите по-турецки' : 'Напишите по-турецки', ru: ru(w[1]), a: [kAlt(w[0]), ...(Array.isArray(w[2]) ? w[2] : [])], sk: [], ws: [], g: '=' }));
+  go('kex', { id: Object.keys(KURS.themes)[0], train: true, set: back, step: { k: 'drill', t: g.t }, qs: qs.map(kPrep), base: qs.length, i: 0, ans: null, picked: [], ok: 0, cnt: 0, miss: [] });
+}
 function vKurs() {
   if (!KURS) return vHome(); 
   const id = kCur(), nx = id && kNext(id), R = revN(), any = R.n || kPast().gens.length;
+  const tabs = kTabs(), sect = kTab() !== 'les';
+  if (sect) return `<section class="band"><div class="wrap gwrap"><div class="ghead"><h2>Курс ${KURS.of}</h2>${beaver('think', 'gbob')}</div>${kSeg()}${tabs}${kTabBody()}</div></section>`;
   return `<section class="band"><div class="wrap gwrap"><div class="ghead"><h2>Курс ${KURS.of}</h2>${beaver('think', 'gbob')}</div>
-  ${kSeg()}
+  ${kSeg()}${tabs}
   ${id ? `<div class="gact"><button class="gbig" ${kGo(id, nx)}><span class="sm">${nx.join() === '0,0' ? 'Начать' : 'Продолжить'}</span><b>${kNum(id)}. ${esc(KURS.themes[id].t)}</b><span class="sm">${capF(kWhere(id, nx))}</span></button></div>` : ''}${any ? `<div class="gact">${R.n ? `<button class="gbig err" data-act="review"><span class="sm">${revTxt(R)}, около ${R.min} мин</span><b>Повторение на сегодня</b></button>` : '<button class="gbig err" data-act="kTrain"><span class="sm">Около 7 минут, только пройденное</span><b>Тренировка по слабым местам</b></button>'}</div>` : ''}
   <div><h3>${KURS.rt}</h3>${KURS.about ? `<p>${esc(KURS.about)}</p>` : ''}</div><div class="llist">${KURS.ROUTE.map((T, i) => { const sec = KURS.SEC && KURS.SEC[i] ? `<div class="ksec"><h4>${esc(KURS.SEC[i][0])}</h4><p class="sm mut">${esc(KURS.SEC[i][1])}</p></div>` : ''; const ex = T.d ? `<span class="kd" lang="${KL()}">${esc(T.d)}</span>` : ''; if (!T.les) return `${sec}<div class="lrow ksoon"><span class="ln">${i + 1}</span><span class="lt"><b>${esc(T.t || T)}</b>${ex}</span><span class="ls sm mut">скоро</span></div>`;
-    const n = T.les.reduce((a, l) => a + l.s.length, 0), d = T.les.reduce((a, l, li) => a + l.s.filter((_, si) => kDone(T.id, li, si) != null).length, 0);
+    const n = T.les.reduce((a, l) => a + l.s.filter(x => !x.opt).length, 0), d = T.les.reduce((a, l, li) => a + l.s.filter((x, si) => !x.opt && kDone(T.id, li, si) != null).length, 0);
     return `${sec}<button class="lrow${d === n || kPassed(T.id) ? ' done' : ''}" data-act="theme" data-id="${T.id}"><span class="ln">${i + 1}</span><span class="lt"><b>${esc(T.t)}</b>${ex}</span><span class="ls sm mut">${kPassed(T.id) ? 'пройдена' : d ? `${d} из ${n}` : (m => `${m} ${pl(m, 'занятие', 'занятия', 'занятий')} и проверка`)(T.les.length - 1)}</span></button>`; }).join('')}</div>
   ${kSkills()}</div></section>`;
 }
+const kRows = (T, L, l, opt) => { let n = 0; return `<div class="llist">${L.s.map((s, i) => { if (!!s.opt !== opt) return ''; n++; const v = kDone(T.id, l, i); return `<button class="lrow${v != null ? ' done' : ''}" ${kGo(T.id, [l, i])}><span class="ln">${v != null ? '✓' : n}</span><span class="lt"><b>${esc(s.t)}</b></span><span class="ls">${v != null && !['rule', 'free', 'words', ...TALK].includes(s.k) && !(kRec(T.id).hand || {})[kKey(T.id, l, i)] ? `<b class="${v >= 80 ? 'ok' : 'mid'}">${v}%</b>` : ''}</span></button>`; }).join('')}</div>`; };
+/* редкие слова учебника: в занятиях их нет, но выучить можно (Hanna 26.12: «очень много ненужных слов») */
+const kExOwn = T => { const w = new Set((T.extra || []).map(x => kWKey(x[0], x[1]))); return cardsOf('kurs-' + KL() + '-' + T.id).filter(c => w.has(kWKey(c.term, c.tr))); };
+const kExtra = T => { if (!T.extra || !T.extra.length) return ''; const n = kExOwn(T).length; return `<div class="kles"><h3>Дополнительные слова</h3><p class="sm mut">Редкие слова из учебника. В занятиях и упражнениях темы их нет, учить не обязательно.</p><div class="row"><button class="btn" data-act="kLesX">Учить карточками: ${T.extra.length}</button>${n ? `<button class="btn" data-act="kExDel">Убрать из моих карточек: ${n}</button>` : ''}</div></div>`; };
 function vTheme() {
   setKT(view.id); const T = KURS && KURS.themes[view.id]; if (!T) return vKurs();
   const nx = kNext(T.id);
@@ -2039,7 +2092,7 @@ function vTheme() {
   ${nx && kJumpIds(T.id).length ? `<button class="btn big-go kjump" data-act="kJump" data-id="${T.id}">Перейти к этой теме<small>Одна проверка по ${kJumpIds(T.id).length === 1 ? 'теме' : 'темам'} ${kNums(kJumpIds(T.id))}: что знаете, закроется</small></button>` : ''}
   ${nx && nx.join() !== kTestAt(T.id).join() ? `<button class="link" ${kGo(T.id, kTestAt(T.id))}>Я это знаю, сразу к проверке</button>` : ''}
   ${nx ? `<button class="link" data-act="kMark" data-id="${T.id}">Отметить тему пройденной</button>` : Object.values(kRec(T.id).hand || {}).some(Boolean) ? `<button class="link sm" data-act="kUnmark" data-id="${T.id}">Снять отметку «пройдена»</button>` : ''}
-  ${T.les.map((L, l) => `<div class="kles"><h3>${L.s.length > 1 ? `Занятие ${l + 1}. ` : ''}${esc(L.t)}</h3>${KURS.lesWords && L.s.length > 1 ? `<button class="link kwset" data-act="kLesW" data-l="${l}">Все слова занятия карточками: ${KURS.lesWords(T.id, l).length}</button>` : ''}<div class="llist">${L.s.map((s, i) => { const v = kDone(T.id, l, i); return `<button class="lrow${v != null ? ' done' : ''}" ${kGo(T.id, [l, i])}><span class="ln">${v != null ? '✓' : i + 1}</span><span class="lt"><b>${esc(s.t)}</b></span><span class="ls">${v != null && !['rule', 'free', 'words', ...TALK].includes(s.k) && !(kRec(T.id).hand || {})[kKey(T.id, l, i)] ? `<b class="${v >= 80 ? 'ok' : 'mid'}">${v}%</b>` : ''}</span></button>`; }).join('')}</div></div>`).join('')}
+  ${T.les.map((L, l) => `<div class="kles"><h3>${L.s.length > 1 ? `Занятие ${l + 1}. ` : ''}${esc(L.t)}</h3>${KURS.lesWords && L.s.length > 1 ? `<button class="link kwset" data-act="kLesW" data-l="${l}">Все слова занятия карточками: ${KURS.lesWords(T.id, l).length}</button>` : ''}${kRows(T, L, l, false)}${L.s.some(s => s.opt) ? `<details class="kopt"><summary>По желанию: ${L.s.filter(s => s.opt).length}</summary>${kRows(T, L, l, true)}</details>` : ''}</div>`).join('')}${kExtra(T)}
   <div class="row"><button class="btn" data-act="kWords">Слова темы в карточки</button>${gOn() && T.gram ? `<button class="btn" data-act="lesson" data-id="${T.gram}">Подробная грамматика</button>` : ''}</div></div></section>`;
 }
 // вопрос по картинке приходит вместе с картинкой и в повторении, и в тренировке
@@ -2050,21 +2103,26 @@ const kPrep1 = q => q.t === 'match' ? { ...q, R: shuffle(q.prs.map((_, i) => i))
 // новые слова группами по 3–5: сначала показать с переводом, потом узнать, потом написать. Неверные варианты — только из уже показанных
 // слова занятия учим обычными карточками: русское слово, вспомнить, оценить от 1 до 5. Лежат в колоде темы и дальше повторяются как все
 const kWKey = (t, ru) => { const w = String(t).replace(/\([^)]*\)/g, '').trim(); return norm(w, KL()) + (KURS.homo && KURS.homo.has(w.normalize('NFC')) ? '|' + String(ru || '').trim().toLowerCase().slice(0, 3) : ''); };   // सोना «золото» и सोना «спать»: разные карточки
-function kCards(T, list) {
+function kHave() {
   // у многозначного слова карточек несколько (var «есть» и var «осталось», yüz «сто» и «лицо»): берём ту, чей перевод ближе к слову занятия
   const have = new Map(), mean = t => new Set(String(t || '').toLowerCase().replace(/ё/g, 'е').match(/[а-я]{2,}/g) || []);
   decks().filter(d => d.lang === KL()).forEach(d => cardsOf(d.id).forEach(c => { const sw = swapped(c), k = sw ? kWKey(c.tr, c.term) : kWKey(c.term, c.tr); if (!have.has(k)) have.set(k, []); have.get(k).push({ id: c.id, ru: mean(sw ? c.term : c.tr), fresh: isFresh(c) }); }));
   const pick = (w, tr) => { const l = have.get(kWKey(w, tr)); if (!l) return null; const m = mean(tr), sc = x => [...x.ru].filter(y => m.has(y)).length; return l.slice().sort((a, b) => sc(b) - sc(a) || a.fresh - b.fresh)[0].id; };
-  const id = 'kurs-' + KL() + '-' + T.id, t0 = now(), out = []; let n = 0;
+  return { have, mean, pick };
+}
+// T — тема курса или группа раздела: { id, t, folder, dir }
+function kCards(T, list) {
+  const { have, mean, pick } = kHave(), id = 'kurs-' + KL() + '-' + T.id, t0 = now(), out = []; let n = 0;
   list.forEach(([w, tr, alt, ex, note], j) => {
     const old = pick(w, tr); if (old) { out.push(old); return; }
-    if (!S.deck[id]) put('deck', { id, name: T.t, lang: KL(), dir: 'rev', both: 'off', folder: KURS.folder, created: t0, used: t0, best: 0 });
+    if (!S.deck[id]) put('deck', { id, name: T.t, lang: KL(), dir: T.dir || 'rev', both: 'off', folder: T.folder || KURS.folder, created: t0, used: t0, best: 0 });
     const c = put('card', newCard(id, { term: w + (alt && alt.length ? ` (${alt.join(', ')})` : ''), tr, ex: ex || '', note: note || '', created: t0 + j })); have.set(kWKey(w, tr), [{ id: c.id, ru: mean(tr), fresh: true }]); out.push(c.id); n++;
   });
   return { ids: out, n };
 }
 function kLearn(id, l, s, all) {
-  const T = KURS.themes[id], ids = kCards(T, T.les[l].s[s].list).ids, todo = all ? ids : ids.filter(x => (S.card[x].conf || 0) < 4);
+  // new — первый проход шага: слова, выученные за последние два дня в другом разделе или в начатой порции, второй раз не показываем
+  const T = KURS.themes[id], ids = kCards(T, T.les[l].s[s].list).ids, todo = all === 'new' ? ids.filter(x => !((S.card[x].conf || 0) >= 4 && now() - (S.card[x].seen || 0) < 2 * DAY)) : all ? ids : ids.filter(x => (S.card[x].conf || 0) < 4);
   if (todo.length) startStudy({ t: 'ids', ids: todo, title: T.t, k: { id, l, s } }); return todo.length;
 }
 /* карточки, где перевод без контекста ничего не говорил (Hanna 24.12: «Осталось — var»), заменены целой фразой.
@@ -2089,7 +2147,29 @@ const CARD_FIX = [
   ['yarım', 'Половина, пол-', 'yarım kilo', 'Полкило'],
   ['buçuk', 'С половиной', 'iki buçuk kilo', 'Два с половиной кило'],
   ['yok', 'Нет, отсутствует', 'yok', 'Нет (чего-то нет)', 'Çay yok. Чая нет.'],
+  ['Mutlu yıllar', 'С днём рождения, с Новым годом', 'Mutlu yıllar', 'Счастливых лет! (поздравляют и с днём рождения, и с Новым годом)'],
+  ['Mutlu yıllar', 'С праздником, с днём рождения', 'Mutlu yıllar', 'Счастливых лет! (поздравляют и с днём рождения, и с Новым годом)'],
+  ['Mutlu yıllar', 'с днём рождения, с Новым годом', 'Mutlu yıllar', 'Счастливых лет! (поздравляют и с днём рождения, и с Новым годом)'],
+  ['Mutlu yıllar!', 'С днём рождения! / С Новым годом! (буквально «Счастливых лет!»)', 'Mutlu yıllar!', 'Счастливых лет! (поздравляют и с днём рождения, и с Новым годом)'],
   ['yok', 'Нет, не имеется', 'yok', 'Нет (чего-то нет)', 'Çay yok. Чая нет.'],
+  ['Afedersiniz', 'Простите, извините (обратиться)', 'Affedersiniz', 'Простите, извините (обратиться)'],
+  ['afedersiniz', 'простите, извините (обратиться)', 'Affedersiniz', 'Простите, извините (обратиться)'],
+  ['yurtdışı', 'Заграница', 'yurt dışı', 'Заграница'],
+  ['anadili', 'Родной язык', 'ana dili', 'Родной язык (в старых учебниках слитно: anadili)'],
+  ['anadili', 'Родной язык (с окончанием: Anadiliniz ne?)', 'ana dili', 'Родной язык (в старых учебниках слитно: anadili)'],
+  ['Anadiliniz ne?', 'Какой ваш родной язык?', 'Ana diliniz ne?', 'Какой ваш родной язык?'],
+  ['acil servis', 'Скорая помощь, неотложка', 'acil servis', 'Приёмное отделение скорой помощи'],
+  ['iğne olmak', 'Сделать укол', 'iğne olmak', 'Получить укол: мне делают укол'],
+  ['saat ileri', 'На час вперёд', 'bir saat ileri', 'На час вперёд'],
+  ['saat geri', 'На час назад', 'bir saat geri', 'На час назад'],
+  ['şurası', 'Вот там, то место', 'şurası', 'Вот это место (показываю)'],
+  ['paket', 'Пакет, посылка', 'paket', 'Пачка, упаковка, посылка'],
+  ['anneler günü', 'День матери', 'Anneler Günü', 'День матери'],
+  ['kadınlar günü', 'Женский день', 'Kadınlar Günü', 'Женский день'],
+  ['sevgililer günü', 'День влюблённых', 'Sevgililer Günü', 'День влюблённых'],
+  ['öğretmenler günü', 'День учителя', 'Öğretmenler Günü', 'День учителя'],
+  ['babalar günü', 'День отца', 'Babalar Günü', 'День отца'],
+  ['Anneler günün kutlu olsun', 'С Днём матери', 'Anneler Günün kutlu olsun', 'С Днём матери'],
 ];
 function kCardFix() {
   const put2 = [], by = new Map(CARD_FIX.map(x => [x[0] + '|' + x[1], x]));
@@ -2146,7 +2226,7 @@ const kMemX = () => { const p = KURS.skid + ':', x = {}; Object.keys(S.gram).for
 const kLearned = v => v && v[3] != null, kReady = v => !v || v[0] <= now();
 /* Ошибки из диалогов, таблиц, пропусков и вопросов к главам генератор заново не соберёт, поэтому вид задания у них '=', а само задание лежит рядом: x = { фраза: задание } */
 // all — над вопросом стоит вся глава: в повторение её не берём, в ней ответ
-const kOwn = q => q.all ? { t: q.t, h: 'Ситуация из главы', q: q.q, a: q.a } : Object.fromEntries(['t', 'h', 'q', 'ru', 'a', 'o', 'eq', 'bk', 'tx'].filter(k => q[k] != null && q[k] !== '').map(k => [k, q[k]]));
+const kOwn = q => q.all ? { t: q.t, h: 'Ситуация из главы', q: q.q, a: q.a } : Object.fromEntries(['t', 'h', 'q', 'ru', 'a', 'o', 'eq', 'bk', 'tx', ...(q.aud ? ['say', 'aud'] : [])].filter(k => q[k] != null && q[k] !== '').map(k => [k, q[k]]));
 function kMem(q, g, tid, only) {   // g — оценка 1–5, как у карточек; 1 — ошибка; only — верный ответ засчитать, только если фраза уже на повторении
   const k = kMemKey(q); if (!k) return null;
   const p = KURS.skid + ':', at = Object.keys(S.gram).find(i => i.startsWith(p) && (S.gram[i].m || {})[k]) || p + tid, r = S.gram[at] || { id: at, m: {} }, v = r.m[k], t = now(), gen = (q.g && q.g !== '=' ? q.g : v && v[2]) || q.g || '';
@@ -2186,11 +2266,18 @@ function kPick(gens, n, o, few) {
   if (!out.length) out.push(...L.sort((a, b) => a.due - b.due).map(x => x.q).slice(0, few == null ? 3 : few));
   return shuffle(out);
 }
-const kDueN = () => { if (!KURS) return 0; const t = now(); return Object.values(kMemAll()).filter(v => v[0] <= t && v[2]).length; };
+// задания, которых в курсе больше нет (KURS.drop), в повторение не идут
+const kGone = v => !!(KURS.drop && KURS.drop.test(v[2])) || !!(KURS.nomem && KURS.nomem.test(v[2]));
+/* За день на повторение приходит не больше KDAY фраз, остальные ждут завтра (Hanna 26.12: повторения копились сотнями).
+   Счётчик дня лежит на устройстве; «Тренировка» даёт сверх него сколько угодно */
+const KDAY = 30, kRevKey = () => 'krev-' + KL();
+const kRevDone = () => { try { const [d, n] = (localStorage.getItem(kRevKey()) || '').split(':'); return d === today() ? +n || 0 : 0; } catch (e) { return 0; } };
+const kRevAdd = () => { try { localStorage.setItem(kRevKey(), today() + ':' + (kRevDone() + 1)); } catch (e) {} };
+const kDueN = () => { if (!KURS) return 0; const t = now(); return Math.min(Math.max(0, KDAY - kRevDone()), Object.values(kMemAll()).filter(v => v[0] <= t && v[2] && !kGone(v)).length); };
 /* вспомнить из пройденного: фразы, у которых подошёл срок, кроме already; вводом, если у фразы есть перевод */
 function kDue(n, o, already, rev) {
   const M = kMemAll(), X = kMemX(), T = now(), lost = [], skip = new Set(already.map(kMemKey)), out = [];
-  const l = Object.entries(M).filter(([k, v]) => v[0] <= T && v[2] && !skip.has(k)).sort((a, b) => kLearned(a[1]) - kLearned(b[1]) || a[1][0] - b[1][0]).slice(0, n * 4);
+  const l = Object.entries(M).filter(([k, v]) => v[0] <= T && v[2] && !kGone(v) && !skip.has(k)).sort((a, b) => kLearned(a[1]) - kLearned(b[1]) || a[1][0] - b[1][0]).slice(0, n * 4);
   for (const [k, v] of l) { if (out.length >= n) break; const p = v[2].split('.'); let q = v[2] === '=' && X[k] ? { ...X[k], g: '=', sk: [], ws: [], ...(X[k].o ? { o: shuffle(X[k].o) } : {}) } : null;
     if (!q && v[2] !== '=') for (let i = 0; i < (rev ? 3 : 1) && !q; i++) for (const g of v[2] === 'sitPick' ? ['sit'] : p.length === 3 && /^(gap|lem|ord|fix|spot|ear)$/.test(p[2]) ? [p[0] + '.' + p[1] + '.tr', v[2]] : [v[2]]) { try { q = KURS.make([g], 60, o).find(x => kMemKey(x) === k); } catch (e) { q = null; } if (q) break; }
     if (q) out.push(q); else if (rev) lost.push(k); }
@@ -2208,22 +2295,23 @@ function kStart(id, l, s) {
   // слова, которые курс уже показал: прошлые темы и прошлые шаги этой. Остальные в задания не берём, если их нет среди выученных карточек
   const ids = Object.keys(KURS.themes), prev = [...ids.slice(0, ids.indexOf(id)).flatMap(x => KURS.themes[x].les).flatMap(L => L.s), ...T.les.slice(0, l).flatMap(L => L.s), ...T.les[l].s.slice(0, s)].flatMap(x => x.list || []);
   o.skip = kSkip(new Set(prev.map(x => x[0])), o.known);
-  if (k === 'words' && kDone(id, l, s) == null && kLearn(id, l, s, true)) return;   // все слова шага, и уже знакомые по колодам: знакомое уходит с первой оценки 4–5
+  if (k === 'words' && kDone(id, l, s) == null && kLearn(id, l, s, 'new')) return;   // все слова шага, и уже знакомые по колодам: знакомое уходит с первой оценки 4–5
   const gs = S0.gens && kGens(S0.gens);
   if (S0.split && gs.length > 1) qs = [...kPick([gs[0]], S0.split, o, 2), ...kPick([gs[1]], S0.n - S0.split, o)];
   else if (k === 'test') qs = KURS.make(gs, S0.n, o);
   else if (S0.gens) qs = kPick(gs, S0.n, o);
   if (qs && k !== 'test' && !S0.img) kDue(k === 'warm' ? 8 : 5, o, qs).forEach((q, i) => qs.splice(Math.min(qs.length, 1 + i * 2), 0, q));   // прошлое вперемешку с новым
-  else if (k === 'text') qs = S0.qs.map(([q, a, o, self]) => o ? { t: 'pick', h: 'Ответьте по тексту', q, a, o: shuffle(o), eq: 1, sk: [], ws: [], tx: S0.tx } : { t: 'type', h: 'Ответьте на вопрос по тексту', q, a, sk: [], ws: [], tx: S0.tx, ...(self ? { g: '=', all: 1 } : {}) });
+  else if (k === 'text') qs = S0.qs.map(([q, a, o, self]) => o ? { t: 'pick', h: S0.fold ? 'Вопрос по главе' : 'Ответьте по тексту', q, a, o: shuffle(o), eq: 1, sk: [], ws: [], tx: S0.tx, fold: S0.fold } : { t: 'type', h: S0.fold ? 'Вопрос по главе, ответьте ' + KURS.by2 : 'Ответьте на вопрос по тексту', q, a, sk: [], ws: [], tx: S0.tx, fold: S0.fold, ...(self ? { g: '=', all: 1 } : {}) });
+  else if (k === 'ear') qs = S0.items.map(([say, ru, l]) => ({ t: 'pick', aud: 1, h: 'Послушайте и ответьте', q: say, say, ru, a: [l[0]], o: shuffle(l), eq: 1, sk: [], ws: [], g: '=' }));
   if (k === 'note') return go('kex', { id, l, s, step: S0, parts0: KURS.note(S0, o), bad: {}, open: false });
   if (k === 'warm') { const bad = Object.keys(o.bad), w = all.filter(x => bad.includes(x[0])).slice(0, 5); qs = [...w.map(([tr, ru]) => ({ t: 'type', h: 'Напишите ' + KURS.by2, ru, a: [tr], sk: ['w'], ws: [tr] })), ...qs]; }
-  go('kex', { id, l, s, step: S0, qs: qs && qs.map(kPrep), base: qs ? qs.length : 0, i: 0, ans: null, picked: [], ok: 0, cnt: 0, miss: [], test: k === 'test' });
+  go('kex', { id, l, s, step: S0, qs: qs && qs.map(kPrep), base: qs ? qs.length : 0, i: 0, ans: null, picked: [], ok: 0, cnt: 0, miss: [], test: k === 'test', noaud: k === 'ear' && !o.ear });
 }
 const kSkip = (seen, known) => new Set(KURS.pool.filter(w => !seen.has(w) && !known.has(norm(w, KL()))));
 /* прыжок к теме, как в Duolingo: одна проверка по всем непройденным темам до неё. Набрали 80% — закрыты все;
    меньше — закрываются темы с начала, пока по каждой не меньше 80% */
 const kJumpIds = id => { const ids = KURS.ROUTE.map(x => x.id).filter(x => KURS.themes[x]); return ids.slice(0, ids.indexOf(id)).filter(x => !kPassed(x)); };
-const kNums = ids => { const n = ids.map(x => KURS.ROUTE.findIndex(y => y.id === x) + 1), out = []; n.forEach((v, i) => { if (i && v === n[i - 1] + 1 && (i + 1 >= n.length || n[i + 1] !== v + 1)) out[out.length - 1] += '–' + v; else if (!i || v !== n[i - 1] + 1) out.push(String(v)); }); return out.join(', '); };
+const kNums = ids => { const n = ids.map(x => KURS.ROUTE.findIndex(y => y.id === x) + 1), out = []; n.forEach((v, i) => { if (i && v === n[i - 1] + 1 && (i + 1 >= n.length || n[i + 1] !== v + 1)) out[out.length - 1] += '\u2060–\u2060' + v; else if (!i || v !== n[i - 1] + 1) out.push(String(v)); }); return out.join(', '); };
 function kJump(id) {
   const skip = kJumpIds(id); if (!skip.length) return go('theme', { id });
   const ids = KURS.ROUTE.map(x => x.id), o = kOpts(), per = skip.length <= 2 ? 8 : skip.length <= 4 ? 5 : skip.length <= 8 ? 3 : 2;
@@ -2248,7 +2336,7 @@ function kJumpRes(E) {
    rev — только то, что пора повторить; без rev — тренировка по слабым местам, добирает до 15 */
 function kTrainGo(rev) {
   const id = Object.keys(KURS.themes)[0], P = kPast(), o = kOpts(); o.skip = kSkip(P.w, o.known);
-  const due = kDue(20, o, [], rev), have = new Set(due.map(kMemKey));
+  const due = kDue(rev ? Math.min(20, kDueN()) : 20, o, [], rev), have = new Set(due.map(kMemKey));
   if (rev ? !due.length : !P.gens.length) { if (rev) toast('На сегодня всё повторено'); return rev ? go('home') : go('kurs', { lang: KL() }); }
   const qs = rev ? shuffle(due) : due.length >= 15 ? due : [...due, ...kPick(kGens(P.gens), 15, o).filter(q => !have.has(kMemKey(q))).slice(0, 15 - due.length)];
   go('kex', { id, train: true, rev: !!rev, step: { k: 'drill', t: rev ? 'Повторение на сегодня' : 'Тренировка' }, qs: qs.map(kPrep), base: qs.length, i: 0, ans: null, picked: [], ok: 0, cnt: 0, miss: [] });
@@ -2263,7 +2351,7 @@ function kLog(ok, q, bad) {
   else { (bad.length ? bad : q.sk.slice(0, 1)).forEach(k => add(k, 0)); q.ws.slice(0, 1).forEach(w => { b[w] = 2; }); }
   put('gram', { ...r, h, bad: b });
 }
-const kRated = q => (!q.tx || q.g === '=') && !!kMemKey(q);
+const kRated = q => (!q.tx || q.g === '=') && !(KURS.nomem && KURS.nomem.test(q.g || '')) && !!kMemKey(q);   // K.nomem — вопросы по картинке: без неё они бессмысленны
 /* Время на раздумье: до первой буквы плюс долгие остановки посреди ответа; скорость самой печати не считается.
    Ушла из приложения или молчит больше полутора минут — время не считаем */
 function kClock() { const E = view; if (!E.ans && (!E.tm || E.tm.i !== E.i)) E.tm = { i: E.i, last: now(), ms: 0, n: 0, off: false }; }
@@ -2288,7 +2376,7 @@ function kRate() {
 }
 function kAnswer(R, given) {
   kTouch(); const E = view, q = E.qs[E.i], prev = kSk();
-  E.undo = { h: prev.h, bad: prev.bad }; E.ans = { ok: R.ok, note: R.note || '', given }; if (!q.again) { E.cnt++; if (R.ok) E.ok++; else E.miss.push(q); }
+  E.undo = { h: prev.h, bad: prev.bad }; E.ans = { ok: R.ok, note: R.note || '', given }; if (!q.again) { E.cnt++; if (E.rev) kRevAdd(); if (R.ok) E.ok++; else E.miss.push(q); }
   E.undo.mem = R.ok ? null : kRated(q) ? kMem(q, 1, q.jt || E.id) : null; E.ans.rate = R.ok && !q.again && kRated(q) ? (q.tx ? 4 : kGrade(q, R.note)) : 0; kLog(R.ok, q, R.sk || []); logDay(R.ok);
   E.back = !R.ok && !E.test && (q.again || 0) < 2; if (E.back) E.qs.splice(Math.min(E.i + 4, E.qs.length), 0, kPrep({ ...q, again: (q.again || 0) + 1 }));   // ошибка возвращается через три задания
   render();
@@ -2333,6 +2421,7 @@ const kNextTheme = () => { const ids = Object.keys(KURS.themes), at = ids.indexO
 function kAfterCards(K) { const nx = kNext(K.id); return `${nx ? `<button class="btn go big-go" ${kGo(K.id, nx)}>Дальше: ${esc(kLow(KURS.themes[K.id].les[nx[0]].s[nx[1]].t))}</button>` : ''}<button class="btn ghost big-go" data-act="theme" data-id="${K.id}">К плану темы</button>`; }
 function kNextBtn() {
   const E = view; if (E.rev) { const n = kDueN(), f = todayPlan().fresh.length, id = kCur(), nx = id && kNext(id); return `<div class="row">${n ? `<button class="btn pri" id="gnext" data-act="kRev">Ещё ${n} ${pl(n, 'фраза', 'фразы', 'фраз')}</button><button class="btn" data-act="home">На сегодня хватит</button>` : `${nx ? `<button class="btn pri" id="gnext" ${kGo(id, nx)}>Дальше по курсу: ${esc(kLow(KURS.themes[id].les[nx[0]].s[nx[1]].t))}</button>` : ''}${f ? `<button class="btn" data-act="learnNew">Новые слова: ${f}</button>` : ''}<button class="btn" data-act="home"${nx ? '' : ' id="gnext"'}>На главную</button>`}</div>`; }
+  if (E.set) return `<div class="row"><button class="btn pri" id="gnext" data-act="kSetAgain">Ещё раз</button><button class="btn" data-act="kSet" data-kind="${E.set.kind}" data-g="${E.set.gid}">К списку</button></div>`;
   if (E.train) { const n = kDueN(); return `<div class="row">${n ? `<button class="btn pri" id="gnext" data-act="kTrain">Ещё: к повторению ${n} ${pl(n, 'фраза', 'фразы', 'фраз')}</button><button class="btn" data-act="kurs">На сегодня хватит</button>` : '<button class="btn pri" id="gnext" data-act="kurs">Готово</button>'}</div>`; }
   const tk = E.step && TALK.includes(E.step.k) && kPassed(E.id) && kTalks(E.id)[0], nx = tk || kNext(E.id), here = nx && (tk || nx[0] === E.l);
   return `<div class="row">${nx ? `<button class="btn pri" id="gnext" ${kGo(E.id, nx)}>${here ? 'Дальше: ' : 'Следующее занятие: '}${esc(kLow(KURS.themes[E.id].les[nx[0]].s[nx[1]].t))}</button>` : kNextTheme()}<button class="btn" data-act="theme" data-id="${E.id}">К плану темы</button></div>`;
@@ -2392,7 +2481,7 @@ function vChat(E, st, wrap) {
 function vKex() {
   const E = view, st = E.step; if (!st) { view = { name: 'theme', id: E.id }; return vTheme(); }
   const isQ = E.qs && E.i < E.qs.length, L0 = !E.train && !E.jump && KURS.themes[E.id].les[E.l];
-  const back = E.train ? kPath([st.t]) : E.jump ? kPath([st.t]) : `<div class="kwhere">${kPath([kNum(E.id), `data-act="theme" data-id="${E.id}"`], [L0.s.length > 1 ? 'Занятие ' + (E.l + 1) : 'Проверка'])}${L0.s.length > 1 ? `<p class="sm mut">Шаг ${E.s + 1} из ${L0.s.length}, ${esc(kLow(st.t))}${st.k !== 'test' && kSkipTo(E) ? `<button class="link kskip" ${kGo(E.id, kSkipTo(E))}>Пропустить шаг</button>` : ''}</p>` : ''}</div>`;
+  const back = E.set ? `<nav class="kpath" aria-label="Где вы"><button class="link" data-act="kurs" data-l="${KL()}">Курс ${KURS.of}</button><i aria-hidden="true">›</i><button class="link" data-act="kSet" data-kind="${E.set.kind}" data-g="${E.set.gid}">${esc(st.t)}</button></nav>` : E.train ? kPath([st.t]) : E.jump ? kPath([st.t]) : `<div class="kwhere">${kPath([kNum(E.id), `data-act="theme" data-id="${E.id}"`], [L0.s.length > 1 ? 'Занятие ' + (E.l + 1) : 'Проверка'])}${L0.s.length > 1 ? `<p class="sm mut">${st.opt ? 'По желанию' : `Шаг ${L0.s.slice(0, E.s + 1).filter(x => !x.opt).length} из ${L0.s.filter(x => !x.opt).length}`}, ${esc(kLow(st.t))}${st.k !== 'test' && kSkipTo(E) ? `<button class="link kskip" ${kGo(E.id, kSkipTo(E))}>Пропустить шаг</button>` : ''}</p>` : ''}</div>`;
   const im = st.img || (isQ && E.qs[E.i].img), pic = im && !(E.qs && E.i >= E.qs.length) ? `<figure class="kimg"><img src="${esc(im)}" alt="" data-act="kZoomImg"></figure>` : '';
   const wrap = h => `<section class="band"><div class="study gex">${back}${pic}${h}</div></section>`;
   if (st.k === 'rule') { const last = !L0 || E.s + 1 >= L0.s.length;   // правило последним шагом занятия: дальше упражнений нет, кнопка ведёт к следующему занятию
@@ -2432,9 +2521,10 @@ function vKex() {
   else if (q.t === 'match') { const m = E.m || (E.m = { sel: null, done: [], err: 0 }), t = (side, i) => `<button class="tile${m.done.includes(i) ? ' done' : m.sel && m.sel[0] === side && m.sel[1] === i ? ' sel' : ''}${m.bad && m.bad[side] === i ? ' err' : ''}" data-act="kMatch" data-s="${side}" data-k="${i}" lang="${KL()}" ${A0 || m.done.includes(i) ? 'disabled' : ''}>${esc(q.prs[i][side])}</button>`; body = `<div class="kmatch"><div>${q.prs.map((_, i) => t(0, i)).join('')}</div><div>${q.R.map(i => t(1, i)).join('')}</div></div>`; }
   else body = A0 ? `<div class="gans ${A0.ok ? 'ok' : 'no'}" lang="${KL()}">${esc(A0.given || '—')}</div>` : `<form id="kf" class="wf"><input type="text" id="kans" lang="${KL()}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="${KURS.by}">${accKeys(KL())}<div class="row"><button class="btn pri">Проверить</button><button type="button" class="btn" data-act="kGive">Не знаю</button></div></form>`;
   const fb = A0 ? `<div class="fb ${A0.ok ? 'ok' : 'no'}">${q.t === 'match' ? esc(A0.note) : A0.ok ? esc(A0.note || 'Верно!') : `Правильно: <b lang="${KL()}">${esc(right)}</b>${A0.note ? `<br><span class="sm">${esc(A0.note)}</span>` : ''}`}${q.say && q.say !== q.a[0] && q.say !== q.q ? `<br><span lang="${KL()}">${esc(q.say)}</span>` : ''}${q.tr ? `<br><span class="sm">${esc(q.tr)}</span>` : ''}</div><div class="row"><button class="btn pri" id="gnext" data-act="kNext">${E.i + 1 < E.qs.length ? 'Дальше' : 'Результат'}</button>${canSpeak && q.t !== 'match' && kSayTxt(q) ? `<button class="btn" data-act="kSay">${SPK} Послушать</button>` : ''}${!A0.ok && A0.given && !['pick', 'match', 'spot'].includes(q.t) ? '<button class="link sm" data-act="kMine">Засчитать мой ответ</button>' : ''}</div>` : '';
-  post = () => { const i = $('#kans') || $('#gnext'); if (i) i.focus({ preventScroll: true }); if (q.t === 'listen' && !A0 && E.said !== E.i) { E.said = E.i; speak(right, KL()); } };
+  post = () => { const i = $('#kans') || $('#gnext'); if (i) i.focus({ preventScroll: true }); if ((q.t === 'listen' || (q.aud && !E.noaud)) && !A0 && E.said !== E.i) { E.said = E.i; speak(q.aud ? q.say : right, KL()); } };
+  const tx = q.tx ? q.tx.map(p => /^\([^()]*\)$/.test(p) ? `<p class="kst" lang="ru">${esc(p.slice(1, -1))}</p>` : `<p>${esc(p)}</p>`).join('') : '', fold = q.tx && q.fold;   // к главе: вопрос сверху, текст по нажатию
   return wrap(`${bar}
-  ${q.tx ? `<div class="gtx" lang="${KL()}">${q.tx.map(p => `<p>${esc(p)}</p>`).join('')}</div>` : ''}<div class="panel gq"><p class="sm mut">${esc(q.h)}</p>${q.t === 'listen' ? `<div class="row"><button type="button" class="btn" data-act="kSay">${SPK} Послушать ещё раз</button>${A0 ? '' : NOEAR_BTN('kNoEar')}</div>` : ''}${q.q ? `<p class="gqq" lang="${KL()}">${esc(q.q)}</p>` : ''}${q.ru ? `<p class="${q.q ? 'gru' : 'gqq'}">${esc(q.ru)}</p>` : ''}${body}</div>${fb}`);
+  ${tx && !fold ? `<div class="gtx" lang="${KL()}">${tx}</div>` : ''}<div class="panel gq"><p class="sm mut">${esc(q.h)}</p>${q.t === 'listen' ? `<div class="row"><button type="button" class="btn" data-act="kSay">${SPK} Послушать ещё раз</button>${A0 ? '' : NOEAR_BTN('kNoEar')}</div>` : ''}${q.aud && !A0 && !E.noaud ? `<div class="row"><button type="button" class="btn" data-act="kSay">${SPK} Послушать ещё раз</button><button type="button" class="link sm" data-act="kNoAud">Не могу слушать, показать текст</button></div>` : q.q ? `<p class="gqq" lang="${KL()}">${esc(q.q)}</p>` : ''}${q.ru ? `<p class="${q.q ? 'gru' : 'gqq'}">${esc(q.ru)}</p>` : ''}${body}</div>${fb}${fold ? `<details class="ltr"${E.txo ? ' open' : ''}><summary data-act="kTxo">Показать текст главы</summary><div class="gtx" lang="${KL()}">${tx}</div></details>` : ''}`);
 }
 // буквы ç, ğ, ı… держим под той репликой, которую сейчас пишут, а не в конце диалога
 document.addEventListener('focusin', e => { const t = e.target; if (t.classList && t.classList.contains('kfi')) { lastGap = t; return; } const a = t.classList && t.classList.contains('kdi') && $('#kdf .acc'); if (a) lastGap = t; if (a && t.nextElementSibling !== a) t.after(a); });
@@ -2446,6 +2536,14 @@ Object.assign(A, {
   kZoom: b => b.parentElement.classList.toggle('big'),
   kZoomImg: b => b.parentElement.classList.toggle('big'),
   kTrain: b => { kTrainGo(); },
+  kTab: b => { go('kurs', { tab: b.dataset.t }); },
+  kSet: b => { go('kset', { kind: b.dataset.kind, gid: b.dataset.g }); },
+  kSetSay: b => speak(b.dataset.w, KL()),
+  kSetLearn: () => kSetLearn(),
+  kSetSayIt: () => kSetEx('say'), kSetWrite: () => kSetEx('write'), kSetHear: () => kSetEx('hear'),
+  kSetAgain: () => { const E = view, k = E.qs[0].aud ? 'hear' : E.set.kind === 'phr' ? 'say' : 'write'; view = { name: 'kset', ...E.set }; kSetEx(k); },
+  kNoAud: () => { view.noaud = true; render(); },
+  kTxo: (b, e) => { e.preventDefault(); view.txo = !view.txo; b.parentElement.open = view.txo; },
   review: () => { modal(''); todayPlan().rev.length ? startStudy({ t: 'today' }) : kTrainGo(true); },
   kRev: () => kTrainGo(true),
   kJump: b => kJump(b.dataset.id),
@@ -2493,7 +2591,9 @@ Object.assign(A, {
   kFree: () => { const v = $('#kfree').value.trim(); if (!v) { $('#kfree').focus(); return; } const r = kRec(view.id); put('gram', { ...r, [view.step.fk || 'free']: v }); kSave(100); view.shown = true; render(); },
   kCopy: async () => { const t = `Проверь ${KURS.adj} (уровень A1, тема «${KURS.themes[view.id].t}»), объясни ошибки по-русски:\n\n${$('#kfree').value.trim()}`; try { await navigator.clipboard.writeText(t); toast('Скопировано'); } catch (e) { $('#kfree').select(); toast('Не получилось скопировать, текст выделен'); } },
   // все слова упражнений занятия, и из прошлых тем: перед занятием, по желанию (Hanna 21.12.2026)
-  kLesW: b => { const T = KURS.themes[view.id], l = +b.dataset.l, ids = kCards(T, KURS.lesWords(T.id, l)).ids; if (ids.length) startStudy({ t: 'ids', ids, title: `${T.t}: занятие ${l + 1}` }); },
+  kLesW: b => { const T = KURS.themes[view.id], l = +b.dataset.l, ids = kCards(T, KURS.lesWords(T.id, l)).ids; if (ids.length) startStudy({ t: 'ids', ids, title: `${T.t}: занятие ${l + 1}`, lo: 1 }); },
+  kLesX: () => { const T = KURS.themes[view.id], ids = kCards(T, T.extra).ids; if (ids.length) startStudy({ t: 'ids', ids, title: `${T.t}: дополнительные слова`, lo: 1 }); },
+  kExDel: () => { const T = KURS.themes[view.id], l = kExOwn(T); l.forEach(c => del('card', c.id)); render(); toast(`Убрано карточек: ${l.length}`, () => { l.forEach(c => put('card', c)); render(); }); },
   kWords: () => {
     const T = KURS.themes[view.id], { n } = kCards(T, T.words); toast(n ? `Добавлено карточек: ${n}` : 'Все слова темы уже есть в ваших карточках'); render();
   },

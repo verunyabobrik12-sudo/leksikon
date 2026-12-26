@@ -149,14 +149,14 @@ const NM = [
   ['Меня зовут Али.', ['Adım Ali', 'Benim adım Ali'], 0], ['Я Айше.', ['Ben Ayşe'], 0], ['Её зовут Элиф.', ['Adı Elif', 'Onun adı Elif'], 0],
   ['Привет! Я Мурат. А тебя как зовут?', ['Merhaba! Ben Murat. Adın ne', 'Merhaba! Ben Murat. Senin adın ne'], 1],
   ['Здравствуйте! Меня зовут Элиф. Приятно познакомиться.', ['Merhaba! Adım Elif. Memnun oldum', 'Merhaba! Benim adım Elif. Memnun oldum'], 0],
-  ['Меня зовут Айше. А вас?', ['Adım Ayşe. Ya siz', 'Adım Ayşe. Sizin adınız ne', 'Adım Ayşe. Adınız ne', 'Benim adım Ayşe. Ya siz'], 1],
+  ['Меня зовут Айше. А вас?', ['Benim adım Ayşe. Ya sizin', 'Adım Ayşe. Ya sizin', 'Adım Ayşe. Ya siz', 'Adım Ayşe. Sizin adınız ne', 'Adım Ayşe. Adınız ne', 'Benim adım Ayşe. Ya siz', 'Ben Ayşe. Ya siz'], 1],
   ['Мурат, приятно познакомиться!', ['Memnun oldum, Murat', 'Murat, memnun oldum'], 0],
   ['Как тебя зовут?', ['Adın ne', 'Senin adın ne'], 1], ['Как вас зовут?', ['Adınız ne', 'Sizin adınız ne'], 1], ['Как его зовут?', ['Adı ne', 'Onun adı ne'], 1], ['Приятно познакомиться.', ['Memnun oldum'], 0], ['Мне тоже приятно.', ['Ben de memnun oldum', 'Ben de'], 0],
 ];
 const HOW = [
   ['Как дела? (другу)', ['Nasılsın'], 1], ['Как у вас дела?', ['Nasılsınız'], 1], ['У меня всё хорошо.', ['İyiyim', 'Ben iyiyim'], 0], ['У меня всё очень хорошо.', ['Çok iyiyim', 'Ben çok iyiyim'], 0], ['Неплохо.', ['Fena değil'], 0],
   ['Спасибо, хорошо.', ['Teşekkürler, iyiyim', 'İyiyim, teşekkürler', 'Teşekkür ederim, iyiyim', 'İyiyim, teşekkür ederim'], 0], ['Хорошо. А у тебя?', ['İyiyim. Ya sen', 'İyiyim. Sen nasılsın'], 1], ['Хорошо. А у вас?', ['İyiyim. Ya siz', 'İyiyim. Siz nasılsınız'], 1],
-  ['Неплохо. А у вас?', ['Fena değil. Ya siz', 'Fena değil. Siz nasılsınız'], 1], ['Я немного устал.', ['Biraz yorgunum', 'Ben biraz yorgunum'], 0], ['Я очень устал.', ['Çok yorgunum', 'Ben çok yorgunum'], 0], ['Мурат, как дела?', ['Murat, nasılsın', 'Nasılsın Murat'], 1],
+  ['Неплохо. А у вас?', ['Fena değil. Ya siz', 'Fena değil. Siz nasılsınız'], 1], ['Я немного устала.', ['Biraz yorgunum', 'Ben biraz yorgunum'], 0], ['Я очень устал.', ['Çok yorgunum', 'Ben çok yorgunum'], 0], ['Мурат, как дела?', ['Murat, nasılsın', 'Nasılsın Murat'], 1],
 ];
 /* звуки: [слово, как звучит, перевод] */
 const SND = [['cam', 'джам', 'стекло'], ['çay', 'чай', 'чай'], ['şeker', 'шекер', 'сахар'], ['ışık', 'ышык', 'свет'], ['dağ', 'даа', 'гора'], ['göz', 'гёз', 'глаз'], ['süt', 'сют', 'молоко'], ['çocuk', 'чоджук', 'ребёнок'], ['kız', 'кыз', 'девочка'], ['yol', 'йол', 'дорога'], ['ağaç', 'аач', 'дерево'], ['köpek', 'кёпек', 'собака'], ['kuş', 'куш', 'птица'], ['ekmek', 'экмек', 'хлеб'], ['su', 'су', 'вода']];
@@ -264,7 +264,7 @@ const T01 = {
       { k: 'words', t: 'Новые слова: как дела', list: [['nasılsın', 'Как дела? (на «ты»)'], ['nasılsınız', 'Как дела? (на «вы»)'], ['iyi', 'Хороший, хорошо'], ['iyiyim', 'У меня всё хорошо'], ['fena değil', 'Неплохо'], ['yorgunum', 'Я устал, устала'], ['çok', 'Очень'], ['biraz', 'Немного'], ['ya sen', 'А ты?'], ['ya siz', 'А вы?']] },
       { k: 'rule', t: 'Правило: вопрос и ответ', html: `
         <p>В слове <b lang="tr">nasılsın</b> уже спрятано «ты»: <b lang="tr">nasıl</b> (как) + <b lang="tr">sın</b> (ты). Для «вы» окончание длиннее: <b lang="tr">nasılsınız</b>. В ответе «я» тоже стоит в конце слова.</p>
-        ${kx([['Nasılsın?', 'Как дела? (другу)'], ['Nasılsınız?', 'Как у вас дела?'], ['İyiyim, teşekkürler. Ya siz?', 'Хорошо, спасибо. А у вас?'], ['Biraz yorgunum.', 'Я немного устал.']])}
+        ${kx([['Nasılsın?', 'Как дела? (другу)'], ['Nasılsınız?', 'Как у вас дела?'], ['İyiyim, teşekkürler. Ya siz?', 'Хорошо, спасибо. А у вас?'], ['Biraz yorgunum.', 'Я немного устала.']])}
         <p><b lang="tr">Çok</b> (очень) и <b lang="tr">biraz</b> (немного) стоят перед словом, к которому относятся: <b lang="tr">çok iyiyim</b>.</p>
         <h3>Нюансы</h3>
         <ul><li>После ответа принято спросить в ответ: <b lang="tr">Ya sen?</b> или <b lang="tr">Ya siz?</b></li><li><b lang="tr">Ya</b> здесь значит «а», как в «а ты?».</li><li>Окончания «я, ты, вы» подробно разберём в теме 6.</li></ul>` },

@@ -18,6 +18,8 @@ const parse = {
   R: ([h, s]) => lines(s).map(l => { const [q, r] = two(l, ' => '), o = r.split('|').map(nfc); return { h, q, o, key: q }; }),
   P: ([h, s]) => lines(s).map(l => { const [a, b] = two(l, ' = '); return { h, a, b, key: a }; }),
 };
+/* K.okBad(верное, неверное): годится ли вариант для «найдите ошибку». Ошибкой считается неверная форма того же слова, а не другое слово */
+const wrongs = x => x.g.flatMap((g, i) => g.o.slice(1).filter(w => !K.okBad || K.okBad(g.o[0], w)).map(w => x.fill(i, w)));
 /* виды заданий */
 const MK = {
   gap: x => { const n = x.g.findIndex(g => g.o.length > 1); if (n < 0) return null; const ks = x.g.map((g, i) => g.o.length > 1 ? i : -1).filter(i => i >= 0), i = rnd(ks), g = x.g[i]; return { t: 'pick', h: 'Вставьте подходящее', q: x.fill(i, '…'), ru: x.ru, a: [g.o[0]], o: shuf(uniq(g.o)), say: x.full }; },
@@ -25,9 +27,9 @@ const MK = {
   tr: x => ({ t: 'type', h: 'Скажите ' + K.by2, ru: x.ru, a: [x.full, ...x.alt] }),
   ord: x => { const a = bare(x.full); return a.split(' ').length < 3 || a.split(' ').length > 10 ? null : { t: 'order', h: 'Соберите фразу', ru: x.ru, a: [a, ...x.alt.map(bare)], say: x.full }; },
   ear: x => ({ t: 'listen', h: 'Послушайте и запишите', ru: '', tr: x.ru, a: [x.full] }),
-  spot: x => { const c = x.g.flatMap((g, i) => g.o.slice(1).map(w => x.fill(i, w))), R = x.full.split(' '), l = c.map(s => s.split(' ')).map(t => [t, t.length === R.length ? t.map((w, i) => w !== R[i] ? i : -1).filter(i => i >= 0) : []]).filter(([, d]) => d.length === 1); if (!l.length) return null;
+  spot: x => { const c = wrongs(x), R = x.full.split(' '), l = c.map(s => s.split(' ')).map(t => [t, t.length === R.length ? t.map((w, i) => w !== R[i] ? i : -1).filter(i => i >= 0) : []]).filter(([, d]) => d.length === 1); if (!l.length) return null;
     const [t, [bad]] = rnd(l); return { t: 'spot', h: 'В одном слове ошибка. Нажмите на него', toks: t, bad, ru: x.ru, a: [x.full], fix: `${bare(t[bad])} → ${bare(R[bad])}` }; },
-  fix: x => { const c = x.g.flatMap((g, i) => g.o.slice(1).map(w => x.fill(i, w))); return c.length ? { t: 'type', h: 'Найдите ошибку и напишите фразу верно', q: rnd(c), ru: x.ru, a: [x.full, ...x.alt], say: x.full } : null; },
+  fix: x => { const c = wrongs(x); return c.length ? { t: 'type', h: 'Найдите ошибку и напишите фразу верно', q: rnd(c), ru: x.ru, a: [x.full, ...x.alt], say: x.full } : null; },
   mean: (x, all) => { const e = s => s.slice(-1), o = shuf(all.filter(y => y.ru !== x.ru)).sort((p, q) => (e(q.ru) === e(x.ru)) - (e(p.ru) === e(x.ru))).slice(0, 3).map(y => y.ru); return { t: 'pick', h: 'Что это значит?', q: x.full, a: [x.ru], o: shuf([x.ru, ...uniq(o)]), eq: 1, say: x.full }; },
   T: x => ({ t: 'type', h: x.h, q: x.q, ru: x.ru, a: x.a }),
   R: x => ({ t: 'pick', h: x.h, q: x.q, a: [x.o[0]], o: shuf(x.o), eq: 1, say: x.o[0] }),
@@ -164,7 +166,9 @@ E.read = (t, src) => {
 };
 /* вопросы к главе: «вопрос => верный | неверный | …» — выбор; «вопрос => ответ // другой верный» — ответ вписывают */
 // «* » перед вопросом: ответить можно и без текста главы, поэтому ошибка возвращается в повторение
-E.qs = (t, R, src) => { const T = E.text(t, R.plain.join('\n'), ''); T.qs = lines(src).map(l => { const i = l.indexOf(' => '), own = l.startsWith('* '), q = l.slice(own ? 2 : 0, i).trim(), r = l.slice(i + 4); return r.includes(' | ') ? [q, [r.split(' | ')[0].trim()], r.split(' | ').map(nfc)] : [q, r.split(' // ').map(nfc), ...(own ? [null, 1] : [])]; }); return T; };
+E.qs = (t, R, src) => { const T = E.text(t, R.plain.join('\n'), ''); T.fold = 1; T.qs = lines(src).map(l => { const i = l.indexOf(' => '), own = l.startsWith('* '), q = l.slice(own ? 2 : 0, i).trim(), r = l.slice(i + 4); return r.includes(' | ') ? [q, [r.split(' | ')[0].trim()], r.split(' | ').map(nfc)] : [q, r.split(' // ').map(nfc), ...(own ? [null, 1] : [])]; }); return T; };
+/* «На слух»: реплика :: вопрос => верный | неверный | … Сначала звучит реплика, текст виден после ответа */
+E.ear = (t, src) => ({ k: 'ear', t, items: lines(src).map(l => { const [say, r] = two(l, ' :: '), [q, o] = two(r, ' => '); return [say, q, o.split(' | ').map(nfc)]; }) });
 E.culture = (t, s) => ({ ...E.rule(t, s), btn: 'Дальше' });
 const KIND = { S: null, T: 'T', R: 'R', P: 'P' };
 E.bank = (id, hint, banks) => { const B = BANK[id] = BANK[id] || {}; Object.entries(banks).forEach(([n, b]) => { const k = Object.keys(b).find(x => x !== 'hint' && x !== 'nh'); B[n] = { k, l: parse[k](b[k]), hint: b.hint || hint, nh: b.nh }; }); };

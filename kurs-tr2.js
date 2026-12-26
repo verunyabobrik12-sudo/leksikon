@@ -78,7 +78,7 @@ bank('t01', 'Вспомните, кто говорит и в какое врем
     {Nasılsın|Nasılsınız|İyiyim}, Ali? = Как дела, Али? (на «ты»)
     İyi akşamlar, {nasılsınız|nasılsın|iyiyim}? = Добрый вечер, как у вас дела?
     Çok {iyiyim|yorgunum|nasılsın}, teşekkürler. = У меня всё очень хорошо, спасибо.
-    {Biraz|Çok|Fena} yorgunum. = Я немного устал. // Ben biraz yorgunum.
+    {Biraz|Çok|Fena} yorgunum. = Я немного устала. // Ben biraz yorgunum.
     Fena {değil|oldum|kal}, ya sen? = Неплохо, а ты?
     İyiyim, ya {siz|sen|ben}? = Хорошо, а вы?
     Ben {de|ya|ne} iyiyim. = У меня тоже всё хорошо.` },
@@ -238,8 +238,8 @@ spr('t02', 2, 2, `
 bank('t03', 'Посмотрите, где стоит слово: порядок в турецком строгий.', {
   big: { S: `
       Bu yeni bir telefon değil, eski ama çok güzel. = Это не новый телефон, он старый, но очень красивый.
-      Bu araba büyük ve pahalı, şu araba küçük ve ucuz. = Эта машина большая и дорогая, а та маленькая и дешёвая.
-      Bu kim? Bu Nermin Hanım, o doktor değil, öğretmen. = Кто это? Это Нермин-ханым, она не врач, а учительница.
+      Bu araba büyük ve pahalı, şu araba küçük ve ucuz. = Эта машина большая и дорогая, а та маленькая и дешёвая. // Bu araba büyük ve pahalı, o araba küçük ve ucuz.
+      Bu kim? Bu Nermin Hanım, o doktor değil, öğretmen. = Кто это? Это Нермин-ханым, она не врач, а учительница. // Bu kim? Bu Nermin Hanım, doktor değil, öğretmen.
       Bu çanta güzel mi? Evet, ama çok pahalı. = Эта сумка красивая? Да, но очень дорогая.
       Şu pencere değil, büyük bir kapı. = Вон то не окно, а большая дверь.` },
   a: { hint: 'О вещах и животных спрашивают ne, о людях kim.', S: `
@@ -346,10 +346,10 @@ spr('t03', 1, 2, `
 /* ---------- 4. Где что находится ---------- */
 bank('t4', 'Гласная a или e по последней гласной слова, согласная t после глухой.', {
   big: { S: `
-      Masada bir bardak var ama tabak yok, tabak mutfakta. = На столе есть стакан, но нет тарелки, тарелка на кухне.
+      Masada bir bardak var ama tabak yok, tabak mutfakta. = На столе есть стакан, но нет тарелки, тарелка на кухне. // Masada bardak var ama tabak yok, tabak mutfakta.
       Anahtar bende değil, Elif'te, Elif şimdi ofiste. = Ключ не у меня, а у Элиф, Элиф сейчас в офисе.
-      Büyük bir odada iki yatak ve küçük bir masa var. = В большой комнате две кровати и маленький стол.
-      Otelde klima var mı? Hayır, yok, ama televizyon var. = В отеле есть кондиционер? Нет, но есть телевизор.
+      Büyük bir odada iki yatak ve küçük bir masa var. = В большой комнате две кровати и маленький стол. // Büyük odada iki yatak ve küçük bir masa var.
+      Otelde klima var mı? Hayır, yok, ama televizyon var. = В отеле есть кондиционер? Нет, но есть телевизор. // Otelde klima var mı? Yok ama televizyon var. // Otelde klima var mı? Hayır ama televizyon var.
       Üst katta kafe yok, kafe alt katta. = На верхнем этаже нет кафе, кафе на нижнем.` },
   l: { S: `
     Çanta {masada|masade|masata:masa}. = Сумка на столе.
