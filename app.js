@@ -172,6 +172,7 @@ async function sync() {
     setSync(dirty.size ? 'busy' : 'ok');
     if (!dirty.size && !setts().trfx) setTimeout(trFix, 500);
     if (!dirty.size) { kCardFix(); kSeedLa(); kImgLa(); }
+    gAuto();
   } catch (e) {
     console.warn(e);
     if (!sess) {} else if (!navigator.onLine || e instanceof TypeError) setSync('off');
@@ -649,6 +650,7 @@ function drow(d) {
 function legend(st) { return `<div class="leg">${[1, 2, 3, 4, 5].map(k => `<button data-act="filt" data-k="${k}" style="--k:var(--c${k})"><b>${st.by[k]}</b>${RL[k].toLowerCase()}</button>`).join('')}</div>`;
 }
 const hasTR = () => Object.values(S.deck).some(d => mineAll(d) && d.lang === 'tr');
+const forAll = () => !OWNL && (!!sess || hasTR());   // курсы и готовые наборы видят все, кто вошёл (Hanna 27.12: «открой всё то же, что доступно у меня»)
 function emptyHome() {
   // до входа в аккаунт — только вход; создание колод, импорт и готовые наборы появляются после входа
   const extra = sess ? `<button data-act="newDeck"><b>Создать колоду</b><span class="mut">Слово, перевод, картинка, пример. Удобнее всего в редакторе списком.</span></button><button data-act="import"><b>Загрузить CSV</b><span class="mut">Таблица из Excel, Numbers, Google Таблиц или экспорт Quizlet: слово, перевод, пример, заметка.</span></button><button data-act="settings"><b>Перенести из Claude</b><span class="mut">Колоды, которые Claude составил по фото, копируются кнопкой «В приложение» и вставляются сюда.</span></button>${CASTOR ? '' : `<button data-act="demo"><b>Посмотреть на примере</b><span class="mut">12 английских слов о путешествиях, часть уже «выучена», чтобы было видно, как работает повторение.</span></button>`}` : '';
@@ -1502,11 +1504,11 @@ const A = {
     <button data-act="newDeck"><b>Новая колода</b><span class="sm mut">пустой, слова вписываете сами</span></button>
     <button data-act="import"><b>Импорт CSV или списка</b><span class="sm mut">из Excel, Numbers, Google Таблиц, Quizlet</span></button>
     <button data-act="settings"><b>Колода из Claude или резервная копия</b><span class="sm mut">в Настройках, раздел «Данные»</span></button>
-    ${S.deck.hi01 || !hasTR() || SP() !== 'hi' ? '' : `<button data-act="loadHI"><b>Хинди: вернуть забытое</b><span class="sm mut">30 карточек деванагари: слова, формы и фразы</span></button>`}
-    ${S.deck.bh01 || !hasTR() || SP() !== 'hi' ? '' : `<button data-act="loadHI2"><b>Мои слова хинди из Brainscape</b><span class="sm mut">45 колод, 1380 карточек: опечатки исправлены, у существительных указан род</span></button>`}
-    ${S.deck.ist01a || !hasTR() || SP() === 'hi' ? '' : `<button data-act="loadIST"><b>Готовый набор: учебник İstanbul A1</b><span class="sm mut">50 колод по урокам 1A–6C, 2011 карточек: слова из текстов, диалогов и тетради</span></button>`}
-    ${S.deck.bs19336738 || !hasTR() || SP() === 'hi' ? '' : `<button data-act="loadTR"><b>Готовый набор: турецкий A1</b><span class="sm mut">21 колода, 967 карточек: Hitit, İstanbul, Лингуст, Duolingo, «Еда»</span></button>`}
-    ${decks().some(d => d.folder === TR_FOLDER) || !hasTR() || SP() === 'hi' ? '' : `<button data-act="preset"><b>Турецкий для переговоров</b><span class="sm mut">готовый класс: отели, трансфер, цены, договор, переписка</span></button>`}
+    ${S.deck.hi01 || !forAll() || SP() !== 'hi' ? '' : `<button data-act="loadHI"><b>Хинди: вернуть забытое</b><span class="sm mut">30 карточек деванагари: слова, формы и фразы</span></button>`}
+    ${S.deck.bh01 || !forAll() || SP() !== 'hi' ? '' : `<button data-act="loadHI2"><b>Мои слова хинди из Brainscape</b><span class="sm mut">45 колод, 1380 карточек: опечатки исправлены, у существительных указан род</span></button>`}
+    ${S.deck.ist01a || !forAll() || SP() === 'hi' ? '' : `<button data-act="loadIST"><b>Готовый набор: учебник İstanbul A1</b><span class="sm mut">50 колод по урокам 1A–6C, 2011 карточек: слова из текстов, диалогов и тетради</span></button>`}
+    ${S.deck.bs19336738 || !forAll() || SP() === 'hi' ? '' : `<button data-act="loadTR"><b>Готовый набор: турецкий A1</b><span class="sm mut">21 колода, 967 карточек: Hitit, İstanbul, Лингуст, Duolingo, «Еда»</span></button>`}
+    ${decks().some(d => d.folder === TR_FOLDER) || !forAll() || SP() === 'hi' ? '' : `<button data-act="preset"><b>Турецкий для переговоров</b><span class="sm mut">готовый класс: отели, трансфер, цены, договор, переписка</span></button>`}
     <button data-act="multi"><b>Учить несколько колод сразу</b><span class="sm mut">отметить нужные и учить вместе</span></button></div>
     <div class="row" style="justify-content:flex-end"><button class="btn" data-act="close">Закрыть</button></div>`),
   deckMore: () => { const d = S.deck[view.id], st = stats(cardsOf(d.id)), stars = cardsOf(d.id).filter(c => c.star).length; modal(`<h3>${esc(d.name)}</h3><div class="menu">
@@ -1638,7 +1640,8 @@ const GL = () => (GR.idx && GR.idx.lang) || (CASTOR ? 'es' : 'tr');   // язы�
 const GR = { idx: null, key: null, pages: {}, busy: null, err: '', pre: false };
 const b64e = u => { let s = ''; const a = new Uint8Array(u); for (let i = 0; i < a.length; i += 0x8000) s += String.fromCharCode.apply(null, a.subarray(i, i + 0x8000)); return btoa(s); };
 const b64d = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
-const gOn = () => !!setts().gk && GDIRS.includes(setts().gd || 'g');
+const gOwn = () => !!setts().gk && GDIRS.includes(setts().gd || 'g');
+const gOn = () => gOwn() || (!OWNL && !!setts().gkt);   // gkt — ключ, который вошедшим отдаёт база (таблица app_keys)
 const gShow = () => CASTOR || gOn() || hasTR();
 async function gKeyOf(raw) { return crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['decrypt']); }
 async function gOpen(buf, key) {
@@ -1660,7 +1663,7 @@ async function gBuf(name, dir) {
 }
 async function gIndex() {
   if (GR.idx) return GR.idx;
-  if (!GR.key) GR.key = await gKeyOf(b64d(setts().gk));
+  if (!GR.key) GR.key = await gKeyOf(b64d(gOwn() ? setts().gk : setts().gkt));
   GR.idx = await gOpen(await gBuf('index.bin'), GR.key);
   setTimeout(gPrefetch, 3000);
   return GR.idx;
@@ -1705,6 +1708,17 @@ async function gUnlock(code) {
   for (const d of GDIRS) { try { idx = await gOpen(await gBuf('index.bin', 'data/' + d + '/'), key); gd = d; break; } catch (e) { if (e.message === 'net') throw e; } }   // код подходит только к своему курсу
   if (!idx) throw new Error('code');
   GR.key = key; GR.idx = idx; saveSet({ gk: b64e(raw), gd }); setTimeout(gPrefetch, 1000);
+}
+/* Грамматика открывается сама всем, кто вошёл: ключ лежит в базе в таблице app_keys, без входа она его не отдаёт.
+   В открытом коде ключа нет. Таблицы нет или сети нет — остаётся ввод кода, попробуем при следующей синхронизации */
+let gAutoAt = 0, gAutoU = '';
+async function gAuto() {
+  if (OWNL || !sess || gOn() || (gAutoU === sess.user.id && now() - gAutoAt < 60e3)) return; gAutoAt = now(); gAutoU = sess.user.id;
+  try {
+    const rows = await call('/rest/v1/app_keys?id=eq.gram-tr&select=val'), val = rows && rows[0] && rows[0].val; if (!val) return;
+    const key = await gKeyOf(b64d(val)), idx = await gOpen(await gBuf('index.bin'), key);
+    GR.key = key; GR.idx = idx; saveSet({ gkt: val }); if (!busyView()) render(); setTimeout(gPrefetch, 3000);
+  } catch (e) { console.warn(e); }
 }
 // загрузка нужного перед показом экрана: показываем «загружаю», потом перерисовываем
 function gNeed(fn) {
@@ -1974,7 +1988,7 @@ function setK(l) { if (KS[l]) KURS = KS[l]; }
 function setSpace(l) { if (!KS[l]) return; setK(l); if (localStorage.getItem(PRE + 'kl') !== l) localStorage.setItem(PRE + 'kl', l); }
 const kSeg = () => !kShow() || OWNL ? '' : `<div class="kseg" role="group" aria-label="Язык">${Object.keys(KS).filter(l => KS[l]).map(l => `<button data-act="space" data-l="${l}" class="${l === KL() ? 'on' : ''}" aria-pressed="${l === KL()}">${l === 'tr' ? 'Турецкий' : 'Хинди'}</button>`).join('')}</div>`;
 const setKT = id => { const l = Object.keys(KS).find(k => KS[k] && KS[k].themes[id]); if (l) setSpace(l); };
-const kShow = () => !!KURS && (FIBER || hasTR());
+const kShow = () => !!KURS && (FIBER || forAll());
 setK(localStorage.getItem(PRE + 'kl'));
 const kRec = id => S.gram['tk:' + id] || { id: 'tk:' + id, st: {} };
 const kSk = () => S.gram[KURS.skid] || { id: KURS.skid, h: {}, bad: {} };
