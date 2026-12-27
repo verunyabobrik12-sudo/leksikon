@@ -984,3 +984,9 @@ body.kb .kform>.acc{position:sticky;bottom:calc(var(--kb,0px) + 8px);z-index:3;b
   body.kb .study .acc:not(.dkb) button{min-width:0;flex:1;max-width:56px}
 }
 @media (max-width:480px){.ktab th,.ktab td{padding:6px 5px}.kform.panel{padding-left:12px;padding-right:12px}}
+/* список слов занятия: отметки и своя колода */
+.kleg{display:flex;flex-wrap:wrap;gap:4px 16px;margin:0}.kleg span{display:inline-flex;align-items:center;gap:6px}.kleg .kdot{width:12px;height:12px;border-radius:50%;border:2px solid var(--line);flex:none}.kleg .k1{background:var(--c3);border-color:var(--c3)}.kleg .k2{background:var(--c5);border-color:var(--c5)}
+.kset .csel{grid-row:1;grid-column:1;width:24px;height:24px}.kset label.kw{cursor:pointer;margin:-10px 0;padding:10px 0}.kset li.on{border-color:var(--co)}.kset .kin{color:var(--co);font-size:13px}
+.kbar{position:sticky;bottom:calc(76px + env(safe-area-inset-bottom,0px));z-index:6;display:flex;align-items:center;gap:8px;background:var(--card);border:1.5px solid var(--co);border-radius:16px;padding:8px 8px 8px 14px;box-shadow:0 6px 20px rgba(0,0,0,.16)}.kbar b{flex:1;min-width:0;line-height:1.2;font-size:15px}.kbar .btn{padding:0 14px;flex:none}@media(max-width:400px){.kbar{padding-left:12px;gap:6px}.kbar b{font-size:14px}.kbar .btn{padding:0 11px;font-size:15px}}@media(max-width:350px){.kbar{padding-left:10px;gap:5px}.kbar b{font-size:13px}.kbar .btn{padding:0 8px;font-size:14px}}
+.kset .kdot.k0,.kleg .k0{border-color:color-mix(in srgb,var(--mut) 50%,transparent)}
+.kdecks{display:grid;gap:8px;max-height:38vh;overflow:auto}.kdecks .btn{display:grid;justify-items:start;text-align:left;gap:0;height:auto;padding:8px 14px;white-space:normal}.kdnew{display:grid;gap:10px}
