@@ -65,7 +65,7 @@ put({
       Ayşe'nin {kızı|kız|kızım:kız} çok güzel. = Дочь Айше очень красивая.
       Evin {kapısı|kapı|kapım:kapı} kırmızı. = Дверь дома красная.
       {Ablamın|Ablam|Ablama:ablam} eşi aşçı. = Муж моей старшей сестры повар.
-      Elif'in {doğum günü|doğum gün|gün doğumu} yarın. = У Элиф завтра день рождения. // Elif'in doğum günü yarın.
+      Elif'in {doğum günü|doğum gün|gün doğumu} yarın. = У Элиф завтра день рождения.
       Teyzemin {evinde|evde|evi:ev} oturuyorum. = Я живу в доме моей тёти.
       Arkadaşımın {arabasıyla|arabayla|arabası:araba} gidiyoruz. = Мы едем на машине моего друга.` },
     t: { hint: 'Перед падежом после -(s)ı появляется n: evinde, annesine.', T: ['Соедините: чей? что?', `
@@ -275,7 +275,7 @@ put({
       {Neden|Nerede|Nasıl} Türkçe öğreniyorsun? = Почему ты учишь турецкий? // Niçin Türkçe öğreniyorsun?
       {Çünkü|İçin|Ama} işim için lazım. = Потому что нужно для работы.
       Annem {için|ile|kadar} çiçek alıyorum. = Я покупаю цветы для мамы.
-      Üniversitede {okumak|okuyor|oku:okumak} için sınav var. = Чтобы учиться в университете, нужен экзамен.
+      Üniversitede {okumak|okuyor|oku:okumak} için sınav var. = Чтобы учиться в университете, сдают экзамен.
       Film izlemek {için|ile|sonra} İngilizce öğreniyorum. = Я учу английский, чтобы смотреть фильмы.
       Hava kötü, bu {yüzden|için|çünkü} evdeyiz. = Погода плохая, поэтому мы дома.` },
     r: { R: ['Выберите ответ', `
@@ -674,7 +674,7 @@ put({
       Dersten {sonra|önce|kadar} kahve içelim. = Давай после урока выпьем кофе.
       {Yemekten|Yemekte|Yemeğe:yemek} önce ellerimizi yıkıyoruz. = Перед едой мы моем руки.
       Film iki saat {sürüyor|bitiyor|başlıyor:sürmek}. = Фильм идёт два часа.
-      Yarım {saat|saatte|buçuk} bekliyorum. = Я жду полчаса.
+      Yarım {saat|saatte|buçuk} bekleyelim. = Давай подождём полчаса.
       Acele {edelim|yapalım|alalım}, geç kalıyoruz! = Давай поторопимся, мы опаздываем!
       Otobüse {yetişmek|yetişiyor|geç:yetişmek} istiyorum. = Я хочу успеть на автобус.
       İşe hep geç {kalıyorsun|geliyorum|kalmak:kalmak}. = Ты всегда опаздываешь на работу.
@@ -790,9 +790,9 @@ put({
       d('До, после, сколько', 14, 'u:gap,lem,fix,tr'),
       d('Фразы', 12, 'u:tr,ord r k:tr'),
       d('Длинные фразы', 7, 'big:tr'),
-      cloze('День Мурата', 'Обычный рабочий день Мурата, от подъёма до сна. Поставьте часы в нужный падеж или выберите слово.', `
+      cloze('День Мурата', 'Обычный рабочий день Мурата, от подъёма до сна. Поставьте часы в нужный падеж, глаголы в нужную форму или выберите слово.', `
         Murat {yedide:yedi} kalkıyor ve evde kahvaltı ediyor. Kahvaltıdan {sonra|önce|kadar} evden çıkıyor. {Dokuzdan:dokuz} on ikiye {kadar|sonra|önce} ofiste çalışıyor. Öğle yemeği {on ikide:on iki} başlıyor ve bir {saat|saatte|buçuk} sürüyor.
-        İkide toplantı var, saat üç {buçukta:buçuk} bitiyor. Altıda işten çıkıyor ve arkadaşlarıyla {buluşuyor:buluşmak}. Otobüse {yetişmek:yetişmek} için acele ediyor. Gece {on birde:on bir} yatıyor.`),
+        İkide toplantı var, saat üç {buçukta:buçuk} bitiyor. Altıda işten çıkıyor ve arkadaşlarıyla {buluşuyor:buluşmak}. Otobüse {yetişmek:успеть} için acele ediyor. Gece {on birde:on bir} yatıyor.`),
       text('Чтение: программа экскурсии', `
         Turumuz sabah dokuzda başlıyor. Saat dokuza çeyrek kala otelde buluşuyoruz. Önce müzeye gidiyoruz. Müze dokuz buçukta açılıyor. Müzede iki saat kalıyoruz, sonra yarım saat mola var.
         Öğle yemeği saat birde. Yemekten sonra gemiye biniyoruz. Gemi üçü on geçe kalkıyor, lütfen geç kalmayalım! Gemi turu bir buçuk saat sürüyor. Saat beşte otele dönüyoruz.`, `

@@ -20,16 +20,25 @@ const parse = {
 };
 /* K.okBad(верное, неверное): годится ли вариант для «найдите ошибку». Ошибкой считается неверная форма того же слова, а не другое слово */
 const wrongs = x => x.g.flatMap((g, i) => g.o.slice(1).filter(w => !K.okBad || K.okBad(g.o[0], w)).map(w => x.fill(i, w)));
+/* видно ли верное в условии: сравниваем без регистра и знаков */
+const flat = s => ' ' + String(s || '').replace(/İ/g, 'i').replace(/I/g, K.L === 'tr' ? 'ı' : 'i').toLowerCase().replace(/[.,!?;:«»"“”()…।–—]/g, ' ').replace(/\s+/g, ' ').trim() + ' ', same = (a, b) => flat(a) === flat(b);
+/* другой верный вариант фразы, который отличается только пропуском, засчитывается и в пропуске */
+const inAlt = (x, i) => { const [p, z] = x.fill(i, '\u0000').split('\u0000'); return x.alt.filter(a => a.length > p.length + z.length && a.startsWith(p) && a.endsWith(z)).map(a => a.slice(p.length, a.length - z.length)).filter(w => w !== x.g[i].o[0] && !w.includes(' ')); };
+/* слова, которые можно вставить почти в любую фразу: в лишние плитки не годятся */
+const FREE = new Set('ben sen biz siz onlar bir çok daha hep çok de da ve ama için bugün yarın şimdi lütfen evet hayır'.split(' '));
 /* виды заданий */
 const MK = {
   gap: x => { const n = x.g.findIndex(g => g.o.length > 1); if (n < 0) return null; const ks = x.g.map((g, i) => g.o.length > 1 ? i : -1).filter(i => i >= 0), i = rnd(ks), g = x.g[i]; return { t: 'pick', h: 'Вставьте подходящее', q: x.fill(i, '…'), ru: x.ru, a: [g.o[0]], o: shuf(uniq(g.o)), say: x.full }; },
-  lem: x => { const ks = x.g.map((g, i) => g.lem ? i : -1).filter(i => i >= 0); if (!ks.length) return null; const i = rnd(ks), g = x.g[i]; return { t: 'type', h: `Поставьте в нужную форму: ${g.lem}`, q: x.fill(i, '…'), ru: x.ru, a: [g.o[0]], say: x.full }; },
+  lem: x => { const ks = x.g.map((g, i) => g.lem && ![g.o[0], ...inAlt(x, i)].some(w => same(g.lem, w)) && !flat(x.fill(i, '…')).includes(flat(g.o[0])) ? i : -1).filter(i => i >= 0); if (!ks.length) return null;   // словарная форма совпала с ответом или он уже стоит в той же фразе: спрашивать нечего
+    const i = rnd(ks), g = x.g[i]; return { t: 'type', h: `${/[а-яё\d]/i.test(g.lem) ? 'Заполните пропуск' : 'Поставьте в нужную форму'}: ${g.lem}`, q: x.fill(i, '…'), ru: x.ru, a: [g.o[0], ...inAlt(x, i)], say: x.full }; },
   tr: x => ({ t: 'type', h: 'Скажите ' + K.by2, ru: x.ru, a: [x.full, ...x.alt] }),
-  ord: x => { const a = bare(x.full); return a.split(' ').length < 3 || a.split(' ').length > 10 ? null : { t: 'order', h: 'Соберите фразу', ru: x.ru, a: [a, ...x.alt.map(bare)], say: x.full }; },
-  ear: x => ({ t: 'listen', h: 'Послушайте и запишите', ru: '', tr: x.ru, a: [x.full] }),
+  ord: (x, all) => { const a = bare(x.full), n = a.split(' ').length; if (n < 3 || n > 10 || /[.!?।…]\s/.test(x.full.trim())) return null;   // две фразы сразу не собирают
+    const mine = new Set([x.full, ...x.alt].flatMap(s => flat(s).trim().split(' '))), more = shuf(uniq(all.filter(y => y !== x).flatMap(y => bare(y.full).split(' ')))).filter(w => w.length > 2 && !mine.has(flat(w).trim()) && !FREE.has(flat(w).trim()) && !/['’\d]/.test(w));
+    return { t: 'order', h: 'Соберите фразу', ru: x.ru, a: [a, ...x.alt.map(bare)], say: x.full, x: more.slice(0, 2) }; },
+  ear: x => ({ t: 'listen', h: 'Послушайте и запишите', ru: '', tr: x.ru, a: [x.full], alt: x.alt }),
   spot: x => { const c = wrongs(x), R = x.full.split(' '), l = c.map(s => s.split(' ')).map(t => [t, t.length === R.length ? t.map((w, i) => w !== R[i] ? i : -1).filter(i => i >= 0) : []]).filter(([, d]) => d.length === 1); if (!l.length) return null;
     const [t, [bad]] = rnd(l); return { t: 'spot', h: 'В одном слове ошибка. Нажмите на него', toks: t, bad, ru: x.ru, a: [x.full], fix: `${bare(t[bad])} → ${bare(R[bad])}` }; },
-  fix: x => { const c = wrongs(x); return c.length ? { t: 'type', h: 'Найдите ошибку и напишите фразу верно', q: rnd(c), ru: x.ru, a: [x.full, ...x.alt], say: x.full } : null; },
+  fix: x => { const c = wrongs(x).filter(w => ![x.full, ...x.alt].some(a => flat(w).includes(flat(a)))); return c.length ? { t: 'type', h: 'Найдите ошибку и напишите фразу верно', q: rnd(c), ru: x.ru, a: [x.full, ...x.alt], say: x.full } : null; },
   mean: (x, all) => { const e = s => s.slice(-1), o = shuf(all.filter(y => y.ru !== x.ru)).sort((p, q) => (e(q.ru) === e(x.ru)) - (e(p.ru) === e(x.ru))).slice(0, 3).map(y => y.ru); return { t: 'pick', h: 'Что это значит?', q: x.full, a: [x.ru], o: shuf([x.ru, ...uniq(o)]), eq: 1, say: x.full }; },
   T: x => ({ t: 'type', h: x.h, q: x.q, ru: x.ru, a: x.a }),
   R: x => ({ t: 'pick', h: x.h, q: x.q, a: [x.o[0]], o: shuf(x.o), eq: 1, say: x.o[0] }),
@@ -62,7 +71,7 @@ const noteMem = (id, nm, x) => BANK[id][nm].k === 'T' ? { q: x.q, a: x.a, g: `${
 K.note = (st, o) => { if (st.copy) return [{ h: st.h, copy: 1, items: st.copy.map(([q, ru]) => ({ q, ru, a: '' })) }];
   const used = new Set(); return st.note.split(',').map(p => { const [g, n] = p.trim().split(/\s+/);
     if (g.startsWith('!')) { const l = make0(g.slice(1).split('+'), +n, { ...o, ear: false }); return { h: l.length && l.every(q => q.q) ? l[0].h : NH.tr, items: l.map(q => ({ q: q.q || '', ru: q.ru, a: q.a[0] + (q.end || ''), key: q.ws[0], sk: q.sk, m: { q: q.q, say: q.say, a: q.a, g: q.g } })) }; }
-    const [id, nm, kind] = g.includes('.') ? g.split('.') : [st.gid, ...g.split(':')], G = BANK[id][nm], items = [];
+    const [id, nm, kind] = g.includes('.') ? g.split('.') : [st.gid, ...g.split(':')], G0 = BANK[id][nm], G = G0.all ? { ...G0, l: G0.all } : G0, items = [];
     if (kind === 'ear' && !o.ear) return null;
     for (const x of shuf(G.l)) { if (items.length >= +n) break; if (used.has(x.key)) continue; const it = { key: '§' + x.key, sk: [id], m: noteMem(id, nm, x) };
       if (G.k === 'T') Object.assign(it, { q: x.q, ru: '', a: x.a[0], tr: x.ru });
@@ -91,22 +100,22 @@ function notePool(st) {
   return [[banks(cur), ''], [banks(g), 'Повторение прошлой темы']];
 }
 K.note = (st, o) => {
-  const parts = note0(st, o); if (st.copy || !noteHard(st, o)) return parts;
-  const n0 = () => parts.filter(p => !p.ear).reduce((a, p) => a + p.items.length, 0); if (n0() >= K.noteGoal) return parts;
+  const parts = note0(st, o), goal = noteHard(st, o) ? K.noteGoal : K.noteMin || 0; if (st.copy) return parts;
+  const n0 = () => parts.filter(p => !p.ear).reduce((a, p) => a + p.items.length, 0); if (n0() >= goal) return parts;
   const used = new Set(parts.flatMap(p => p.items.map(x => x.key)));
   for (const [list, title] of notePool(st)) {
     const S = { h: title ? title + ': переведите письменно' : 'Ещё перевод: переведите письменно', items: [] }, Tp = {};
     const av = list.map(b => { const [id, n] = b.split('.'), G = BANK[id][n]; return { id, n, G, l: shuf(G.l).filter(x => !used.has('§' + x.key) && (G.k === 'T' || (x.full && bare(x.full).split(' ').length >= 2))) }; });   // в перевод — предложения, не отдельные слова
-    for (let pass = 0; n0() + S.items.length + Object.values(Tp).reduce((a, p) => a + p.items.length, 0) < K.noteGoal && av.some(b => b.l.length); pass++)
+    for (let pass = 0; n0() + S.items.length + Object.values(Tp).reduce((a, p) => a + p.items.length, 0) < goal && av.some(b => b.l.length); pass++)
       for (const b of av) { for (let k = 0; k < 3 && b.l.length; k++) {
-        if (n0() + S.items.length + Object.values(Tp).reduce((a, p) => a + p.items.length, 0) >= K.noteGoal) break;
+        if (n0() + S.items.length + Object.values(Tp).reduce((a, p) => a + p.items.length, 0) >= goal) break;
         const x = b.l.shift(), key = '§' + x.key, m = noteMem(b.id, b.n, x); if (used.has(key)) continue; used.add(key);
         if (b.G.k === 'S') S.items.push({ key, sk: [b.id], m, ru: x.ru, a: x.full });
         else (Tp[b.id + b.n] = Tp[b.id + b.n] || { h: (title ? title + ': ' : '') + (b.G.nh || x.h), items: [] }).items.push({ key, sk: [b.id], m, q: x.q, ru: '', a: x.a[0], tr: x.ru });
       } }
     if (S.items.length) parts.push(S);
     Object.values(Tp).filter(p => p.items.length).forEach(p => { const same = parts.find(q => q.h === p.h && !q.ear); if (same) same.items.push(...p.items); else parts.push(p); });   // тот же банк, что уже в тетради: дописываем в его часть
-    if (n0() >= K.noteGoal) break;
+    if (n0() >= goal) break;
   }
   return parts;
 };
@@ -126,7 +135,7 @@ K.check = (v, q) => {
   if (C.check) return C.check(v, q, check0);
   const x = nrm(v); if (!x) return { ok: false, sk: [], note: '' };
   if (q.a.some(a => nrm(a) === x)) return { ok: true };
-  if (q.t === 'pick' || q.t === 'order') return { ok: false, sk: [], note: q.t === 'order' ? 'Слова верные, порядок другой.' : q.hint || '' };
+  if (q.t === 'pick' || q.t === 'order') return { ok: false, sk: [], note: q.t === 'order' ? (q.a.some(a => nrm(a).split(' ').sort().join() === x.split(' ').sort().join()) ? 'Слова верные, порядок другой.' : 'Есть лишнее слово или не хватает нужного.') : q.hint || '' };
   const s = soft(v), near = q.a.find(a => soft(a) === s); if (near) return { ok: true, note: 'Верно. Обратите внимание на написание: ' + near };
   const V = s.split(' '), W = x.split(' '); let best = null;
   for (const a of q.a) { const A = soft(a).split(' '), B = nrm(a).split(' ');

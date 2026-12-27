@@ -109,7 +109,7 @@ rule('t02', 0, 'Как читать по-турецки', 'Как читать �
   # Буква ğ
   В начале слова её не бывает, а звучит она по-разному, смотря что вокруг.
   | Положение | Что слышно | Пример
-  | после e, i, ö, ü перед согласной | «й» | *eğlenmek* [эйленмек] развлекаться, *düğme* [дюйме] кнопка
+  | после e, i, ö, ü перед согласной | «й», в беглой речи просто долгая гласная | *eğlenmek* [эйленмек] развлекаться, *düğme* [дюйме] кнопка
   | между e и i | лёгкое «й» | *değil* [дэйиль] не
   | между другими гласными | ничего, гласные сливаются | *ağaç* [аач] дерево
   | в конце слова, а также после a, ı, o, u перед согласной | гласная тянется | *dağ* [даа] гора, *doğru* [доору] верно
@@ -291,7 +291,7 @@ rule('t4', 1, 'Правило: var и yok', 'Правило: var и yok', `
   | Фраза | Что отрицается
   | Çantada anahtar yok. | существование: ключа там нет
   | Anahtar çantada değil. | место: ключ есть, но не в сумке
-  Коротко можно ответить и *Çantada yok* «в сумке его нет». Но если сразу говорят, где вещь на самом деле, нужно только *değil*: *Çantada değil, masada* «не в сумке, а на столе».
+  Коротко можно ответить и *Çantada yok* «в сумке его нет». Но если сразу говорят, где вещь на самом деле, нужно только *değil*: *Çantada değil, masada* «не в сумке, а на столе». О людях в разговоре скажут и *Elif ofiste yok* «Элиф нет в офисе».
   # Количество при var
   > Odada iki yatak var. = В комнате две кровати.
   > Burada çok çiçek var. = Здесь много цветов.
@@ -822,6 +822,7 @@ Object.values(TH).forEach(T => T.les.forEach(L => { L.s = L.s.filter(s => {
   return true; }); }));
 
 /* помощники и завершающая обработка для kurs-tr9.js: темы 7–18 дописываются там, потом один раз вызывается K._fin() */
+K.noteMin = 15;   // тетрадь короче пятнадцати строк не бывает
 K._t8 = { nfc, low, norm, at, prep, after, before, cut, rule, plus, addW, md8 };
 K._fin = () => {
 /* ================= 6. Редкие слова: из занятий в дополнительные ================= */
@@ -847,7 +848,7 @@ const EXTRA = {
 const tok = s => norm(s).split(/[ ']+/).filter(x => x.length > 1);
 Object.entries(EXTRA).forEach(([id, s]) => {
   const T = TH[id], set = new Set(s.split('|').map(nfc)), was = new Map(), ist = new Set(Object.keys(B[id]).filter(n => /^ist\d$/.test(n)).flatMap(n => B[id][n].l.map(x => nfc(x.full))));
-  T.les.forEach(L => L.s.forEach(st => { if (!st.list) return; st.list = st.list.filter(w => { const k = nfc(w[0]); if (!set.has(k) || !ist.has(k)) return true; was.set(k, w); return false; }); }));
+  T.les.forEach(L => L.s.forEach(st => { if (!st.list || /^\d\.w10/.test(st.key || '')) return; st.list = st.list.filter(w => { const k = nfc(w[0]); if (!set.has(k) || !ist.has(k)) return true; was.set(k, w); return false; }); }));
   T.extra = [...was.values()];
   /* фразы, которые держались на вынесенном слове */
   const core = T.les.flatMap(L => L.s).flatMap(x => x.list || []).flatMap(w => tok(w[0])), stem = x => x.replace(/(mak|mek)$/, ''), gone = [...was.keys()].flatMap(tok).map(stem).filter(x => x.length > 2 && !core.some(c => stem(c) === x));
@@ -890,18 +891,18 @@ Object.entries(TH).forEach(([id, T]) => {
   T.les.forEach(L => {
     L.s = L.s.filter(s => !(s.img && s.gens && s.gens.every(g => /\.pc\d\./.test(g)) && banksOf(s).every(b => sizeOf(b) < 3)));
     /* упражнение на тот же короткий набор фраз, что и предыдущее, сливается с ним */
-    const dr = []; L.s = L.s.filter(s => { if (s.k !== 'drill' || s.img || s.split) return true; const bs = banksOf(s), full = bs.length && (s.gens || []).every(g => g.includes('.'));
+    const dr = []; L.s = L.s.filter(s => { if (s.k !== 'drill' || s.img || s.split || s.rl) return true; const bs = banksOf(s), full = bs.length && (s.gens || []).every(g => g.includes('.'));
       const same = full && dr.find(d => bs.every(b => banksOf(d).includes(b)) && bs.reduce((a, b) => a + sizeOf(b), 0) <= 12);
       if (same) { same.gens = [...new Set([...same.gens, ...s.gens])]; same.n = Math.min(12, Math.max(same.n, 10)); same.mix = 1; return false; } dr.push(s); return true; });
-    L.s.forEach(s => { if (s.k === 'drill') s.n = Math.min(s.n, s.mix ? 12 : late(id) ? 8 : 10); if (s.k === 'warm') s.n = 6;
+    L.s.forEach(s => { if (s.k === 'drill' && !s.rl && !/^Фразы занятия/.test(s.t)) s.n = Math.min(Math.max(s.n, 12), Math.max(3, banksOf(s).reduce((a, b) => a + sizeOf(b), 0) || 12)); if (s.k === 'warm') s.n = 6;
       if (['note', 'chat'].includes(s.k) || (s.k === 'free' && s !== must) || /^(Турецкие заметки|Как говорят турки)/.test(s.t) || (s.k === 'form' && !/^(Спряжение|Таблица форм|Три формы|Шесть падежей|Одна основа)/.test(s.t))) s.opt = 1; });
     /* по 40 карточек подряд никто не выучит: порции до 14 слов, между ними правило и упражнения. Слово приходит раньше первого упражнения, где оно нужно */
     const src = L.s.find(s => s.k === 'words' && /^Слова карточками/.test(s.t)); if (!src || src.list.length <= 16) return;
-    const i0 = L.s.indexOf(src), rest = L.s.slice(i0 + 1), stop = rest.findIndex(s => s.k === 'words'), main = (stop < 0 ? rest : rest.slice(0, stop)).filter(s => !s.opt), texts = main.map(s => s.opt || s.k === 'words' ? [] : textOf(s));
+    const i0 = L.s.indexOf(src), rest = L.s.slice(i0 + 1), stop = rest.findIndex(s => s.k === 'words'), main = (stop < 0 ? rest : rest.slice(0, stop)).filter(s => !s.opt), texts = main.map(s => s.opt || s.rl || s.k === 'words' ? [] : textOf(s));   // отработка правила берёт только фразы из уже показанных слов (kurs-tr10.js)
     const first = src.list.map((w, j) => { const u = texts.findIndex(t => t.length && usedIn(w[0], t)); return { w, j, u: u < 0 ? 99 : u }; }).sort((a, b) => a.u - b.u || a.j - b.j), m = Math.ceil(first.length / 14), size = Math.ceil(first.length / m), gap = m * 2 <= main.length + 1 ? 2 : 1;
     let prev = 0; const parts = [];
     for (let k = 0; k < m; k++) { const l = first.slice(k * size, (k + 1) * size); if (!l.length) break; const need = Math.min(...l.map(x => x.u)), p = k ? Math.min(need, prev + gap, main.length) : 0; prev = p; parts.push({ p, st: { ...src, t: `Новые слова, часть ${k + 1} из ${m}`, key: src.key + ['', 'b', 'c', 'd', 'e', 'f', 'g', 'h'][k], list: l.sort((a, b) => a.j - b.j).map(x => x.w) } }); }
-    L.s.splice(i0, 1); parts.slice().reverse().forEach(({ p, st }) => { const to = main[p]; L.s.splice(to ? L.s.indexOf(to) : (stop < 0 ? L.s.length : L.s.indexOf(rest[stop])), 0, st); });
+    L.s.splice(i0, 1); parts.forEach(({ p, st }) => { const to = main[p]; L.s.splice(to ? L.s.indexOf(to) : (stop < 0 ? L.s.length : L.s.indexOf(rest[stop])), 0, st); });
   });
 });
 

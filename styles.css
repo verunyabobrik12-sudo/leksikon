@@ -930,7 +930,7 @@ body.kb.focus .study { min-height: 0; }
 body.kb.focus .study > .flash { min-height: clamp(120px, calc(100dvh - var(--kb, 0px) - 400px), 260px); margin-top: 0; padding: 16px 20px; }
 body.kb.focus .study:has(>.flash) > :last-child { margin-bottom: 0; }
 body.kb .flash img { max-height: 110px; }
-body.kb .kimg img { max-height: 24vh; }
+body.kb .kimg img { max-height: 17vh; }
 
 /* разговорная часть */
 .saycue{margin:0;padding-left:1.3em;display:grid;gap:8px;font-size:18px;line-height:1.45}
@@ -961,3 +961,26 @@ body.kb .kimg img { max-height: 24vh; }
 .kgr .xbar{max-width:220px;margin-top:4px}.krl{grid-template-columns:minmax(0,1fr)}
 .kset li{grid-template-columns:auto minmax(0,1fr) auto}.kset .kw{grid-row:1;grid-column:2;display:grid;color:inherit}.kset .kw b{font-size:19px}.kset .kw span{grid-row:auto;color:var(--mut)}.kset .btn{grid-row:1;grid-column:3}
 .kset .kdot{grid-row:1;width:12px;height:12px;border-radius:50%;border:2px solid var(--line)}.kset .kdot.k1{background:var(--c3);border-color:var(--c3)}.kset .kdot.k2{background:var(--c5);border-color:var(--c5)}
+
+.kagain{font-weight:700;color:var(--co);margin:0 0 2px}
+
+/* 27.12: сообщение не закрывает «Дальше» и не прячется под клавиатурой; турецкие буквы видны над клавиатурой; длинные названия */
+.toast{width:max-content}
+.toast button{flex:none;white-space:nowrap}
+body .toast.up,body.kb .toast{top:calc(10px + env(safe-area-inset-top,0px));bottom:auto}
+body.kb .kform>.acc{position:sticky;bottom:calc(var(--kb,0px) + 8px);z-index:3;background:var(--card);padding:6px 0}
+.kheld{margin:0}
+.mist i{font-style:normal;font-weight:400}
+@media (max-width:480px){.ltext .tw:has(tr>:nth-child(4)){margin:8px -12px}.ltext .tw table:has(tr>:nth-child(4)){font-size:12.5px}.ltext .tw table:has(tr>:nth-child(4)) :is(th,td){padding:6px 3px}}
+/* «По картинке» с открытой клавиатурой: картинка, вопрос и поле видны вместе, поэтому путь и полоска прячутся, буквы в один ряд */
+@media (max-width:600px){
+  body.kb .study:has(>.kimg) :is(.kwhere,.prog,.kheld),body.kb .study:has(>.kimg)>.kpath{display:none}
+  body.kb .study:has(>.kimg){gap:8px;padding-top:4px}
+  body.kb .study>.kimg{margin:0}
+  body.kb .study>.kimg img{max-height:max(110px,calc(100dvh - var(--kb,0px) - 330px));margin:0 auto}
+  body.kb .study:has(>.kimg) .gq{padding:10px 14px}
+  body.kb .top{position:static}
+  body.kb .study .acc:not(.dkb){flex-wrap:nowrap}
+  body.kb .study .acc:not(.dkb) button{min-width:0;flex:1;max-width:56px}
+}
+@media (max-width:480px){.ktab th,.ktab td{padding:6px 5px}.kform.panel{padding-left:12px;padding-right:12px}}

@@ -445,7 +445,7 @@ put({
       Her sabah erken kalkıyorum, duş alıyorum ve kahvaltı ediyorum. = Каждое утро я рано встаю, принимаю душ и завтракаю. // Her sabah erken kalkıyorum, duş alıyorum ve kahvaltı yapıyorum.
       Bugün çalışmıyoruz, evde film izliyor ve çay içiyoruz. = Сегодня мы не работаем, дома смотрим фильм и пьём чай. // Bugün çalışmıyoruz, evde film izliyoruz ve çay içiyoruz.
       Neden uyumuyorsun? Çünkü kitap okuyorum. = Почему ты не спишь? Потому что читаю книгу.
-      Elif'le konuşmuyor musun? Hayır, Murat'la konuşuyorum. = Ты не с Элиф разговариваешь? Нет, я разговариваю с Муратом.
+      Elif'le konuşmuyor musun? Hayır, Murat'la konuşuyorum. = Ты не разговариваешь с Элиф? Нет, я разговариваю с Муратом.
       Akşam genellikle yemek pişirmiyorum, lokantada yiyorum. = Вечером я обычно не готовлю, а ем в ресторане. // Akşam genellikle yemek yapmıyorum, lokantada yiyorum.
       Çocuklar okulda ne yapıyor? Müzik dinliyor ve dans ediyorlar. = Что дети делают в школе? Слушают музыку и танцуют. // Çocuklar okulda ne yapıyorlar? Müzik dinliyor ve dans ediyorlar. // Çocuklar okulda ne yapıyor? Müzik dinliyorlar ve dans ediyorlar.
       Hiç televizyon izlemiyorlar ama her gün spor yapıyorlar. = Они совсем не смотрят телевизор, но каждый день занимаются спортом.` },
@@ -604,7 +604,7 @@ put({
         Murat: Evet, {geliyorum:gelmek}!`),
     ] },
     { t: 'Обычный день', note: 'i:tr 5, f 3, big:tr 3, big:ear 2', s: [
-      w(`kalkmak = Вставать
+      w(`kalkmak = Вставать; отправляться (о транспорте)
         yatmak = Ложиться спать
         duş almak = Принимать душ
         yemek pişirmek / yemek yapmak = Готовить еду
@@ -738,7 +738,7 @@ put({
       Nereden geliyorsunuz? => İzmir'den. | İzmir'e. | İzmir'de.
       Elif nerede? => Köyde. | Köye. | Köyden.
       İşe nasıl gidiyorsun? => Metroyla. | Metrodan. | Metroda.
-      Kime telefon ediyorsun? => Ayşe'ye. | Ayşe'den. | Ayşe'de.`] },
+      Kime gidiyorsun? => Ayşe'ye. | Ayşe'den. | Ayşe'de.`] },
   },
   les: [
     { t: 'Куда', note: 'f 6, a:tr 5, a:ear 3', s: [
@@ -975,11 +975,11 @@ put({
         Инфинитив годится, только когда желает и действует одно лицо. «Хочу, чтобы ты пришёл» строится иначе, и на этом уровне такая конструкция не нужна.`),
       d('Хочу и не хочу', 14, 'a:gap,lem,fix t'),
       d('Фразы', 12, 'a:tr,ord'),
-      cloze('Планы на отпуск', 'Элиф и Али выбирают, куда поехать летом. Поставьте глагол в нужную форму: инфинитив или настоящее время от istemek.', `
-        Elif: Tatilde ne {yapmak:yapmak} istiyorsun?
-        Ali: Denize {gitmek:gitmek} istiyorum. Her gün {yüzmek:yüzmek} ve uyumak {istiyorum:istemek}.
-        Elif: Ben denizden hoşlanmıyorum. Şehir gezmek {istiyorum:istemek}. Ayşe de {seyahat|deniz|otel} etmek istiyor.
-        Ali: Otelde mi {kalmak:kalmak} istiyorsunuz?
+      cloze('Планы на отпуск', 'Элиф и Али выбирают, куда поехать летом. Напишите глагол по-турецки в нужной форме: после «хочу» инфинитив, а сам глагол «хотеть» в настоящем времени.', `
+        Elif: Tatilde ne {yapmak:делать} istiyorsun?
+        Ali: Denize {gitmek:поехать} istiyorum. Her gün {yüzmek:плавать} ve uyumak {istiyorum:хотеть}.
+        Elif: Ben denizden hoşlanmıyorum. Şehir gezmek {istiyorum:хотеть}. Ayşe de {seyahat|deniz|otel} etmek istiyor.
+        Ali: Otelde mi {kalmak:остановиться} istiyorsunuz?
         Elif: Hayır, otelde kalmak {istemiyoruz|istiyoruz|istemiyor}, çünkü çok pahalı.`),
     ] },
     { t: 'В магазине одежды', note: 'm:tr 6, m:ear 3', s: [

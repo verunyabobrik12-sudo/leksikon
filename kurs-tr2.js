@@ -15,14 +15,15 @@ const low = s => s.replace(/[aeıioöuü]/g, '');
 function free(v, q) {
   const x = up(v), ru = q.ru || '', X = drop(x, ru), hint = q.hint || '';
   if (q.a.some(a => drop(up(a), ru) === X)) return { ok: true };
-  if (q.a.some(a => up(a).replace(/[ ']/g, '') === x.replace(/[ ']/g, ''))) return { ok: true, note: 'Верно. Пишется так: ' + q.a[0] };
+  const solid = s => drop(s, ru).replace(/[ ']/g, '');
+  if (q.a.some(a => solid(up(a)) === solid(x))) return { ok: true, note: 'Верно. Пишется так: ' + q.a[0] };
   const sort = s => s.split(' ').sort().join(' '), core = s => s.split(' ').filter(w => !TIME.has(w)).join(' ');
   let best = null;
   for (const a of q.a) { const A = drop(up(a), ru);
     if (sort(A) === sort(X)) { if (core(A) === core(X) && A.split(' ').pop() === X.split(' ').pop()) return { ok: true, note: 'Верно. Обычный порядок: ' + a }; return { ok: false, sk: [], note: 'Слова верные, порядок другой.' }; }
     const W = X.split(' '), B = A.split(' '), miss = B.filter(w => !W.includes(w)), extra = W.filter(w => !B.includes(w)), n = miss.length + extra.length; if (!best || n < best.n) best = { n, miss, extra }; }
   const { miss, extra } = best, [m, e] = [miss[0], extra[0]];
-  const note = miss.length === 1 && extra.length === 1 ? (low(m) === low(e) ? `Проверьте гласные: не ${e}, а ${m}.` : `Вместо ${e} нужно ${m}.`) : miss.length && !extra.length ? `Не хватает: ${miss.join(', ')}.` : !miss.length && extra.length ? `Лишнее: ${extra.join(', ')}.` : '';
+  const note = miss.length === 1 && extra.length === 1 ? (low(m) === low(e) && m.length === e.length ? `Проверьте гласные: не ${e}, а ${m}.` : m.startsWith(e) ? `Нужно окончание: ${m}.` : `Вместо ${e} нужно ${m}.`) : miss.length && !extra.length ? `Не хватает: ${miss.join(', ')}.` : !miss.length && extra.length ? `Лишнее: ${extra.join(', ')}.` : '';
   return { ok: false, sk: [], note: [note, hint].filter(Boolean).join(' ') };
 }
 window.KENGINE(K, { nrm: up, soft: up, mark: s => s.replace(/\*([^*]+)\*/g, '<b lang="tr">$1</b>'),
@@ -30,7 +31,8 @@ window.KENGINE(K, { nrm: up, soft: up, mark: s => s.replace(/\*([^*]+)\*/g, '<b 
     if (!up(v)) return { ok: false, sk: [], note: '' };
     if (q.a.some(a => up(a) === up(v))) return { ok: true };
     if (q.t === 'pick') return { ok: false, sk: [], note: q.hint || '' };
-    if (/^t(0[5-9]|1\d)$/.test((q.sk || [])[0])) return free(v, q);
+    if (q.t === 'order' && !q.a.some(a => up(a).split(' ').sort().join() === up(v).split(' ').sort().join())) return { ok: false, sk: [], note: 'Есть лишнее слово или не хватает нужного.' };
+    if (q.free || /^t(0[5-9]|1\d)$/.test((q.sk || [])[0])) return free(v, q);
     if (q.t === 'order') return { ok: false, sk: [], note: 'Слова верные, порядок другой.' };
     const r = check0(v, { ...q, bk: 0, sk: q.sk || [] }); return { ...r, note: r.note || (r.ok ? '' : q.hint || '') };
   } });
@@ -53,12 +55,11 @@ bank('t01', 'Вспомните, кто говорит и в какое врем
     Hoş geldiniz! => Hoş bulduk! | Güle güle! | Rica ederim.
     Teşekkürler! => Rica ederim. | Hoş bulduk! | Pardon!
     Hoşça kal! => Güle güle! | Günaydın! | Buyurun!
-    Görüşürüz! => Görüşürüz! | Hoş geldiniz! | Lütfen!
-    Günaydın! => Günaydın! | İyi geceler! | Güle güle!
+    Yarın görüşürüz! => Hoşça kal! | Hoş geldiniz! | Lütfen!
+    İyi geceler! => Size de iyi geceler! | Günaydın! | Hoş bulduk!
     Buyurun! => Teşekkürler! | Hoş geldiniz! | Rica ederim.`] },
   z: { S: `
     {Hoşça|Hoş|İyi} kal! = Пока! (вы уходите)
-    Güle {güle|kal|günler}! = Пока! (вы остаётесь)
     İyi {akşamlar|geldiniz|kal}! = Добрый вечер!
     Hoş {geldiniz|bulduk|kal}! = Добро пожаловать!
     Hoş {bulduk|geldiniz|ederim}! = Рады быть у вас! (гость отвечает на «добро пожаловать»)

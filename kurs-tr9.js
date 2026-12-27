@@ -5,7 +5,7 @@
    3) главы 19–30 истории о пансионе, с вопросами, «На слух» и «Вслух»;
    4) разделы «Слова» и «Фразы» (K.groups, K.phr);
    5) проверка ответов: местоимение можно опустить, синонимы вежливых слов;
-   6) K._fin() из kurs-tr8.js — порции слов, повторы, необязательное. */
+   6) K._fin9() — вызывается из kurs-tr10.js: K._fin() из kurs-tr8.js (порции слов, повторы, необязательное) и разделы. */
 if (window.KURS) (() => {
 const K = window.KURS, E = K._.E, B = K._.BANK, TH = K.themes, { nfc, low, norm, at, prep, after, before, rule, addW } = K._t8;
 
@@ -892,7 +892,8 @@ rule('t17', 1, 'Долженствование: -malı, lazım, gerek', 'Дол�
   # Два отрицания
   | Форма | Смысл
   | *gitmemem lazım* | мне нельзя уходить
-  | *gitmem lazım değil* | мне не обязательно уходить
+  | *gitmeme gerek yok*, *gitmem gerekmiyor* | мне не обязательно уходить
+  | *gitmem lazım değil* | то же, но говорят реже
   *Gitmem* в другом контексте значит «я не пойду», это широкое время, здесь же «моё уходить». Общий запрет выражает *yasak*: *Sigara içmek yasak.*
   # Частота
   Частота стоит в местном падеже срока: *günde üç kez* «три раза в день». *İlaç içmek* и *sigara içmek* используют один глагол: «пить» и «курить».`);
@@ -994,9 +995,9 @@ rule('t18', 2, 'Невозможность и обзор времён', 'Нев�
   | будущее | *geleceksin* | *gelmeyeceksin* | *gelecek misin?*
   | прошедшее | *geldin* | *gelmedin* | *geldin mi?*
   | широкое | *gelirsin* | *gelmezsin* | *gelir misin?*
-  | долженствование | *gelmelisin* | *gelmemelisin* | *gelmeli misin?*
-  | возможность | *gelebilirsin* | *gelemezsin* | *gelebilir misin?*
-  | повелительное | *gel* | *gelme* | нет
+  | надо | *gelmelisin* | *gelmemelisin* | *gelmeli misin?*
+  | могу | *gelebilirsin* | *gelemezsin* | *gelebilir misin?*
+  | приказ | *gel* | *gelme* | нет
   Желательная форма дана для «я» и «мы»: *geleyim, gelelim*. В вопросе личный аффикс остаётся при глаголе только в прошедшем времени, в остальных он уходит к частице.
   # Порядок аффиксов
   Он постоянен: основа, возможность, отрицание, время, лицо. По нему разбирается любая форма.
@@ -1059,7 +1060,7 @@ t08: [`
   Bize bir soru soruyor. = Он задаёт нам вопрос.
   Merak etme, sana yardım ediyoruz! = Не волнуйся, мы тебе помогаем!
   Boş ver, önemli değil. = Не бери в голову, это не важно.
-  Kusura bakmayın, geç geliyorum. = Извините, я опаздываю. // Kusura bakmayın, geç kalıyorum.`],
+  Kusura bakmayın, biraz geç geliyorum. = Извините, я приду чуть позже. // Kusura bakmayın, biraz geç kalıyorum.`],
 t09: [`
   Deniz kenarında oturmak istiyorum. = Я хочу посидеть у моря.
   Hobin ne? = Какое у тебя хобби? // Senin hobin ne?
@@ -1172,7 +1173,7 @@ t13: [`
   Saat dörde çeyrek var. = Сейчас без четверти четыре. // Dörde çeyrek var.
   Saat altıyı yirmi geçiyor. = Сейчас двадцать минут седьмого. // Altıyı yirmi geçiyor.
   Saat yarım, hâlâ uyuyorsun! = Половина первого, а ты всё спишь!
-  Yarım saat bekliyorum. = Я жду полчаса.
+  Yarım saat dinlenelim. = Давай отдохнём полчаса.
   Şimdi saat kaç? = Который сейчас час? // Saat şimdi kaç? // Saat kaç?
   Beşe on var, hadi! = Без десяти пять, пойдём! // Saat beşe on var, hadi!
   Bir dakika, lütfen! = Минутку, пожалуйста!
@@ -1247,7 +1248,7 @@ t15: [`
   Yemek fena değildi. = Еда была неплохая.
   Nehir çok soğuktu, girmedim. = Река была очень холодная, я не зашла.
   Akşam sahilde ateş yaktık. = Вечером мы разожгли костёр на берегу.
-  Dünkü toplantıya katıldın mı? = Ты был на вчерашнем собрании?
+  Dün toplantıya katıldın mı? = Ты вчера был на собрании?
   Eski mektupları saklıyorum. = Я храню старые письма.
   Film çok sıkıcıydı, uyudum. = Фильм был очень скучный, я заснула.`],
 t16: [`
@@ -1257,7 +1258,7 @@ t16: [`
   Karşıdaki bakkal açık mı? = Магазин напротив открыт? // Karşıdaki market açık mı?
   Gölün kenarında yürüyüş yaptık. = Мы погуляли вдоль озера. // Göl kenarında yürüyüş yaptık.
   Meydanın ortasında bir kule var. = Посреди площади стоит башня.
-  Eczane fırınla pastanenin arasında. = Аптека между булочной и кондитерской. // Eczane fırın ile pastanenin arasında.
+  Eczane fırınla pastanenin arasında. = Аптека между пекарней и кондитерской. // Eczane fırın ile pastanenin arasında.
   Sarayın çevresinde çok ağaç var. = Вокруг дворца много деревьев. // Sarayın etrafında çok ağaç var.
   Kedi masanın altında uyuyor. = Кошка спит под столом.`, `
   Dikkat! Araba geliyor! = Осторожно! Машина едет!
@@ -1733,7 +1734,7 @@ chapter('t13', 'Bölüm 25. Elif geç kalıyor', `
   Kaçta boşsun? = Во сколько ты свободна?
   Vaktim yok! = Мне некогда!
   Bugün değil, yarın = Не сегодня, а завтра
-  On dakikada geliyorum = Буду через десять минут`, `
+  On dakikada geliyorum = Доберусь за десять минут`, `
   (Элиф весь вечер готовилась к важному совещанию и забыла только одно: завести будильник.)
   Toplantı dokuz buçukta. Saat sekizi çeyrek geçiyor ve Elif uyuyor.
   Ali: Teyze! Saat sekiz buçuk!
@@ -1947,7 +1948,7 @@ chapter('t16', 'Bölüm 28. Murat kayboldu', `
   Мурат спросил ещё у бакалейщика.
   Бакалейщик: Смотрите, пройдите перед этой школой и спуститесь вниз. Остановитесь напротив аптеки, там спросите ещё раз.
   Мурат прошёл мимо школы, спустился. Аптеки не было!
-  Мурат: Малыш, ты знаешь пансион «Марты»?
+  Мурат: Малыш, ты знаешь пансион «Martı»?
   Мальчик: Знаю, аби. Иди вон за той кошкой! Она каждый вечер туда ходит.
   Мурат: Памук! Стой! Подожди меня!
   Памук прошла по стене, на углу свернула направо, обошла пекарню сзади и вошла в дом. Мурат вошёл следом.
@@ -1980,7 +1981,7 @@ chapter('t17', 'Bölüm 29. En iyi otel', `
   Bizimkinden daha büyük = Больше нашего
   Üç gündür buradayım = Я здесь уже три дня
   Hiç kimse adımı sormadı = Никто не спросил, как меня зовут`, `
-  (Напротив «Марты» открылся отель: стеклянные двери, лифт, фонтан в холле.)
+  (Напротив «Martı» открылся отель: стеклянные двери, лифт, фонтан в холле.)
   Ayşe: Yeni otel bizimkinden daha büyük. Daha modern. Hatta daha ucuz!
   Hasan: Bizim çayımız daha iyi!
   (В этот день всё идёт наперекосяк.)
@@ -2017,7 +2018,7 @@ chapter('t17', 'Bölüm 29. En iyi otel', `
   Гость: Меня зовут Джем. Да… очень голоден!
   Али: Джем-бей! Самый большой отель — тот. А самый лучший пансион — наш!
   Нермин: Али! В постель!`, `
-  Чем новый отель лучше «Марты», по словам Айше? => больше, современнее, дешевле | ближе к морю | там вкуснее кормят
+  Чем новый отель лучше «Martı», по словам Айше? => больше, современнее, дешевле | ближе к морю | там вкуснее кормят
   * Что с Али? Напишите по-турецки: «У Али температура». => Ali'nin ateşi var // Ateşi var
   Какое «лечение» придумал себе Али? => телевизор | сон | чай с лимоном
   * Что Хасану говорит Айше? Напишите: «Ты должен пойти к врачу». => Doktora gitmelisin // Doktora gitmen lazım // Doktora gitmen gerek
@@ -2081,7 +2082,7 @@ chapter('t18', 'Bölüm 30. Misafir Ayşe', `
   Элиф: Сестра, пришло письмо от хозяина дома. Плохое письмо.
   Айше: Можешь прочитать?
   Элиф: «Хочу продать дом. Сможете съехать в течение трёх месяцев?»
-  Хасан: Продать «Марты»? Никто не может продать «Марты»!
+  Хасан: Продать «Martı»? Никто не может продать «Martı»!
   Фатма: Сначала выпейте чай. А потом мы найдём выход.
   Мурат: Да. Найдём.`, `
   Почему семья живёт в гостинице, а не у бабушки? => в доме мало места | бабушка в отъезде | они поссорились
@@ -2890,19 +2891,46 @@ K.okBad = (a, b) => { const x = norm(a), y = norm(b); if (!x || !y || x === y) r
    Исключение — противопоставление («…, а я»). Вежливые слова с одним значением взаимозаменяемы */
 const PRON = new Set(['ben', 'sen', 'biz', 'siz', 'benim', 'senin', 'bizim', 'sizin']), KEEP = new Set(['de', 'da', 'değil', 'mi', 'mı', 'mu', 'mü', 'için', 'gibi', 'kadar', 've', 'ise']);
 const bareP = s => { const w = norm(s).split(' '); return w.filter((x, i) => i === w.length - 1 || !PRON.has(x) || KEEP.has(w[i + 1])).join(' '); };
-const SYN = [['selam', 'merhaba'], ['pardon', 'affedersiniz'], ['teşekkürler', 'teşekkür ederim'], ['teşekkür ederiz', 'teşekkür ederim']], syn = s => SYN.reduce((x, [a, b]) => (' ' + x + ' ').replace(' ' + a + ' ', ' ' + b + ' ').trim(), s);
+const SYN = [['selam', 'merhaba'], ['pardon', 'affedersiniz'], ['çok teşekkürler', 'teşekkürler'], ['teşekkürler', 'teşekkür ederim'], ['teşekkür ederiz', 'teşekkür ederim'], ['bir şey değil', 'rica ederim'], ['görüşmek üzere', 'görüşürüz'],
+  ['niçin', 'neden'], ['niye', 'neden'], ['fakat', 'ama'], ['havalimanı', 'havaalanı'], ['hoşçakal', 'hoşça kal'], ['otobüs durağı', 'durak'], ['firma', 'şirket']], syn = s => SYN.reduce((x, [a, b]) => (' ' + x + ' ').replace(' ' + a + ' ', ' ' + b + ' ').trim(), s);
 // «ben geliyorsun»: местоимение и окончание говорят о разных лицах
 const clash = s => { const w = norm(s).split(' '), z = w.filter(x => !KEEP.has(x)).pop() || ''; return (w[0] === 'ben' && /(s[ıiuü]n([ıiuü]z)?|yoruz|[dt][ıiuü][kn]|y[ıiuü]z)$/.test(z)) || (w[0] === 'sen' && /(yorum|[dt][ıiuü]m|yoruz|y[ıiuü]m|s[ıiuü]n[ıiuü]z)$/.test(z)) || (w[0] === 'biz' && /(yorum|yorsun|[dt][ıiuü]m)$/.test(z)) || (w[0] === 'siz' && /(yorum|yorsun|yoruz)$/.test(z)); };
+/* числа цифрами: «Bugün 15 Mart» */
+const ONES = ' bir iki üç dört beş altı yedi sekiz dokuz'.split(' '), TENS = ' on yirmi otuz kırk elli altmış yetmiş seksen doksan'.split(' ');
+const numTr = n => n > 9999 ? String(n) : n === 0 ? 'sıfır' : [n >= 1000 ? (n >= 2000 ? ONES[Math.floor(n / 1000)] + ' ' : '') + 'bin' : '', n % 1000 >= 100 ? (n % 1000 >= 200 ? ONES[Math.floor(n % 1000 / 100)] + ' ' : '') + 'yüz' : '', TENS[Math.floor(n % 100 / 10)], ONES[n % 10]].filter(Boolean).join(' ');
+const bareA = s => s.toLowerCase().replace(/[çğışöüâîû]/g, c => ({ ç: 'c', ğ: 'g', ı: 'i', ş: 's', ö: 'o', ü: 'u', â: 'a', î: 'i', û: 'u' })[c]), SORTW = s => s.split(' ').sort().join(' '), QW = /^(nerede|nereye|nereden|nasıl|kim|ne|kaç|nereli)$/;
+/* «Aralık ayında» и «aralıkta», «nedir» и «ne» — одно и то же; порядковое цифрой: «21. yüzyıl» */
+const MON = { ocak: 'ta', şubat: 'ta', mart: 'ta', nisan: 'da', mayıs: 'ta', haziran: 'da', temmuz: 'da', ağustos: 'ta', eylül: 'de', ekim: 'de', kasım: 'da', aralık: 'ta' };
+const same9 = s => s.replace(/(^| )(ocak|şubat|mart|nisan|mayıs|haziran|temmuz|ağustos|eylül|ekim|kasım|aralık) ayında(?= |$)/g, (_, p, m) => p + m + MON[m]).replace(/ (ne|kim)dir$/, ' $1');
+const ORD = { bir: 'inci', iki: 'nci', üç: 'üncü', dört: 'üncü', beş: 'inci', altı: 'ncı', yedi: 'nci', sekiz: 'inci', dokuz: 'uncu', on: 'uncu', yirmi: 'nci', otuz: 'uncu', kırk: 'ıncı', elli: 'nci', altmış: 'ıncı', yetmiş: 'inci', seksen: 'inci', doksan: 'ıncı', yüz: 'üncü', bin: 'inci' };
+const ordTr = n => { const w = numTr(n).split(' '), l = w.pop(); return [...w, (l === 'dört' ? 'dörd' : l) + (ORD[l] || '')].join(' '); };
+/* то, что одинаково верно в любой теме: место lütfen, «и» с ve и без него, вопросительное слово впереди, числа цифрами;
+   в разделах «Слова» и «Фразы» ещё и буквы без хвостиков, там их не учат */
+const soft9 = (v, q) => {
+  const x = bareP(v), A = q.a.map(a => [a, bareP(a)]), hit = f => { const y = A.find(([, b]) => f(b)); return y && y[0]; }, no = (s, w) => s.split(' ').filter(z => z !== w).join(' ');
+  if (/(^| )lütfen( |$)/.test(x) && hit(b => /(^| )lütfen( |$)/.test(b) && no(b, 'lütfen') === no(x, 'lütfen'))) return { ok: true };
+  if (/ и /.test(q.ru || '') && hit(b => no(b, 've') === no(x, 've'))) return { ok: true };
+  if (hit(b => same9(b) === same9(x))) return { ok: true };
+  if (/(^| )tekrar( |$)/.test(x) && !A.some(([, b]) => /tekrar/.test(b))) { const y = hit(b => b === x.replace(/(^| )tekrar(?= |$)/, '$1yine')); if (y) return { ok: true, note: 'Верно. Можно и так: ' + y }; }
+  if (/(^|[^а-яё])(он|она|они|его|её|их|у него|у неё|у них|ему|ей|им)([^а-яё]|$)/i.test(q.ru || '')) { const n3 = s => s.split(' ').filter((z, i, l) => i === l.length - 1 || !/^(o|onlar|onun|onların)$/.test(z)).join(' '); if (hit(b => n3(b) === n3(x))) return { ok: true }; }
+  { const y = hit(b => QW.test(b.split(' ').pop()) && x.split(' ')[0] === b.split(' ').pop() && SORTW(b) === SORTW(x)); if (y) return { ok: true, note: 'Верно. Обычный порядок: ' + y }; }
+  if (/\d/.test(v) && (q.free || /^t1[4-8]$/.test((q.sk || [])[0]))) { const w = v.replace(/(\d{1,4})\.(?=\s*\p{L})/gu, (_, n) => ' ' + ordTr(+n) + ' ').replace(/\d{1,4}/g, n => ' ' + numTr(+n) + ' ').replace(/\s+/g, ' ').trim(); if (!/\d/.test(w)) { const r = K.check(w, q); if (r.ok) return { ok: true, note: 'Верно. Словами: ' + q.a[0] }; } }
+  { const hat = s => s.replace(/[âîû]/g, c => ({ â: 'a', î: 'i', û: 'u' })[c]), y = hit(b => hat(b) === hat(x)); if (y) return { ok: true, note: 'Верно. Пишется так: ' + y }; }
+  if (q.free) { const y = hit(b => bareA(b).replace(/[ ']/g, '') === bareA(x).replace(/[ ']/g, '')); if (y) return { ok: true, note: 'Верно. Пишется так: ' + y }; }
+  return null;
+};
 const check9 = K.check;
 K.check = (v, q) => {
-  const r = check9(v, q); if (q.t !== 'type' || !norm(v)) return r;
+  const r = check9(v, q); if (q.t !== 'type' || !(norm(v) || /\d/.test(v))) return r;
   if (r.ok) return clash(v) && !q.a.some(clash) ? { ok: false, sk: [], note: 'Местоимение и окончание относятся к разным лицам.' } : r;
   if (/, а (я|ты|мы|вы|он|она)( |\.|\?|$)|Именно (я|ты)/i.test(q.ru || '') || clash(v)) return r;
+  const z = soft9(v, q); if (z) return z;
   const x = bareP(v); if (q.a.some(a => bareP(a) === x)) return { ok: true };
   const y = q.a.find(a => syn(bareP(a)) === syn(x)); return y && !/[«»]|коротк|полн/.test((q.ru || '') + (q.q || '')) ? { ok: true, note: 'Верно. Можно и так: ' + y } : r;
 };
 
-/* ================= 6. Сборка ================= */
+/* ================= 6. Сборка: вызывается из kurs-tr10.js, когда добавлены отработка правил и новые слова ================= */
+K._fin9 = () => {
 K._fin();
 /* перевод слов в разделе «Слова» берём с карточек занятий, чтобы карточка была одна */
 { const all = new Map(), put = w => { const k = norm(w[0]); if (!all.has(k)) all.set(k, []); all.get(k).push(w); };
@@ -2915,4 +2943,5 @@ K._fin();
     pairs(add).forEach(([a, b]) => { const k = norm(a); if (!seen.has(k)) { seen.add(k); w.push([a, b]); } });
     return { id, t, w }; });
   K.phr = PHR.map(([id, t, can, you, they]) => ({ id, t, can, you: pairs(you), they: pairs(they) })); }
+};
 })();

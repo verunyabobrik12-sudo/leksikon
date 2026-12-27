@@ -480,7 +480,7 @@ put({
       Neyiniz var? => Başım ağrıyor. | Kedim var. | Başım var.
       Geçmiş olsun! => Teşekkürler. | Hoş bulduk. | Geçti mi?
       Bu ilacı ne zaman içmeliyim? => Yemekten sonra. | Yemekte sonra. | Eczanede.
-      Hangisi daha ucuz? => Mavi olan. | En ucuzdan. | Daha.
+      Hangisi daha ucuz? => Mavi ceket. | En ucuzdan. | Daha.
       Ateşin var mı? => Evet, otuz sekiz. | Evet, sıcak. | Hayır, ateş.`] },
   },
   les: [
@@ -673,7 +673,7 @@ put({
       Üç gece {kalacağız|kalacak|kaldık:kalmak}. = Мы останемся на три ночи.
       İnternet {şifresi|şifre|şifrem:şifre} ne? = Какой пароль от интернета? // İnternetin şifresi ne?
       Çıkış saat {kaçta|kaç|kaçı}? = Во сколько выезд?
-      Resepsiyon {birinci|bir|birde} katta. = Стойка регистрации на первом этаже.
+      Resepsiyon {birinci|bir|birde} katta. = Стойка регистрации на первом этаже. (по турецкому счёту)
       Odamız {temiz|dahil|hazır} değil. = Наш номер не убран.` },
     e: { S: `
       Uçağımız iki saat {gecikti|gecikecek|geciktik:gecikmek}. = Наш самолёт задержался на два часа.
