@@ -500,7 +500,7 @@ const fw = c => String(swapped(c) ? c.tr : c.term).replace(/\([^)]*[а-яё][^)]
 /* ---------- ui helpers ---------- */
 let toastT = null, undoFn = null, view = { name: 'home' }, post = null, timer = null, edit = null, pendImg = '', fileTarget = null;
 const app = $('#app');
-function toast(msg, undo) { undoFn = undo || null; $('#toast').innerHTML = `<div class="toast${view && ['kex', 'study', 'gex'].includes(view.name) ? ' up' : ''}" role="status"><span>${esc(msg)}</span>${undo ? '<button data-act="undo">Вернуть</button>' : ''}</div>`; clearTimeout(toastT); toastT = setTimeout(() => { $('#toast').innerHTML = ''; undoFn = null; }, 5000); }
+function toast(msg, undo) { undoFn = undo || null; $('#toast').innerHTML = `<div class="toast${view && ['kex', 'study', 'gex', 'kset'].includes(view.name) ? ' up' : ''}" role="status"><span>${esc(msg)}</span>${undo ? '<button data-act="undo">Вернуть</button>' : ''}</div>`; clearTimeout(toastT); toastT = setTimeout(() => { $('#toast').innerHTML = ''; undoFn = null; }, 5000); }
 let modalFrom = null;
 function modal(html) {
   const was = !!$('#modal').innerHTML;
@@ -2180,15 +2180,18 @@ const kRows = (T, L, l, opt) => { let n = 0; return `<div class="llist">${L.s.ma
 /* редкие слова учебника: в занятиях их нет, но выучить можно (Hanna 26.12: «очень много ненужных слов») */
 const kExOwn = T => { const w = new Set((T.extra || []).map(x => kWKey(x[0], x[1]))); return cardsOf('kurs-' + KL() + '-' + T.id).filter(c => w.has(kWKey(c.term, c.tr))); };
 const kExtra = T => { if (!T.extra || !T.extra.length) return ''; const n = kExOwn(T).length; return `<div class="kles"><h3>Дополнительные слова</h3><p class="sm mut">Редкие слова из учебника. В занятиях и упражнениях темы их нет, учить не обязательно.</p><div class="row"><button class="btn" data-act="kLesX">Учить карточками: ${T.extra.length}</button>${n ? `<button class="btn" data-act="kExDel">Убрать из моих карточек: ${n}</button>` : ''}</div></div>`; };
+const kSkipRow = (act, t, sub) => `<button class="lrow krl" ${act}><span class="lt"><b>${t}</b><span class="sm mut">${sub}</span></span></button>`;
+function kSkipBox(T, nx) {
+  const J = kJumpIds(T.id), at = kTestAt(T.id), one = J.length === 1;
+  return `<details class="kopt kskip"><summary>Я это уже знаю</summary><div class="llist">${nx.join() !== at.join() ? kSkipRow(kGo(T.id, at), 'Сразу к проверке этой темы', '80% верных ответов, и тема пройдена') : ''}${J.length ? kSkipRow(`data-act="kJump" data-id="${T.id}"`, `Проверка по ${one ? 'теме' : 'темам'} ${kNums(J)}`, one ? 'Если вы её пропустили: что знаете, закроется' : 'Если вы их пропустили: что знаете, закроется') : ''}${kSkipRow(`data-act="kMark" data-id="${T.id}"`, 'Отметить тему пройденной', 'Без проверки, отметку можно снять')}</div></details>`;
+}
 function vTheme() {
   setKT(view.id); const T = KURS && KURS.themes[view.id]; if (!T) return vKurs();
   const nx = kNext(T.id);
   return `<section class="band"><div class="wrap gwrap">${kPath([kNum(T.id)])}<h2>${esc(T.t)}</h2>${T.d ? `<p class="kd" lang="${KL()}">${esc(T.d)}</p>` : ''}<p>${esc(T.can)}</p>
   ${nx ? `<button class="btn go big-go" ${kGo(T.id, nx)}>${nx.join() === '0,0' ? 'Начать' : 'Продолжить'}<small>${T.les[nx[0]].s.length > 1 ? `Занятие ${nx[0] + 1}, ` : ''}${esc(kLow(T.les[nx[0]].s[nx[1]].t))}</small></button>` : `<p class="fb ok">Тема пройдена</p>${kTalks(T.id).length ? `<button class="btn go big-go" ${kGo(T.id, kTalks(T.id)[0])}>Говорить вслух<small>${esc(T.les[kTalks(T.id)[0][0]].s[kTalks(T.id)[0][1]].t)}</small></button>` : ''}${kNextTheme()}`}
-  ${nx && kJumpIds(T.id).length ? `<button class="btn big-go kjump" data-act="kJump" data-id="${T.id}">Перейти к этой теме<small>Одна проверка по ${kJumpIds(T.id).length === 1 ? 'теме' : 'темам'} ${kNums(kJumpIds(T.id))}: что знаете, закроется</small></button>` : ''}
-  ${nx && nx.join() !== kTestAt(T.id).join() ? `<button class="link" ${kGo(T.id, kTestAt(T.id))}>Я это знаю, сразу к проверке</button>` : ''}
-  ${nx ? `<button class="link" data-act="kMark" data-id="${T.id}">Отметить тему пройденной</button>` : Object.values(kRec(T.id).hand || {}).some(Boolean) ? `<button class="link sm" data-act="kUnmark" data-id="${T.id}">Снять отметку «пройдена»</button>` : ''}
-  ${T.les.map((L, l) => `<div class="kles"><h3>${L.s.length > 1 ? `Занятие ${l + 1}. ` : ''}${esc(L.t)}</h3>${KURS.lesWords && L.s.length > 1 ? `<button class="link kwset" data-act="kLesW" data-l="${l}">Все слова занятия карточками: ${KURS.lesWords(T.id, l).length}</button><button class="link kwset" data-act="kSet" data-kind="les" data-g="${T.id}.${l}">Слова занятия списком</button>` : ''}${kRows(T, L, l, false)}${L.s.some(s => s.opt) ? `<details class="kopt"><summary>По желанию: ${L.s.filter(s => s.opt).length}</summary>${kRows(T, L, l, true)}</details>` : ''}</div>`).join('')}${kExtra(T)}
+  ${nx ? kSkipBox(T, nx) : Object.values(kRec(T.id).hand || {}).some(Boolean) ? `<button class="link sm" data-act="kUnmark" data-id="${T.id}">Снять отметку «пройдена»</button>` : ''}
+  ${T.les.map((L, l) => `<div class="kles"><h3>${L.s.length > 1 ? `Занятие ${l + 1}. ` : ''}${esc(L.t)}</h3>${KURS.lesWords && L.s.length > 1 ? `<div class="kwrow"><span>Слова: ${KURS.lesWords(T.id, l).length}</span><button class="btn sm" data-act="kSet" data-kind="les" data-g="${T.id}.${l}" aria-label="Слова занятия ${l + 1} списком">Списком</button><button class="btn sm" data-act="kLesW" data-l="${l}" aria-label="Слова занятия ${l + 1} карточками">Карточками</button></div>` : ''}${kRows(T, L, l, false)}${L.s.some(s => s.opt) ? `<details class="kopt"><summary>По желанию: ${L.s.filter(s => s.opt).length}</summary>${kRows(T, L, l, true)}</details>` : ''}</div>`).join('')}${kExtra(T)}
   <div class="row"><button class="btn" data-act="kSet" data-kind="th" data-g="${T.id}">Все слова темы списком</button><button class="btn" data-act="kWords">Слова темы в карточки</button>${gOn() && T.gram ? `<button class="btn" data-act="lesson" data-id="${T.gram}">Подробная грамматика</button>` : ''}</div></div></section>`;
 }
 // вопрос по картинке приходит вместе с картинкой и в повторении, и в тренировке
