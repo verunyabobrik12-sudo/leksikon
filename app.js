@@ -2074,7 +2074,7 @@ const kSetOf = v => { if (!KLISTS.includes(v.kind)) return ((v.kind === 'phr' ? 
 function kState(H) { const { pick } = H || kHave(); return w => { const id = pick(w[0], w[1]), c = id && S.card[id]; return !c ? 0 : (c.conf || 0) >= 4 ? 2 : 1; }; }
 const kSetList = (g, kind) => kind === 'phr' ? [...g.you, ...g.they] : g.w;
 const kSetRow = (g, kind, st) => { const l = kSetList(g, kind), n = l.filter(w => st(w) === 2).length; return `<button class="lrow kgr${n === l.length ? ' done' : ''}" data-act="kSet" data-kind="${kind}" data-g="${g.id}"><span class="ln">${n === l.length ? '✓' : l.length}</span><span class="lt"><b>${esc(g.t)}</b>${n ? `<span class="xbar"><span style="width:${n / l.length * 100}%"></span></span>` : ''}</span><span class="ls sm mut">${n ? `${n} из ${l.length}` : ''}</span></button>`; };
-const isKRule = s => s.k === 'rule' && !s.plain && !s.opt && !/^(Bölüm|Чтение|Турецкие заметки|Как говорят)/.test(s.t);
+const isKRule = s => s.k === 'rule' && !s.plain && !s.opt && !/^(Bölüm|अध्याय|Почитать|Индийские заметки|Чтение|Турецкие заметки|Как говорят)/.test(s.t);
 const kRules = T => T.les.flatMap((L, l) => L.s.map((s, i) => [s, l, i])).filter(([s]) => isKRule(s));
 function kTabBody() {
   const t = kTab(), st = t === 'words' || t === 'phr' ? kState() : null;
@@ -2097,7 +2097,7 @@ function vKset() {
   return `<section class="band"><div class="wrap gwrap">${path}<h2>${esc(g.t)}</h2>${g.can ? `<p>${esc(g.can)}</p>` : ''}
   <p class="sm mut kleg"><span>Всего ${l.length}</span>${[[2, 'знаете'], [1, 'учите'], [0, 'не начато']].filter(([k]) => by[k]).map(([k, t]) => `<span><i class="kdot k${k}"></i>${t} ${by[k]}</span>`).join('')}</p>
   ${sel ? pick : `<button class="btn go big-go" ${step ? kGo(g.th, [g.l, g.s]) : 'data-act="kSetLearn"'}>${n0 ? 'Учить карточками' : 'Повторить карточками'}<small>${sub}</small></button>
-  <div class="row"><button class="btn" data-act="kSelOn">Добавить в колоду</button>${phr ? `<button class="btn" data-act="kSetSayIt">Сказать по-турецки</button>${g.they.length > 3 ? '<button class="btn" data-act="kSetHear">Понять на слух</button>' : ''}` : KURS.groups ? '<button class="btn" data-act="kSetWrite">Написать по-турецки</button>' : ''}</div>`}
+  <div class="row"><button class="btn" data-act="kSelOn">Добавить в колоду</button>${phr ? `<button class="btn" data-act="kSetSayIt">Сказать ${KURS.by2}</button>${g.they.length > 3 ? '<button class="btn" data-act="kSetHear">Понять на слух</button>' : ''}` : KURS.groups ? '<button class="btn" data-act="kSetWrite">Написать ${KURS.by2}</button>' : ''}</div>`}
   ${phr ? part('Вы говорите', g.you) + part('Вам говорят', g.they) : g.parts ? g.parts.map(([h, a]) => part(g.parts.length > 1 ? h : '', a)).join('') : part('', g.w)}
   ${sel ? `<div class="kbar"><b id="ksn" role="status">${kSelTxt(sel.length)}</b><button class="btn" data-act="kSelOff">Отмена</button><button class="btn pri" id="ksgo" data-act="kSelGo" ${sel.length ? '' : 'disabled'}>В колоду</button></div>` : ''}</div></section>`;
 }
@@ -2160,7 +2160,7 @@ function kSetEx(kind) {
   const same = r => { const k = String(r).toLowerCase().trim(); return [...(KURS.groups || []).flatMap(x => x.w), ...Object.values(KURS.themes).flatMap(x => x.words)].filter(w => String(w[1]).toLowerCase().trim() === k).map(w => kAlt(w[0])); };
   const qs = kind === 'hear'
     ? shuffle(g.they).slice(0, 10).map(([tr, r]) => ({ t: 'pick', aud: 1, h: 'Что вам сказали?', q: tr, say: tr, a: [r], o: shuffle([r, ...shuffle(g.they.filter(x => x[1] !== r)).slice(0, 3).map(x => x[1])]), sk: [], ws: [], g: '=' }))
-    : shuffle(kind === 'say' ? g.you : g.w).slice(0, 10).map(w => ({ t: 'type', h: kind === 'say' ? 'Скажите по-турецки' : 'Напишите по-турецки', ru: ru(w[1]), a: [...new Set([kAlt(w[0]), ...(Array.isArray(w[2]) ? w[2] : []), ...(kind === 'say' ? [] : same(w[1]))])], sk: [], ws: [], bk: 1, free: 1, g: '=' }));
+    : shuffle(kind === 'say' ? g.you : g.w).slice(0, 10).map(w => ({ t: 'type', h: (kind === 'say' ? 'Скажите ' : 'Напишите ') + KURS.by2, ru: ru(w[1]), a: [...new Set([kAlt(w[0]), ...(Array.isArray(w[2]) ? w[2] : []), ...(kind === 'say' ? [] : same(w[1]))])], sk: [], ws: [], bk: 1, free: 1, g: '=' }));
   go('kex', { id: Object.keys(KURS.themes)[0], train: true, set: back, step: { k: 'drill', t: g.t }, qs: qs.map(kPrep), base: qs.length, i: 0, ans: null, picked: [], ok: 0, cnt: 0, miss: [] });
 }
 function vKurs() {
