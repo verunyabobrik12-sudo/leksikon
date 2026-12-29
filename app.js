@@ -392,9 +392,10 @@ const langOf = c => (S.deck[c.deck] || {}).lang;
 const ACC = { es: 'á é í ó ú ñ ü ¿ ¡', fr: 'é è ê à â ç ô û ù ë ï œ', de: 'ä ö ü ß', it: 'à è é ì ò ù', pt: 'ã õ á é í ó ú â ê ô ç', pl: 'ą ć ę ł ń ó ś ź ż', lt: 'ą č ę ė į š ų ū ž', tr: 'ç ğ ı İ ö ş ü â' };
 // деванагари: своя клавиатура, чтобы не ставить раскладку. Строки: знаки гласных, гласные, согласные по месту произношения
 const DEV = ['ा ि ी ु ू े ै ो ौ ं', 'अ आ इ ई उ ऊ ए ऐ ओ औ', 'क ख ग घ च छ ज झ य र', 'ट ठ ड ढ ण त थ द ध न', 'प फ ब भ म ल व श ष स', 'ह ड़ ढ़ ज़ फ़ ख़ ँ ् ़ ृ'];
+let devNum = false;   // на телефоне цифры стоят вместо ряда гласных, по кнопке «12»; на планшете ряд цифр виден всегда
 const ownKb = () => localStorage.getItem(PRE + 'hikb') === 'own';
 const devKeys = () => ownKb() ? '<button type="button" class="link sm" data-act="hikb">Показать клавиатуру деванагари</button>'
-  : `<div class="acc dkb" lang="hi">${DEV.map((r, i) => r.split(' ').map(ch => `<button type="button" data-act="acc" data-ch="${ch}"${i < 2 ? ' class="v"' : ''}>${/^\p{M}/u.test(ch) ? '◌' + ch : ch}</button>`).join('')).join('')}<button type="button" class="sp" data-act="acc" data-ch=" ">пробел</button>${[',', '।', '?'].map(x => `<button type="button" data-act="acc" data-ch="${x}">${x}</button>`).join('')}<button type="button" class="bs" data-act="accDel" aria-label="Стереть">⌫</button><button type="button" class="link sm own" data-act="hikb">У меня есть своя раскладка</button></div>`;
+  : `<div class="acc dkb${devNum ? ' num' : ''}" lang="hi">${[...'1234567890'].map(d => `<button type="button" class="dg" data-act="acc" data-ch="${d}">${d}</button>`).join('')}${DEV.map((r, i) => r.split(' ').map(ch => `<button type="button" data-act="acc" data-ch="${ch}"${i < 2 ? ` class="v${i ? ' v2' : ''}"` : ''}>${/^\p{M}/u.test(ch) ? '◌' + ch : ch}</button>`).join('')).join('')}<button type="button" class="n1" data-act="dkNum" aria-label="Цифры" aria-pressed="${devNum}">12</button><button type="button" class="sp" data-act="acc" data-ch=" ">пробел</button>${[',', '।', '?'].map(x => `<button type="button" data-act="acc" data-ch="${x}">${x}</button>`).join('')}<button type="button" class="bs" data-act="accDel" aria-label="Стереть">⌫</button><button type="button" class="link sm own" data-act="hikb">У меня есть своя раскладка</button></div>`;
 // пока открыта наша клавиатура, телефон не поднимает свою
 const kbMode = () => { if ($('.dkb')) $$('#ans,#kans,#gans,.kdi,#kfree').forEach(i => i.setAttribute('inputmode', 'none')); };
 const accKeys = lang => lang === 'hi' ? devKeys() : (ACC[lang] || '') ? `<div class="acc">${ACC[lang].split(' ').map(ch => `<button type="button" data-act="acc" data-ch="${ch}">${ch}</button>`).join('')}</div>` : '';
@@ -572,6 +573,13 @@ function render() {
   document.body.classList.toggle('focus', ['study', 'learn', 'test', 'match', 'flip'].includes(view.name));
   const me = $('#me'); if (me) { const n = setts().name.trim(); me.innerHTML = n ? esc(n[0].toUpperCase()) : ME; }
   kbMode(); if (post) post();
+}
+/* ответ проверен: экран остаётся на месте (Hanna 29.12). Двигаем, только если кнопка «Дальше» или новый вопрос не видны, и ровно настолько */
+function kStay() {
+  const y = window.scrollY; render(); window.scrollTo(0, y);
+  const n = $('.nav'), nt = n ? n.getBoundingClientRect().top : 0, lim = (nt > innerHeight / 2 ? nt : innerHeight) - 12, b = $('#gnext'), g = $('.gq');
+  if (b) { const r = b.getBoundingClientRect(); if (r.bottom > lim) window.scrollBy(0, r.bottom - lim); else if (r.top < 60) window.scrollBy(0, r.top - 60); }
+  else if (g) { const r = g.getBoundingClientRect(); if (r.top < 60 || r.top > lim - 160) window.scrollBy(0, r.top - 70); }
 }
 const ME = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>';
 function readImg(file, max) { return new Promise((res, rej) => { const u = URL.createObjectURL(file), im = new Image(); im.onload = () => { const k = Math.min(1, max / Math.max(im.naturalWidth, im.naturalHeight)); const c = document.createElement('canvas'); c.width = Math.round(im.naturalWidth * k); c.height = Math.round(im.naturalHeight * k); const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(u); res(c); }; im.onerror = () => { URL.revokeObjectURL(u); rej(new Error('img')); }; im.src = u; }); }
@@ -1551,6 +1559,7 @@ const A = {
   bdel: b => { const c = S.card[b.dataset.id]; if (!c) return; del('card', c.id); render(); toast('Карточка удалена', () => { put('card', c); render(); }); },
   multi: () => modal(multiHTML()),
   hikb: () => { const keep = $$('#ans,#kans,.kdi,#kfree').map(i => i.value); if (ownKb()) localStorage.removeItem(PRE + 'hikb'); else localStorage.setItem(PRE + 'hikb', 'own'); render(); $$('#ans,#kans,.kdi,#kfree').forEach((i, k) => { i.value = keep[k] || ''; }); },
+  dkNum: b => { devNum = !devNum; b.closest('.dkb').classList.toggle('num', devNum); b.setAttribute('aria-pressed', devNum); const i = accField(); if (i) i.focus({ preventScroll: true }); },
   accDel: () => { const i = accField(); if (!i) return; const en = i.selectionEnd ?? i.value.length, st = Math.min(i.selectionStart ?? en, en), a = st < en ? st : Math.max(0, st - 1); i.value = i.value.slice(0, a) + i.value.slice(en); i.focus({ preventScroll: true }); i.setSelectionRange(a, a); },
   acc: b => { const i = accField(); if (!i) return; const st = i.selectionStart ?? i.value.length, en = i.selectionEnd ?? st; i.value = i.value.slice(0, st) + b.dataset.ch + i.value.slice(en); i.focus({ preventScroll: true }); i.setSelectionRange(st + b.dataset.ch.length, st + b.dataset.ch.length); if (i.id === 'kans') kTouch(); },
   mall: () => $$('[data-md]').forEach(x => x.checked = true),
@@ -2030,7 +2039,9 @@ function kKnown() { const w = new Set(KURS.pool.map(x => norm(x, KL()))), out = 
 // самый длинный иноязычный кусок вопроса («ae в слове Caesar» → Caesar). Русский speak() не читает, и кнопка молчала бы
 const kSayTxt = q => { if (q.say && !isRu(q.say)) return q.say; const a = q.a[0] + (q.end || ''); if (!isRu(a)) return a;
   return String(q.q || '').split(/\S*[а-яё]\S*/i).map(x => x.replace(/^[\s.,:;!?—–«»"„“()\[\]-]+|[\s,:;—–«»"„“()\[\]-]+$/g, '')).filter(x => /\p{L}/u.test(x)).sort((x, y) => y.length - x.length)[0] || ''; };
-const kOpts = () => { const r = kSk(); return { h: r.h, bad: r.bad, known: kKnown(), ear: canSpeak && !earOff() && !!bestVoice(speechSynthesis.getVoices(), KL()) }; };
+// тихий курс (хинди, Hanna 29.12): голос устройства читает фразы без пауз, поэтому озвучены только отдельные слова и карточки
+const kMaySay = t => !!t && canSpeak && (!KURS.quiet || !/\s/.test(String(t).trim()));
+const kOpts = () => { const r = kSk(); return { h: r.h, bad: r.bad, known: kKnown(), ear: canSpeak && !KURS.quiet && !earOff() && !!bestVoice(speechSynthesis.getVoices(), KL()) }; };
 const kWhere = (id, x) => { const L = KURS.themes[id].les[x[0]]; return `${L.s.length > 1 ? `занятие ${x[0] + 1}, ` : ''}${L.s[x[1]].t.toLowerCase()}`; };
 // строка пути: одна и та же на всех экранах курса, каждая часть нажимается
 const kPath = (...p) => `<nav class="kpath" aria-label="Где вы"><button class="link" data-act="kurs" data-l="${KL()}">Курс ${KURS.of}</button>${p.map(([t, act]) => `<i aria-hidden="true">›</i>${act ? `<button class="link" ${act}>${esc(t)}</button>` : `<span aria-current="page">${esc(t)}</span>`}`).join('')}</nav>`;
@@ -2117,7 +2128,7 @@ function kSelSheet() {
   const ws = kSelW(), my = kMyDecks(), H = kHave(), n = ws.length; if (!n) return;
   const inCourse = ws.some(w => { const c = S.card[H.pick(w[0], w[1])]; return c && kAuto(c.deck); }), nm = my.some(d => d.name === 'Мои слова') ? '' : 'Мои слова';
   modal(`<h3>Куда добавить: ${n} ${pl(n, 'слово', 'слова', 'слов')}</h3>${my.length ? `<div class="kdecks">${my.map(d => `<button class="btn" data-act="kToDeck" data-id="${esc(d.id)}"><b>${esc(d.name)}</b><span class="sm mut">${d.folder ? esc(d.folder) + ', ' : ''}${cards(cardsOf(d.id).length)}</span></button>`).join('')}</div>` : ''}
-  <form id="kdf" class="kdnew"><label class="f">Новая колода<input type="text" id="kd-name" value="${nm}" placeholder="Название колоды" maxlength="60" autocomplete="off"></label><button class="btn pri">Создать и добавить</button></form>
+  <form id="kdnf" class="kdnew"><label class="f">Новая колода<input type="text" id="kd-name" value="${nm}" placeholder="Название колоды" maxlength="60" autocomplete="off"></label><button class="btn pri">Создать и добавить</button></form>
   ${inCourse ? '<p class="sm mut">Слова, которые вы уже учите в курсе, перейдут в эту колоду вместе с прогрессом. В занятиях они останутся.</p>' : ''}
   <div class="row" style="justify-content:flex-end"><button class="btn" data-act="close">Отмена</button></div>`);
 }
@@ -2449,7 +2460,7 @@ function kStart(id, l, s, anew) {
   else if (k === 'test') qs = KURS.make(gs, S0.n, o);
   else if (S0.gens) qs = kPick(gs, S0.n, o);
   if (qs && k !== 'test' && !S0.img) kDue(k === 'warm' ? 8 : S0.rl ? 3 : 5, o, qs).forEach(q => qs.splice(1 + Math.floor(Math.random() * qs.length), 0, q));   // прошлое вперемешку с новым
-  else if (k === 'text') qs = S0.qs.map(([q, a, o, self]) => o ? { t: 'pick', h: S0.fold ? 'Вопрос по главе' : 'Ответьте по тексту', q, a, o: shuffle(o), eq: 1, sk: [], ws: [], tx: S0.tx, fold: S0.fold } : { t: 'type', h: S0.fold ? 'Вопрос по главе, ответьте ' + KURS.by2 : 'Ответьте на вопрос по тексту', q, a, sk: [], ws: [], tx: S0.tx, fold: S0.fold, ...(self ? { g: '=', all: 1 } : {}) });
+  else if (k === 'text') qs = S0.qs.map(([q, a, o, self]) => o ? { t: 'pick', h: S0.fold ? 'Вопрос по главе' : 'Ответьте по тексту', q, a, o: shuffle(o), eq: 1, sk: [], ws: [], tx: S0.tx, fold: S0.fold } : { t: 'type', h: /^\d+$/.test(a[0]) ? 'Напишите число цифрами' : S0.fold ? 'Вопрос по главе, ответьте ' + KURS.by2 : 'Ответьте на вопрос по тексту', q, a, sk: [], ws: [], tx: S0.tx, fold: S0.fold, ...(self ? { g: '=', all: 1 } : {}) });
   else if (k === 'ear') qs = S0.items.map(([say, ru, l]) => ({ t: 'pick', aud: 1, h: 'Послушайте и ответьте', q: say, say, ru, a: [l[0]], o: shuffle(l), eq: 1, sk: [], ws: [], g: '=' }));
   if (qs) qs = kUniq(qs); if (qs && k !== 'text' && k !== 'ear') qs = kMixT(kSpread(qs));
   if (k === 'note') return go('kex', { id, l, s, step: S0, parts0: KURS.note(S0, o), bad: {}, open: false });
@@ -2539,7 +2550,7 @@ function kAnswer(R, given) {
   E.undo = { h: prev.h, bad: prev.bad }; E.ans = { ok: R.ok, note: kNotes(R.note), given }; E.at = now(); if (!q.again) { E.cnt++; if (E.rev) kRevAdd(); if (R.ok) E.ok++; else E.miss.push(q); }
   E.undo.mem = R.ok ? null : kRated(q) ? kMem(q, 1, q.jt || E.id) : null; E.ans.rate = R.ok && !q.again && kRated(q) ? (q.tx ? 4 : kGrade(q, R.note)) : 0; kLog(R.ok, q, R.sk || []); logDay(R.ok);
   E.back = !R.ok && !E.test && (q.again || 0) < 2; if (E.back) E.qs.splice(Math.min(E.i + 4, E.qs.length), 0, kPrep({ ...q, again: (q.again || 0) + 1 }));   // ошибка возвращается через три задания
-  kHold(); render();
+  kHold(); kStay();
 }
 function kSubmit() { const v = $('#kans').value; if (v.trim()) kAnswer(KURS.check(v, view.qs[view.i]), v.trim()); }
 // таблица форм, текст с пропусками, разбор по группам: поля в порядке показа
@@ -2560,7 +2571,7 @@ function kFormQs(st) {
 function kMemParts(E, qs) { if (E.redo) return; const seen = new Set(); E.parts.forEach((p, i) => { const q = qs[i], k = q && kMemKey(q); if (!k || seen.has(k) || !p.v) return; seen.add(k); kMem(q, p.ok ? 4 : 1, E.id, q.g === '='); }); }
 function kFormSubmit() {
   const E = view, F = kFields(E.step), vals = $$('.kfi').map(i => i.value.trim()); if (!vals.some(Boolean) || kEmptyAsk('.kfi')) return;
-  E.parts = F.map((f, i) => ({ v: vals[i], ...(!vals[i] ? { ok: false } : f.o ? { ok: vals[i] === f.a[0] } : KURS.check(vals[i], { t: 'type', a: f.a, bk: 1, ru: '', sk: [E.id], ws: [] })) })); kSave(Math.round(E.parts.filter(p => p.ok).length / F.length * 100)); E.parts.forEach(p => logDay(p.ok)); kMemParts(E, kFormQs(E.step)); render(); window.scrollTo(0, 0);
+  E.parts = F.map((f, i) => ({ v: vals[i], ...(!vals[i] ? { ok: false } : f.o ? { ok: vals[i] === f.a[0] } : KURS.check(vals[i], { t: 'type', a: f.a, bk: 1, ru: '', sk: [E.id], ws: [] })) })); kSave(Math.round(E.parts.filter(p => p.ok).length / F.length * 100)); E.parts.forEach(p => logDay(p.ok)); kMemParts(E, kFormQs(E.step)); kStay();
 }
 function kForm(st, P) {
   const F = kFields(st), L = KL(), wd = st.form === 'tab' ? ` style="min-width:${Math.min(24, Math.max(8, ...F.map(x => x.a[0].length)) + 2)}ch"` : ''; let n = -1;
@@ -2574,7 +2585,7 @@ function kDlgSubmit() {
   const E = view, me = E.step.lines.filter(x => !x[0]), vals = $$('.kdi').map(i => i.value.trim()); if (!vals.some(Boolean) || kEmptyAsk('.kdi')) return;
   E.parts = me.map((x, i) => ({ v: vals[i], ...(vals[i] ? KURS.check(vals[i], { t: 'type', a: x[2], bk: 1, ru: x[1], sk: [E.id], ws: [] }) : { ok: false }) })); kSave(Math.round(E.parts.filter(p => p.ok).length / me.length * 100)); E.parts.forEach(p => logDay(p.ok));
   const at = E.step.lines.map((x, i) => x[0] ? -1 : i).filter(i => i >= 0);
-  kMemParts(E, me.map((x, i) => { if (E.parts[i].ok) return { t: 'type', a: x[2] }; const b = E.step.lines[at[i] - 1]; return { t: 'type', h: 'Ваша реплика в разговоре', ru: x[1], a: x[2], bk: 1, g: '=', ...(b && b[0] ? { tx: [b[0] + ': ' + b[1]] } : {}) }; })); render();
+  kMemParts(E, me.map((x, i) => { if (E.parts[i].ok) return { t: 'type', a: x[2] }; const b = E.step.lines[at[i] - 1]; return { t: 'type', h: 'Ваша реплика в разговоре', ru: x[1], a: x[2], bk: 1, g: '=', ...(b && b[0] ? { tx: [b[0] + ': ' + b[1]] } : {}) }; })); kStay();
 }
 const kNextTheme = () => { const ids = Object.keys(KURS.themes), at = ids.indexOf(view.id), id = ids.slice(at + 1).find(x => kNext(x)) || kCur(); return id ? `<button class="btn pri" id="gnext" data-act="theme" data-id="${id}">Следующая тема: «${esc(KURS.themes[id].t)}»</button>` : ''; };
 // после карточек — к правилу и упражнениям этого же занятия
@@ -2628,7 +2639,7 @@ function bxCheck() {
     // «составьте два предложения»: одно и то же дважды не засчитываем
     if (c.ok && j && v[k] && !b.o && F[k - 1][0] === i && F[k - 1][2].a && F[k - 1][2].a.slice().sort().join() === b.a.slice().sort().join() && b.a.length > 1 && bxNorm(v[k]) === bxNorm(v[k - 1])) return { v: v[k], ok: false };
     return { v: v[k], ok: c.ok, note: c.note || '' }; });
-  $('#toast').innerHTML = ''; bxDrop(view.id); view.res.forEach(x => { if (!x.own) logDay(x.ok); }); bxSave(); render(); window.scrollTo(0, 0);
+  $('#toast').innerHTML = ''; bxDrop(view.id); view.res.forEach(x => { if (!x.own) logDay(x.ok); }); bxSave(); kStay();
 }
 function bxSave() { const [les, n] = view.id.split('.'), g = view.res.filter(x => !x.own), pc = g.length ? Math.round(g.filter(x => x.ok).length / g.length * 100) : 100, id = 'bp:' + les, r = S.gram[id] || { id, x: {} }; view.pc = pc; put('gram', { ...r, x: { ...r.x, [n]: [Math.max(pc, (r.x[n] || [0])[0]), now()] } }); }
 function bxMine(i) { const x = view.res && view.res[i]; if (!x) return; x.ok = true; x.note = ''; bxSave(); const y = window.scrollY; render(); window.scrollTo(0, y); }
@@ -2652,9 +2663,9 @@ function vBx() {
   const nx = r.ex[at + 1], G = R ? R.filter(x => !x.own) : [], L2 = bxOf(r.th), nl = L2[L2.indexOf(r) + 1], next = nx ? [`${les}.${nx.n}`, `Дальше: упражнение ${nx.n}`] : nl ? [nl.id.slice(3), `Дальше: ${nl.book}, урок ${nl.n}`] : null;
   if (!R) post = () => bxKb();
   return `<section class="band"><div class="wrap gwrap">${kPath(th, [name, `data-act="bx" data-id="${esc(les)}"`], ['Упражнение ' + e.n])}<h2>Упражнение ${e.n}</h2><p>${bxH(e.h)}</p>
-  ${R ? `<p class="fb ${!G.length || view.pc >= 80 ? 'ok' : 'no'}">${G.length ? `Верно: ${G.filter(x => x.ok).length} из ${G.length}${R.some(x => x.own) ? '. Свои ответы сравните с образцом' : ''}` : 'Сделано. Сравните свои ответы с образцом: он один из возможных'}</p>` : ''}
   ${(e.pre || []).length ? `<div class="bxp">${e.pre.map(p => `<p>${bxH(p)}</p>`).join('')}</div>` : ''}${(e.img || []).map(p => `<div class="bks"><img src="${esc(p)}" alt="Картинка к упражнению ${e.n}" data-act="kZoom"></div>`).join('')}
   <div class="kform panel" id="kdf" data-bx="${esc(view.id)}"><ol class="bxl">${e.q.map(item).join('')}</ol>${!R && hiKb ? accKeys('hi') : ''}</div>
+  ${R ? `<p class="fb ${!G.length || view.pc >= 80 ? 'ok' : 'no'}">${G.length ? `Верно: ${G.filter(x => x.ok).length} из ${G.length}${R.some(x => x.own) ? '. Свои ответы сравните с образцом' : ''}` : 'Сделано. Сравните свои ответы с образцом: он один из возможных'}</p>` : ''}
   <div class="row">${R ? `${next ? `<button class="btn pri" id="gnext" data-act="bx" data-id="${esc(next[0])}">${esc(next[1])}</button>` : ''}<button class="btn" data-act="bxAgain">Ещё раз</button><button class="btn" data-act="bx" data-id="${esc(les)}">К уроку</button>` : `<button class="btn pri" data-act="bxCheck">Проверить</button>${next ? `<button class="btn" data-act="bx" data-id="${esc(next[0])}">Пропустить</button>` : ''}`}</div></div></section>`;
 }
 // клавиатура деванагари стоит под тем пунктом, который сейчас заполняют
@@ -2733,7 +2744,7 @@ function vKex() {
     post = () => { const i = $('.kdi') || (P && $('#gnext')); if (i) i.focus({ preventScroll: true }); };
     const body = st.lines.map(([who, t, a]) => { if (who) return `<div class="kl"><b>${esc(who)}</b><span lang="${KL()}">${esc(t)}</span></div>`; n++; const p = P && P[n];
       return `<div class="kl kme"><span class="sm">${esc(t)}</span>${p ? `${p.ok ? `<b lang="${KL()}" class="kok">${esc(p.v)}</b>` : `${p.v ? `<s lang="${KL()}">${esc(p.v)}</s>` : ''}<b lang="${KL()}">${esc(kEnd(a[0], t))}</b>${p.note ? `<span class="sm">${esc(kNotes(p.note))}</span>` : ''}`}` : `<input type="text" class="kdi" lang="${KL()}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="${esc(t)}">`}</div>`; }).join('');
-    return wrap(`<h2>${esc(st.t)}</h2>${st.task ? `<p>${esc(st.task)}</p>` : ''}<p class="sm mut">Ваши реплики справа: напишите их ${KURS.by2}.</p><form id="kdf" class="kdlg">${body}${P ? '' : `${accKeys(KL())}<div class="row"><button class="btn pri">Проверить</button></div>`}</form>${P ? `<div class="fb ${ok === P.length ? 'ok' : 'no'}">Верно ${ok} из ${P.length}</div><div class="row">${canSpeak ? `<button class="btn" data-act="kDlgSay">${SPK} Послушать целиком</button>` : ''}<button class="btn" data-act="kDlgAgain">Ещё раз</button></div>${kNextBtn()}` : ''}`);
+    return wrap(`<h2>${esc(st.t)}</h2>${st.task ? `<p>${esc(st.task)}</p>` : ''}<p class="sm mut">Ваши реплики справа: напишите их ${KURS.by2}.</p><form id="kdf" class="kdlg">${body}${P ? '' : `${accKeys(KL())}<div class="row"><button class="btn pri">Проверить</button></div>`}</form>${P ? `<div class="fb ${ok === P.length ? 'ok' : 'no'}">Верно ${ok} из ${P.length}</div><div class="row">${canSpeak && !KURS.quiet ? `<button class="btn" data-act="kDlgSay">${SPK} Послушать целиком</button>` : ''}<button class="btn" data-act="kDlgAgain">Ещё раз</button></div>${kNextBtn()}` : ''}`);
   }
   if (st.k === 'note') { let n = -1; const N = E.parts0, tot = N.reduce((a, p) => a + p.items.length, 0), wrong = Object.values(E.bad).filter(Boolean).length, copy = !!st.copy;
     post = () => { const b = E.done && $('#gnext'); if (b) b.focus({ preventScroll: true }); };
@@ -2757,7 +2768,7 @@ function vKex() {
   else if (q.t === 'spot') body = `<div class="gpool kspot">${q.toks.map((w, k) => `<button class="tile${A0 && k === q.bad ? ' bad' : ''}" data-act="kSpot" data-k="${k}" lang="${KL()}" ${A0 ? 'disabled' : ''}>${esc(w)}</button>`).join('')}</div>`;
   else if (q.t === 'match') { const m = E.m || (E.m = { sel: null, done: [], err: 0 }), t = (side, i) => `<button class="tile${m.done.includes(i) ? ' done' : m.sel && m.sel[0] === side && m.sel[1] === i ? ' sel' : ''}${m.bad && m.bad[side] === i ? ' err' : ''}" data-act="kMatch" data-s="${side}" data-k="${i}" lang="${KL()}" ${A0 || m.done.includes(i) ? 'disabled' : ''}>${esc(q.prs[i][side])}</button>`; body = `<div class="kmatch"><div>${q.prs.map((_, i) => t(0, i)).join('')}</div><div>${q.R.map(i => t(1, i)).join('')}</div></div>`; }
   else body = A0 ? `<div class="gans ${A0.ok ? 'ok' : 'no'}" lang="${KL()}">${esc(A0.given || '—')}</div>` : `<form id="kf" class="wf"><input type="text" id="kans" lang="${KL()}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="${KURS.by}">${accKeys(KL())}<div class="row"><button class="btn pri">Проверить</button><button type="button" class="btn" data-act="kGive">Не знаю</button></div></form>`;
-  const fb = A0 ? `<div class="fb ${A0.ok ? 'ok' : 'no'}">${q.t === 'match' ? esc(A0.note) : A0.ok ? esc(A0.note || 'Верно!') : `Правильно: <b lang="${KL()}">${esc(right)}</b>${A0.note ? `<br><span class="sm">${esc(A0.note)}</span>` : ''}`}${q.say && q.say !== q.a[0] && q.say !== q.q ? `<br><span lang="${KL()}">${esc(q.say)}</span>` : ''}${q.tr ? `<br><span class="sm">${esc(q.tr)}</span>` : ''}</div><div class="row"><button class="btn pri" id="gnext" data-act="kNext">${E.i + 1 < E.qs.length ? 'Дальше' : 'Результат'}</button>${canSpeak && q.t !== 'match' && kSayTxt(q) ? `<button class="btn" data-act="kSay">${SPK} Послушать</button>` : ''}${!A0.ok && A0.given && !['pick', 'match', 'spot'].includes(q.t) ? '<button class="link sm" data-act="kMine">Засчитать мой ответ</button>' : ''}</div>` : '';
+  const fb = A0 ? `<div class="fb ${A0.ok ? 'ok' : 'no'}">${q.t === 'match' ? esc(A0.note) : A0.ok ? esc(A0.note || 'Верно!') : `Правильно: <b lang="${KL()}">${esc(right)}</b>${A0.note ? `<br><span class="sm">${esc(A0.note)}</span>` : ''}`}${q.say && q.say !== q.a[0] && q.say !== q.q ? `<br><span lang="${KL()}">${esc(q.say)}</span>` : ''}${q.tr ? `<br><span class="sm">${esc(q.tr)}</span>` : ''}</div><div class="row"><button class="btn pri" id="gnext" data-act="kNext">${E.i + 1 < E.qs.length ? 'Дальше' : 'Результат'}</button>${q.t !== 'match' && kMaySay(kSayTxt(q)) ? `<button class="btn" data-act="kSay">${SPK} Послушать</button>` : ''}${!A0.ok && A0.given && !['pick', 'match', 'spot'].includes(q.t) ? '<button class="link sm" data-act="kMine">Засчитать мой ответ</button>' : ''}</div>` : '';
   post = () => { const i = $('#kans') || $('#gnext'); if (i) i.focus({ preventScroll: true }); if ((q.t === 'listen' || (q.aud && !E.noaud)) && !A0 && E.said !== E.i) { E.said = E.i; speak(q.aud ? q.say : right, KL()); } };
   const tx = q.tx ? q.tx.map(p => /^\([^()]*\)$/.test(p) ? `<p class="kst" lang="ru">${esc(p.slice(1, -1))}</p>` : `<p>${esc(p)}</p>`).join('') : '', fold = q.tx && q.fold;   // к главе: вопрос сверху, текст по нажатию
   const held = E.held && E.i && !A0 ? `<p class="sm mut kheld">Продолжаем упражнение. <button type="button" class="link sm" data-act="kAnew">Начать заново</button></p>` : '';
@@ -2820,7 +2831,7 @@ Object.assign(A, {
   kNoteBad: b => { const k = b.dataset.k; view.bad[k] = !view.bad[k]; render(); },
   kNoteSay: b => { const x = view.parts0.flatMap(p => p.items)[+b.dataset.k]; speak(x.say, KL()); },
   kNoteNew: () => kStart(view.id, view.l, view.s),
-  kNoteDone: () => { const E = view, l = E.parts0.flatMap(p => p.items); E.done = true; if (!E.step.copy) l.forEach((x, i) => { kLog(!E.bad[i], { sk: x.sk, ws: [x.key] }, []); logDay(!E.bad[i]); if (x.m) kMem({ t: 'type', ...x.m }, E.bad[i] ? 1 : 4, E.id, true); }); kSave(Math.round((l.length - Object.values(E.bad).filter(Boolean).length) / l.length * 100)); render(); window.scrollTo(0, 0); },
+  kNoteDone: () => { const E = view, l = E.parts0.flatMap(p => p.items); E.done = true; if (!E.step.copy) l.forEach((x, i) => { kLog(!E.bad[i], { sk: x.sk, ws: [x.key] }, []); logDay(!E.bad[i]); if (x.m) kMem({ t: 'type', ...x.m }, E.bad[i] ? 1 : 4, E.id, true); }); kSave(Math.round((l.length - Object.values(E.bad).filter(Boolean).length) / l.length * 100)); kStay(); },
   kSpot: b => { const q = view.qs[view.i], k = +b.dataset.k, ok = k === q.bad; kAnswer({ ok, note: (ok ? 'Верно: ' : '') + q.fix + (q.hint ? '. ' + q.hint : '') }, q.toks[k]); },
   kMatch: b => { const E = view, q = E.qs[E.i], m = E.m, s = +b.dataset.s, k = +b.dataset.k; m.bad = null;
     if (!m.sel || m.sel[0] === s) { m.sel = [s, k]; return render(); }
@@ -2831,7 +2842,7 @@ Object.assign(A, {
   kGive: () => kAnswer({ ok: false }, ''),
   kWordSay: b => speak(view.step.list[+b.dataset.i][0], KL()),
   kLearnAll: () => kLearn(view.id, view.l, view.s, true),
-  kNext: () => { const E = view; if (now() - (E.at || 0) < 400) return; kRate(); E.i++; E.ans = null; E.m = null; E.picked = []; if (E.i >= E.qs.length) kSave(E.cnt ? Math.round(E.ok / E.cnt * 100) : 100); render(); window.scrollTo(0, 0); },
+  kNext: () => { const E = view; if (now() - (E.at || 0) < 400) return; kRate(); const t0 = E.qs[E.i]; E.i++; E.ans = null; E.m = null; E.picked = []; if (E.i >= E.qs.length) kSave(E.cnt ? Math.round(E.ok / E.cnt * 100) : 100); const t1 = E.qs[E.i]; if (t1 && t0.tx && t1.tx && !t1.fold && t0.tx.join() === t1.tx.join()) return kStay(); render(); window.scrollTo(0, 0); },
   kMine: () => { const E = view, q = E.qs[E.i]; if (!E.ans || E.ans.ok) return; E.ans = { ...E.ans, ok: true, note: 'Засчитано по вашему слову' }; if (!q.again) { E.ok++; E.miss = E.miss.filter(x => x !== q); } if (E.back) { E.qs.splice(Math.min(E.i + 4, E.qs.length - 1), 1); E.back = false; } const { mem, ...u } = E.undo; put('gram', { ...kSk(), ...u }); kMemBack(mem); E.ans.rate = !q.again && kRated(q) ? 4 : 0; kLog(true, q, []); kHold(); render(); },
   kReadSay: () => { const L = (view.step.plain || []).map(x => x.replace(/^[^:]{1,24}: /, '')), tok = ++readTok; let i = 0; const next = () => { if (tok !== readTok || i >= L.length) return; const u = speak(L[i++], KL()); if (u) u.onend = next; }; next(); },   // глава целиком, абзац за абзацем
   kReadStop: () => { readTok++; if (window.speechSynthesis) speechSynthesis.cancel(); },
@@ -2870,7 +2881,7 @@ document.addEventListener('submit', e => {
   if (e.target.id === 'authf') { auth(false); return; }
   if (e.target.id === 'rpf') { setNewPassword(); return; }
   if (e.target.id === 'gkf') { gSubmitKey(); return; }
-  if (e.target.id === 'kdf') { kNewDeck(); return; }
+  if (e.target.id === 'kdnf') { kNewDeck(); return; }   // не kdf: так называется форма диалога
   if (e.target.id === 'gfd') {
     const q = view.qs[view.i], vals = [...document.querySelectorAll('.dgi')].map(i => i.value);
     if (!vals.some(v => v.trim())) return;

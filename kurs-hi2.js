@@ -40,7 +40,7 @@ const MK = {
     const [t, [bad]] = rnd(l); return { t: 'spot', h: K.L === 'hi' ? 'Одно слово не подходит к переводу. Нажмите на него' : 'В одном слове ошибка. Нажмите на него', toks: t, bad, ru: x.ru, a: [x.full], fix: `${bare(t[bad])} → ${bare(R[bad])}` }; },
   fix: x => { const c = wrongs(x).filter(w => ![x.full, ...x.alt].some(a => flat(w).includes(flat(a)))); return c.length ? { t: 'type', h: 'Найдите ошибку и напишите фразу верно', q: rnd(c), ru: x.ru, a: [x.full, ...x.alt], say: x.full } : null; },
   mean: (x, all) => { const e = s => s.slice(-1), o = shuf(all.filter(y => y.ru !== x.ru)).sort((p, q) => (e(q.ru) === e(x.ru)) - (e(p.ru) === e(x.ru))).slice(0, 3).map(y => y.ru); return { t: 'pick', h: 'Что это значит?', q: x.full, a: [x.ru], o: shuf([x.ru, ...uniq(o)]), eq: 1, say: x.full }; },
-  T: x => ({ t: 'type', h: x.h, q: x.q, ru: x.ru, a: x.a }),
+  T: x => ({ t: 'type', h: x.h, q: x.q, ru: x.ru, a: x.a, ...(x.why ? { tr: x.why } : {}) }),   // why: пояснение после ответа
   R: x => ({ t: 'pick', h: x.h, q: x.q, a: [x.o[0]], o: shuf(x.o), eq: 1, say: x.o[0] }),
 };
 const isB = g => g.includes('.');
