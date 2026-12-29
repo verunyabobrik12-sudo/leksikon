@@ -992,3 +992,11 @@ body.kb .kform>.acc{position:sticky;bottom:calc(var(--kb,0px) + 8px);z-index:3;b
 .kdecks{display:grid;gap:8px;max-height:38vh;overflow:auto}.kdecks .btn{display:grid;justify-items:start;text-align:left;gap:0;height:auto;padding:8px 14px;white-space:normal}.kdnew{display:grid;gap:10px}
 /* страница темы: слова занятия одной строкой, способы пропустить знакомое — в складке */
 .kwrow{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.kwrow span{margin-right:6px;color:var(--mut)}.gwrap .kskip{padding-inline:0;margin-inline:0}@media(max-width:350px){.kwrow{gap:6px}.kwrow span{margin-right:0}.kwrow .btn{padding-inline:9px}}
+
+/* упражнения из учебника (vBx) */
+.bxl{margin:0;padding-left:1.7em;display:grid;gap:16px}.bxl li{font-size:18px;line-height:1.9;overflow-wrap:anywhere}.bxl li::marker{font-weight:700;color:var(--mut)}
+.kform .bxi{vertical-align:middle;max-width:100%}.kform select.bxi{width:auto;min-width:76px;padding-right:26px}.kform .bxi.w,.kform textarea.bxi{width:100%;display:block;margin-top:4px}
+.kform textarea.bxi{font:inherit;font-weight:700;border:1.5px solid var(--line);border-radius:10px;background:var(--card);color:inherit;padding:8px;line-height:1.5;resize:vertical}
+.bxl .acc{margin-top:8px;line-height:1.2}.bxl s{opacity:.7}.bxm{display:block;color:#1F7A45;font-weight:600}.bxs{color:var(--mut)}
+.bxp{background:var(--soft);border-radius:12px;padding:10px 14px;display:grid;gap:4px;font-size:18px}.bxp p{margin:0}
+@media (max-width:480px){.bxl{padding-left:1.4em}}
