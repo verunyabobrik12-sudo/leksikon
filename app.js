@@ -2614,7 +2614,8 @@ function bxOk(v, b, e) {
   if (b.e) return { ok: !v }; if (!v) return { ok: false }; if (e.k === 'match' || b.o) return { ok: b.a.includes(v) };
   if (!bxHi(b.a[0])) return { ok: b.a.some(a => bxNorm(a) === bxNorm(v)) };
   if (b.any) { const p = v.split(/[,;\n]/).map(x => x.trim()).filter(Boolean); return { ok: p.length > 0 && p.every(x => b.a.some(a => KURS.check(x, { t: 'type', a: [a], bk: 1, ru: '', sk: [], ws: [] }).ok)) }; }
-  return KURS.check(v.replace(/[“”]/g, ''), { t: 'type', a: b.a, bk: 1, ru: '', sk: [], ws: [] });
+  const nq = s => s.replace(/[“”‘’"']/g, '');
+  return KURS.check(nq(v), { t: 'type', a: b.a.map(nq), bk: 1, ru: '', sk: [], ws: [] });
 }
 function bxCheck() {
   const r = bxRec(view.id), n = +view.id.split('.')[1], e = r && r.ex.find(x => x.n === n), v = (bxVals() || []).map(x => x.trim()); if (!e || !v.some(Boolean)) { toast('Сначала впишите хотя бы один ответ'); return; }
