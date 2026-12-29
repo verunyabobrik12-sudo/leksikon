@@ -87,7 +87,7 @@ function scheduleSync(ms) { if (!sess) return; clearTimeout(syncT); syncT = setT
 async function call(path, opt = {}, auth = true) {
   const h = { apikey: CFG.key, 'Content-Type': 'application/json', ...(opt.headers || {}) };
   if (auth && sess) h.Authorization = 'Bearer ' + sess.access_token;
-  const ac = new AbortController(), to = setTimeout(() => ac.abort(), 25e3);
+  const ac = new AbortController(), to = setTimeout(() => ac.abort(), opt.ms || 25e3);
   let r; try { r = await fetch(CFG.url.replace(/\/$/, '') + path, { ...opt, headers: h, signal: ac.signal }); } catch (e) { throw new TypeError('network'); } finally { clearTimeout(to); }
   const t = await r.text(); let j = null; try { j = t ? JSON.parse(t) : null; } catch (e) {}
   if (!r.ok) { const e = new Error((j && (j.msg || j.message || j.error_description || j.error)) || ('HTTP ' + r.status)); e.status = r.status; e.code = j && (j.error_code || j.code); throw e; }
@@ -142,7 +142,7 @@ async function sync() {
     let cursor = new Date(Math.max(0, fixTs(since) - 300e3)).toISOString(), last = since;
     let seed = null;
     for (let page = 0; page < 100; page++) {
-      const rows = await call('/rest/v1/items?select=id,kind,data,mod,deleted,srv&srv=gt.' + encodeURIComponent(cursor) + '&order=srv.asc&limit=1000');
+      const rows = await call('/rest/v1/items?select=id,kind,data,mod,deleted,srv&srv=gt.' + encodeURIComponent(cursor) + '&order=srv.asc&limit=1000', { ms: 90e3 });
       for (let r of rows) {
         if (/^(es|la)\./.test(r.id)) { if (r.id.slice(0, 3) !== SPFX) continue; r = { ...r, id: r.id.slice(3) }; }
         else if (OWNL && OWN_KINDS.includes(splitKey(r.id)[0])) { if (CASTOR && r.id === 'set:main' && !r.deleted && r.data && r.data.gd === 'ges') seed = r.data; continue; }
@@ -163,10 +163,13 @@ async function sync() {
     // курс испанского, открытый раньше в ЛингвоБобрике, в LingvoCastor открывается без повторного ввода кода
     if (seed && !setts().gk) { saveSet({ gk: seed.gk, gd: seed.gd, name: setts().name || seed.name || '' }); changed = true; }
     const keys = [...dirty];
-    for (let i = 0; i < keys.length; i += 100) {
-      const rows = keys.slice(i, i + 100).map(key => { const o = getAny(key); const p = o && OWNL && OWN_KINDS.includes(o.k) ? SPFX : ''; return o ? { user_id: sess.user.id, id: p + key, kind: p + o.k, data: o.del ? null : noDirty(o), mod: o.mod, deleted: !!o.del } : null; }).filter(Boolean);
+    for (let i = 0; i < keys.length;) {   // не больше 100 записей и примерно 700 КБ за раз: уроки с картинками тяжёлые
+      let n = 0, sz = 0;
+      while (i + n < keys.length && n < 100) { const o = getAny(keys[i + n]), z = /^gram:b[kx]:/.test(keys[i + n]) && o ? JSON.stringify(o).length : 500; if (n && sz + z > 7e5) break; sz += z; n++; }
+      const part = keys.slice(i, i + n); i += n;
+      const rows = part.map(key => { const o = getAny(key); const p = o && OWNL && OWN_KINDS.includes(o.k) ? SPFX : ''; return o ? { user_id: sess.user.id, id: p + key, kind: p + o.k, data: o.del ? null : noDirty(o), mod: o.mod, deleted: !!o.del } : null; }).filter(Boolean);
       if (!rows.length) continue;
-      await call('/rest/v1/items?on_conflict=user_id,id', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' }, body: JSON.stringify(rows) });
+      await call('/rest/v1/items?on_conflict=user_id,id', { method: 'POST', ms: 60e3, headers: { Prefer: 'resolution=merge-duplicates,return=minimal' }, body: JSON.stringify(rows) });
       rows.forEach(r => { const id = r.id.replace(/^es\./, ''), cur = getAny(id); if (cur && cur.mod === r.mod) { dirty.delete(id); itemPut(id, { ...cur }); } else if (!cur) dirty.delete(id); });
     }
     setSync(dirty.size ? 'busy' : 'ok');
