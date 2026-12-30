@@ -16,7 +16,7 @@ const mineAll = d => !!d && (OWNL ? d.lang === OWNL : d.lang !== 'es' && d.lang 
 // пространство: у турецкого и хинди свои главная, колоды, план на день и курс. Остальные языки живут вместе с турецким
 const SP = () => KURS ? KURS.L : '';
 const spOf = d => d && d.lang === 'hi' ? 'hi' : FIBER ? 'la' : 'tr';
-const mineDeck = d => mineAll(d) && (!KURS || spOf(d) === SP());
+const mineDeck = d => mineAll(d) && !d.park && !d.hid && (!KURS || spOf(d) === SP());
 
 /* ---------- utils ---------- */
 const $ = s => document.querySelector(s);
@@ -174,6 +174,7 @@ async function sync() {
     }
     setSync(dirty.size ? 'busy' : 'ok');
     if (!dirty.size && !setts().trfx) setTimeout(trFix, 500);
+    if (!dirty.size && !(setts().trdu && setts().trcl)) setTimeout(() => { trDuo(); if (!setts().trcl) trClean(); }, 1500);
     if (!dirty.size) { kCardFix(); kSeedLa(); kImgLa(); }
     gAuto();
   } catch (e) {
@@ -1267,6 +1268,7 @@ function vSettings() {
     <h2 class="sh">Данные</h2><div class="panel"><h3>Перенести из Claude</h3><p class="sm mut">В версии приложения в Claude откройте набор и нажмите «В приложение»: он скопируется. Вставьте его сюда. Подходит и резервная копия из этого приложения.</p>
       <textarea id="imp" placeholder="Вставьте скопированный набор из Claude"></textarea><div class="row"><button class="btn pri" data-act="doImpJSON">Добавить</button><button class="btn" data-act="pickBackup">Из файла…</button></div></div>
     <div class="panel"><h3>Резервная копия</h3><p class="sm mut">Файл со всеми классами, колодами и карточками, прогрессом курса и временем занятий. Сохраните его в «Файлы» или iCloud Drive.</p><div class="row"><button class="btn" data-act="backup">Сохранить копию</button></div></div>
+    ${!OWNL && parked().length ? `<div class="panel"><h3>Убранные слова</h3><p class="sm mut">Редкие турецкие слова, которые не приходят в повторении.</p><div class="row"><button class="btn" data-act="parkOpen">Посмотреть: ${parked().length}</button></div></div>` : ''}
     <p class="sm mut">Приложение работает без интернета.</p>${standalone() ? '' : '<button class="btn" data-act="install">Установить как приложение</button>'}
   </div></div></div></section>`;
 }
@@ -1284,11 +1286,11 @@ const iImg = v => typeof v === 'string' && /^(data:image\/(jpeg|png|webp|gif);ba
 const iId = v => typeof v === 'string' && /^[\w.-]{1,64}$/.test(v) ? v : '';
 function cleanDeck(d) {
   const id = iId(d && d.id); if (!id) return null;
-  return { id, name: iStr(d.name, 200) || 'Колода', lang: iStr(d.lang, 10) || OWNL || 'en', dir: ['fwd', 'rev', 'mix'].includes(d.dir) ? d.dir : 'fwd', folder: iStr(d.folder, 200), created: iNum(d.created) || now(), used: iNum(d.used) || now(), best: iNum(d.best) };
+  return { id, name: iStr(d.name, 200) || 'Колода', lang: iStr(d.lang, 10) || OWNL || 'en', dir: ['fwd', 'rev', 'mix'].includes(d.dir) ? d.dir : 'fwd', folder: iStr(d.folder, 200), created: iNum(d.created) || now(), used: iNum(d.used) || now(), best: iNum(d.best), ...(d.park ? { park: 1 } : {}), ...(d.hid ? { hid: 1 } : {}) };
 }
 function cleanCard(c) {
   const id = iId(c && c.id), deck = iId(c && c.deck); if (!id || !deck) return null;
-  return { id, deck, term: iStr(c.term, 1000), tr: iStr(c.tr, 1000), ex: iStr(c.ex, 2000), note: iStr(c.note, 2000), mn: iStr(c.mn, 2000), img: iImg(c.img), star: c.star === true, conf: Math.min(5, Math.max(0, Math.round(iNum(c.conf)))), due: iNum(c.due), reps: iNum(c.reps), streak: iNum(c.streak), seen: iNum(c.seen), created: iNum(c.created) || now() + Math.random(), p: iSt(c.p), r: iSt(c.r) };
+  return { id, deck, term: iStr(c.term, 1000), tr: iStr(c.tr, 1000), ex: iStr(c.ex, 2000), note: iStr(c.note, 2000), mn: iStr(c.mn, 2000), img: iImg(c.img), star: c.star === true, conf: Math.min(5, Math.max(0, Math.round(iNum(c.conf)))), due: iNum(c.due), reps: iNum(c.reps), streak: iNum(c.streak), seen: iNum(c.seen), created: iNum(c.created) || now() + Math.random(), p: iSt(c.p), r: iSt(c.r), ...(iId(c.was) ? { was: iId(c.was) } : {}) };
 }
 // прогресс курса: только числа, строки, списки и простые объекты; страницы и упражнения учебников (bk:, bx:) в копию не входят
 const cleanVal = (v, d) => typeof v === 'number' ? iNum(v) : typeof v === 'boolean' ? v : typeof v === 'string' ? v.slice(0, 5000) : !v || typeof v !== 'object' || d > 5 ? null : Array.isArray(v) ? v.slice(0, 500).map(x => cleanVal(x, d + 1)) : Object.fromEntries(Object.entries(v).filter(([k]) => !['__proto__', 'constructor', 'prototype'].includes(k)).slice(0, 5000).map(([k, x]) => [k.slice(0, 600), cleanVal(x, d + 1)]));
@@ -1462,6 +1464,58 @@ async function trFix() {
     if (items.length && !busyView()) render();
   } catch (e) { console.warn(e); } finally { trFixing = false; }
 }
+/* Редкие слова уходят из повторения (Hanna 30.12: «взятка, соперник, копировальная комната вылезают, а я ими не пользуюсь»).
+   Карточки не удаляем: они лежат в скрытой колоде вместе с памятью, вернуть можно в профиле. Проходит один раз на аккаунт.
+   Берём только готовые наборы, колоды курса и уроков грамматики; Duolingo и свои колоды не трогаем */
+const PARK = 'park-tr', KTR = () => KS.tr;
+const trAuto = d => d.lang === 'tr' && !d.park && !/duolingo/i.test(d.name) && d.id !== 'bs23674877' && (/^(bs\d|ist\d|kurs-tr-)/.test(d.id) || /^(Türkçe A1|İstanbul A1|Курс турецкого|Грамматика .*)$/.test(d.folder || ''));
+/* Слова Hanna из Duolingo (30.12): отдельные колоды рядом с «Duolingo · 01». Если слово уже есть в готовом наборе или колоде курса,
+   карточка переезжает сюда вместе с памятью, иначе оно приходило бы дважды. Своё из личных колод не забираем, тогда заводим новую */
+const DUO1 = 'bs23674877';
+function trDuo() {
+  const K = KTR(), d0 = S.deck[DUO1]; if (OWNL || !K || !K.duo || !d0 || setts().trdu >= 1 || dirty.size || busyView()) return;
+  const have = new Map(), items = [], t0 = now(); let j = 0;
+  Object.values(S.card).forEach(c => { const d = S.deck[c.deck]; if (!d || !trAuto(d) || d.hid) return; const k = K.ubKey(swapped(c) ? c.tr : c.term); if (!have.has(k)) have.set(k, []); have.get(k).push(c); });
+  const old = new Set(cardsOf(DUO1).map(c => K.ubKey(c.term)));
+  K.duo.forEach(([id, name, ws], i) => {
+    items.push(['deck', { id, name, lang: 'tr', dir: d0.dir, both: d0.both || 'off', folder: d0.folder || '', created: t0 + i, used: d0.created || t0, best: 0 }]);
+    ws.forEach(([term, tr, ex]) => {
+      const k = K.ubKey(term); if (old.has(k)) return;
+      const l = (have.get(k) || []).filter(c => !swapped(c)).sort((a, b) => (b.reps || 0) - (a.reps || 0)), c = l[0], created = t0 + j++;
+      items.push(['card', c ? { ...c, deck: id, term, tr, ex: c.ex || ex || '', created } : newCard(id, { id: id + '-' + String(j).padStart(3, '0'), term, tr, ex: ex || '', created })]);
+    });
+  });
+  putMany(items); saveSet({ trdu: 1 }); render(); toast(`Добавлены колоды Duolingo: ${K.duo.length}, карточек в них: ${j}`);
+}
+const parked = () => cardsOf(PARK).sort((a, b) => a.term.localeCompare(b.term, 'tr'));
+function trClean() {
+  const K = KTR(); if (OWNL || !K || !K.ubrat || setts().trcl >= 1 || busyView()) return;
+  const ds = Object.values(S.deck).filter(trAuto); if (!ds.length) return;
+  const ids = new Set(ds.map(d => d.id)), items = [], left = new Set();
+  Object.values(S.card).forEach(c => { if (!ids.has(c.deck)) return; if (K.ubrat.has(K.ubKey(swapped(c) ? c.tr : c.term))) items.push(['card', { ...c, deck: PARK, was: c.deck }]); else left.add(c.deck); });
+  const n = items.length, from = new Set(items.map(x => x[1].was));
+  if (n) {
+    items.unshift(['deck', { id: PARK, name: 'Убранные слова', lang: 'tr', dir: 'rev', both: 'off', folder: '', created: now(), used: 1, best: 0, park: 1 }]);
+    ds.forEach(d => { if (from.has(d.id) && !left.has(d.id)) items.push(['deck', { ...d, hid: 1 }]); });
+    putMany(items);
+  }
+  saveSet({ trcl: 1 });
+  if (n) { render(); toast(`Редкие турецкие слова убраны из повторения: ${n}. Вернуть можно в профиле`); }
+}
+function parkBack(id) {
+  const c = S.card[id]; if (!c || c.deck !== PARK) return;
+  const d = S.deck[c.was], { was, ...o } = c; let to = d && d.id;
+  if (!d) { const m = decks().find(x => x.lang === 'tr' && x.name === 'Мои слова'); to = m ? m.id : put('deck', { id: uid(), name: 'Мои слова', lang: 'tr', dir: 'rev', both: 'off', folder: '', created: now(), used: now(), best: 0 }).id; }
+  else if (d.hid) { const { hid, ...x } = d; put('deck', x); }
+  put('card', { ...o, deck: to });
+}
+function parkSheet() {
+  const l = parked();
+  modal(`<h3>Убранные слова: ${l.length}</h3><p class="sm mut">Они не приходят в повторении. Вернувшееся слово окажется в прежней колоде, прогресс сохранится.</p>
+  <input type="search" id="pkq" placeholder="Найти слово" aria-label="Найти слово">
+  <div class="lch pklist">${l.map(c => `<div class="lc"><div><b lang="tr">${esc(c.term)}</b> <span class="mut">${esc(c.tr)}</span></div><button class="btn sm" data-act="parkBack" data-id="${esc(c.id)}">Вернуть</button></div>`).join('')}</div>
+  <div class="row" style="justify-content:flex-end"><button class="btn" data-act="parkDone">Готово</button></div>`);
+}
 function presetTR() {
   const have = decks().find(d => d.folder === TR_FOLDER); if (have) return have.id;
   let first = null; const t0 = now();
@@ -1508,6 +1562,9 @@ const A = {
     j.cards = j.cards.filter(c => !have.has(kWKey(c.term))); const ds = new Set(j.cards.map(c => c.deck)); j.decks = j.decks.filter(d => ds.has(d.id));
     const [, nc] = importData(j); modal(''); toast(`Добавлено: ${cards(nc)}${nc < all ? `. Ещё ${all - nc} у вас уже есть` : ''}`); go('folder', { f: 'Мои слова хинди' });
   } catch (e) { b.disabled = false; toast(navigator.onLine ? 'Не получилось загрузить, попробуйте ещё раз' : 'Нужен интернет, чтобы загрузить класс'); } },
+  parkOpen: () => parkSheet(),
+  parkBack: b => { parkBack(b.dataset.id); b.textContent = 'Возвращено'; b.disabled = true; },
+  parkDone: () => { modal(''); render(); },
   loadTR: async b => { b.disabled = true; try { const r = await fetch('data/turkce-a1.json', { cache: 'no-store' }); if (!r.ok) throw new Error(); const [, nc] = importData(await r.text()); modal(''); toast('Добавлен класс Türkçe A1: ' + cards(nc)); go('folder', { f: 'Türkçe A1' }); } catch (e) { b.disabled = false; toast(navigator.onLine ? 'Не получилось загрузить, попробуйте ещё раз' : 'Нужен интернет, чтобы загрузить класс'); } },
   openF: b => { modal(''); go('folder', { f: b.dataset.f || '' }); },
   newDeckIn: b => { A.newDeck(); const f = $('#nd-folder'); if (f) f.value = b.dataset.f || ''; },
@@ -1529,8 +1586,8 @@ const A = {
     <button data-act="settings"><b>Колода из Claude или резервная копия</b><span class="sm mut">в Настройках, раздел «Данные»</span></button>
     ${S.deck.hi01 || !forAll() || SP() !== 'hi' ? '' : `<button data-act="loadHI"><b>Хинди: вернуть забытое</b><span class="sm mut">30 карточек деванагари: слова, формы и фразы</span></button>`}
     ${S.deck.bh01 || !forAll() || SP() !== 'hi' ? '' : `<button data-act="loadHI2"><b>Мои слова хинди из Brainscape</b><span class="sm mut">45 колод, 1380 карточек: опечатки исправлены, у существительных указан род</span></button>`}
-    ${S.deck.ist01a || !forAll() || SP() === 'hi' ? '' : `<button data-act="loadIST"><b>Готовый набор: учебник İstanbul A1</b><span class="sm mut">50 колод по урокам 1A–6C, 2011 карточек: слова из текстов, диалогов и тетради</span></button>`}
-    ${S.deck.bs19336738 || !forAll() || SP() === 'hi' ? '' : `<button data-act="loadTR"><b>Готовый набор: турецкий A1</b><span class="sm mut">21 колода, 967 карточек: Hitit, İstanbul, Лингуст, Duolingo, «Еда»</span></button>`}
+    ${S.deck.ist01a || !forAll() || SP() === 'hi' ? '' : `<button data-act="loadIST"><b>Готовый набор: учебник İstanbul A1</b><span class="sm mut">50 колод по урокам 1A–6C, 1679 карточек: слова из текстов, диалогов и тетради</span></button>`}
+    ${S.deck.bs19336738 || !forAll() || SP() === 'hi' ? '' : `<button data-act="loadTR"><b>Готовый набор: турецкий A1</b><span class="sm mut">21 колода, 733 карточки: Hitit, İstanbul, Лингуст, Duolingo, «Еда»</span></button>`}
     ${decks().some(d => d.folder === TR_FOLDER) || !forAll() || SP() === 'hi' ? '' : `<button data-act="preset"><b>Турецкий для переговоров</b><span class="sm mut">готовый класс: отели, трансфер, цены, договор, переписка</span></button>`}
     <button data-act="multi"><b>Учить несколько колод сразу</b><span class="sm mut">отметить нужные и учить вместе</span></button></div>
     <div class="row" style="justify-content:flex-end"><button class="btn" data-act="close">Закрыть</button></div>`),
@@ -2211,13 +2268,16 @@ function kSkipBox(T, nx) {
   const J = kJumpIds(T.id), at = kTestAt(T.id), one = J.length === 1;
   return `<details class="kopt kskip"><summary>Я это уже знаю</summary><div class="llist">${nx.join() !== at.join() ? kSkipRow(kGo(T.id, at), 'Сразу к проверке этой темы', '80% верных ответов, и тема пройдена') : ''}${J.length ? kSkipRow(`data-act="kJump" data-id="${T.id}"`, `Проверка по ${one ? 'теме' : 'темам'} ${kNums(J)}`, one ? 'Если вы её пропустили: что знаете, закроется' : 'Если вы их пропустили: что знаете, закроется') : ''}${kSkipRow(`data-act="kMark" data-id="${T.id}"`, 'Отметить тему пройденной', 'Без проверки, отметку можно снять')}</div></details>`;
 }
+/* видео на YouTube к теме: открываются отдельно, на отметки темы не влияют */
+const VKIND = { slow: 'медленно, для начинающих', live: 'живая речь', kid: 'мультфильм', ru: 'на русском' };
+const kVideo = T => { const l = (KURS.video || {})[T.id]; return l ? `<div class="kles"><h3>Посмотреть</h3><div class="llist">${l.map(([id, k, t, ch]) => `<a class="lrow krl" href="https://www.youtube.com/watch?v=${id}" target="_blank" rel="noopener"><span class="lt"><b>${esc(t)}</b><span class="sm mut">${VKIND[k]}, ${esc(ch)}</span></span></a>`).join('')}</div></div>` : ''; };
 function vTheme() {
   setKT(view.id); const T = KURS && KURS.themes[view.id]; if (!T) return vKurs();
   const nx = kNext(T.id);
   return `<section class="band"><div class="wrap gwrap">${kPath([kNum(T.id)])}<h2>${esc(T.t)}</h2>${T.d ? `<p class="kd" lang="${KL()}">${esc(T.d)}</p>` : ''}<p>${esc(T.can)}</p>
   ${nx ? `<button class="btn go big-go" ${kGo(T.id, nx)}>${nx.join() === '0,0' ? 'Начать' : 'Продолжить'}<small>${T.les[nx[0]].s.length > 1 ? `Занятие ${nx[0] + 1}, ` : ''}${esc(kLow(T.les[nx[0]].s[nx[1]].t))}</small></button>` : `<p class="fb ok">Тема пройдена</p>${kTalks(T.id).length ? `<button class="btn go big-go" ${kGo(T.id, kTalks(T.id)[0])}>Говорить вслух<small>${esc(T.les[kTalks(T.id)[0][0]].s[kTalks(T.id)[0][1]].t)}</small></button>` : ''}${kNextTheme()}`}
   ${nx ? kSkipBox(T, nx) : Object.values(kRec(T.id).hand || {}).some(Boolean) ? `<button class="link sm" data-act="kUnmark" data-id="${T.id}">Снять отметку «пройдена»</button>` : ''}
-  ${T.les.map((L, l) => `<div class="kles"><h3>${L.s.length > 1 ? `Занятие ${l + 1}. ` : ''}${esc(L.t)}</h3>${KURS.lesWords && L.s.length > 1 ? `<div class="kwrow"><span>Слова: ${KURS.lesWords(T.id, l).length}</span><button class="btn sm" data-act="kSet" data-kind="les" data-g="${T.id}.${l}" aria-label="Слова занятия ${l + 1} списком">Списком</button><button class="btn sm" data-act="kLesW" data-l="${l}" aria-label="Слова занятия ${l + 1} карточками">Карточками</button></div>` : ''}${kRows(T, L, l, false)}${L.s.some(s => s.opt) ? `<details class="kopt"><summary>По желанию: ${L.s.filter(s => s.opt).length}</summary>${kRows(T, L, l, true)}</details>` : ''}</div>`).join('')}${kExtra(T)}${bxRows(T.id)}
+  ${T.les.map((L, l) => `<div class="kles"><h3>${L.s.length > 1 ? `Занятие ${l + 1}. ` : ''}${esc(L.t)}</h3>${KURS.lesWords && L.s.length > 1 ? `<div class="kwrow"><span>Слова: ${KURS.lesWords(T.id, l).length}</span><button class="btn sm" data-act="kSet" data-kind="les" data-g="${T.id}.${l}" aria-label="Слова занятия ${l + 1} списком">Списком</button><button class="btn sm" data-act="kLesW" data-l="${l}" aria-label="Слова занятия ${l + 1} карточками">Карточками</button></div>` : ''}${kRows(T, L, l, false)}${L.s.some(s => s.opt) ? `<details class="kopt"><summary>По желанию: ${L.s.filter(s => s.opt).length}</summary>${kRows(T, L, l, true)}</details>` : ''}</div>`).join('')}${kVideo(T)}${kExtra(T)}${bxRows(T.id)}
   <div class="row"><button class="btn" data-act="kSet" data-kind="th" data-g="${T.id}">Все слова темы списком</button><button class="btn" data-act="kWords">Слова темы в карточки</button>${gOn() && T.gram ? `<button class="btn" data-act="lesson" data-id="${T.gram}">Подробная грамматика</button>` : ''}</div></div></section>`;
 }
 // вопрос по картинке приходит вместе с картинкой и в повторении, и в тренировке
@@ -2917,7 +2977,7 @@ document.addEventListener('submit', e => {
     else { const q = view.qs[view.i], g = grade(v, q.a, q.ansTerm ? q.lang : 'ru'); testAnswer(g.ok, g.ok ? '' : v, g.note); }
   }
 });
-document.addEventListener('input', e => { const t = e.target; if (t.id === 'kans') kTouch(); if (t.id === 'im') impPreview(); if (t.id === 'q') { view.q = t.value; const p = t.selectionStart; render(); const n = $('#q'); n.focus(); n.setSelectionRange(p, p); } });
+document.addEventListener('input', e => { const t = e.target; if (t.id === 'kans') kTouch(); if (t.id === 'pkq') { const q = t.value.trim().toLocaleLowerCase('tr'), q2 = t.value.trim().toLowerCase(); $$('.pklist .lc').forEach(x => { const s = x.firstChild.textContent; x.hidden = !(s.toLocaleLowerCase('tr').includes(q) || s.toLowerCase().includes(q2)); }); } if (t.id === 'im') impPreview(); if (t.id === 'q') { view.q = t.value; const p = t.selectionStart; render(); const n = $('#q'); n.focus(); n.setSelectionRange(p, p); } });
 document.addEventListener('change', async e => {
   const t = e.target;
   if (t.dataset && (t.dataset.bid || t.dataset.bn != null) && view.name === 'bulk') bulkChange(t);

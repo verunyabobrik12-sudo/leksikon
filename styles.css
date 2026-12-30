@@ -1012,3 +1012,5 @@ body.kb .kform>.acc{position:sticky;bottom:calc(var(--kb,0px) + 8px);z-index:3;b
 .acc.dkb .own{min-height:44px}
 button:focus-visible,summary:focus-visible{outline:3px solid color-mix(in srgb,var(--co) 55%,transparent);outline-offset:2px}
 body:has(#modal .dlg) .toast{top:calc(10px + env(safe-area-inset-top,0px));bottom:auto}
+.pklist{max-height:52vh;overflow:auto;margin:8px 0}.pklist .lc{grid-template-columns:minmax(0,1fr) auto}.pklist .lc[hidden]{display:none}
+a.lrow{text-decoration:none;color:inherit}
